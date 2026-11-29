@@ -29,6 +29,9 @@ GOAL_SAVED = ("Saved. It's on the page, and the examples are gone. When would yo
 PRACTICE = ("Last thing. Every morning at 7:40 I'll look over your pages and leave one suggestion on Home. I'll do a "
             "practice one now so you can see it. The app may show one more card, asking if I may do this each "
             "morning. Click Allow.")
+# a card's line is read before its card shows: written before the tool's call, in the same reply
+BEFORE_CARD = "write this line in the chat before you call the tool, so they read it before the app's card:"
+TURN_ON = "Turning on your morning review. The app may show a card asking if I may do this each morning. Click Allow."
 DAY_CLOSE = ("That's everything for today. Tomorrow, open the Claude app. By 7:40 there's a new suggestion on Home. "
              "Next Monday, Research adds more for your goal. Any time: tell me a new goal, say 'done' when you finish "
              "something, or ask 'what is this?' about anything on the page.")
@@ -246,11 +249,11 @@ def step_now(root, env=None, session="", hydra="hydra", here=True):
                      'practice review comes at their next message, once the chat is there. Never tell them to open a '
                      'new chat. %s' % (date, MOVE, files.tilde(root), AGAIN % hydra))
         else:
-            lines = ('%s%s If it\'s there, say, in these words: "%s" Then %s If they decline its card, run %s settings '
-                     'set review off and say "%s" Once it\'s made, run %s think --practice and follow what it prints, as '
-                     'the morning review does, and once every page is saved, reload Home in the Browser pane and say '
-                     '"%s" %s %s' % (date, LOOK, PRACTICE, review_task(), hydra, DAY_CLOSE_OFF, hydra, close,
-                                     no_task(hydra, DAY_CLOSE_OFF), AGAIN % hydra))
+            lines = ('%s%s If it\'s there, %s "%s" Then, in the same reply, %s If they decline its card, run %s '
+                     'settings set review off and say "%s" Once it\'s made, run %s think --practice and follow what it '
+                     'prints, as the morning review does, and once every page is saved, reload Home in the Browser pane '
+                     'and say "%s" %s %s' % (date, LOOK, BEFORE_CARD, PRACTICE, review_task(), hydra, DAY_CLOSE_OFF,
+                                             hydra, close, no_task(hydra, DAY_CLOSE_OFF), AGAIN % hydra))
     elif step == "close":
         close = DAY_CLOSE_OFF if settings.read(root).get("review") is False else close
         day_done(root)  # handed out: the day is done, so the close is said once, whatever they say next
@@ -524,8 +527,9 @@ def taps(root, now=None):
         kind = r.get("kind")
         if (kind in TAPS or kind == "review") and kind not in kinds and not (kind == "repair" and r.get("app")):
             kinds.append(kind)
-    said = [("Turn on for the morning review on Help: %s If it's there, with no question, %s %s"
-             % (LOOK, review_task(), no_task())) if k == "review" else TAPS[k] for k in kinds]
+    said = [("Turn on for the morning review on Help: %s If it's there, with no question, %s \"%s\" Then, in the same "
+              "reply, %s %s" % (LOOK, BEFORE_CARD, TURN_ON, review_task(), no_task())) if k == "review" else TAPS[k]
+            for k in kinds]
     return " ".join([TAPS_OPEN] + said + [TAPS_DONE]) if kinds else ""
 
 

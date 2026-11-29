@@ -219,7 +219,8 @@ def relay_lines(r, hydra):
 
 
 def own(config):
-    """The hydra command as this chat can run it: plain hydra inside the Hydra-OS folder, its own path outside it."""
+    """The hydra command as this chat can run it: plain hydra in a chat in the Hydra-OS folder, whose start hook put it
+    on PATH with the mark think.inside reads, and its own path in any other chat, wherever its shell has moved."""
     import shlex
     path = os.path.join(config["root"], "hydra", "bin", "hydra")
     if think.inside(config["root"]):
@@ -325,7 +326,8 @@ def settings_cmd(config, args):
     if key == "review" and value == "off":  # off before day one's practice review: it won't run
         stages.mark(root, "practice_review", "off", now_local())
         if think.inside(root) and you.first_at(root) == "review" and not stages.done(root, "set_up"):
-            from hydralib import context  # at its step, its card declined or no tool: the close comes next
+            from hydralib import context  # at its step in a chat in the folder, its card declined or no tool: the close
+            # comes next
             context.day_done(root, now_local())
     if key == "appearance":
         return ["Appearance is now %s." % {"sun": "following the sun"}.get(value, value)]
@@ -549,7 +551,8 @@ def first_cmd(config, args):
     name, their first goal, or their Health data for now. Their no is the yes for it. `hydra first done`: the first
     day's close is said, so the first session is over (the stage record's set_up). `hydra first` alone: the first
     session's guidance for this message, from the stage record, as the message hook gives it, for a chat the hook
-    isn't in, as the one setup ran in before its move: the command written as this chat can run it."""
+    isn't in, as the one setup ran in before its move: the command written as this chat can run it, and the in-folder
+    path only for a chat in the folder (think.inside), never for a shell that has moved there."""
     if args == []:
         from hydralib import context
         said = context.step_now(config["root"], hydra=own(config), here=think.inside(config["root"]))

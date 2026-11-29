@@ -9,8 +9,10 @@ page is as new as what it's drawn from.
   puts every rail right, and their name or place reaches every page): the app's
   `scripts/page.py --record <record>`, from its installed release.
 
-Each build is at most once a second for each page, never two at once, and stopped after 30 seconds. A failure leaves
-the last page standing. Builds run with config.json's python, run_env's environment and only the system's PATH, so
+Each build is at most once a second for each page, never two at once, and stopped after 30 seconds. Home's goes past
+that limit when anything it reads changed after its last build started, told to the nanosecond, so a press on a page or
+a save in the chat within the second is never served the page from before it; with nothing changed, the limit holds. A
+failure leaves the last page standing. Builds run with config.json's python, run_env's environment and only the system's PATH, so
 nothing they start finds claude.
 
 An open page learns of a new build from `GET /api/panel`'s `built`, so the same check also runs from that poll, in the
@@ -36,13 +38,15 @@ SHARED = (("hydra", "registry.json"), ("hydra", "home", "you.json"))  # what eve
 
 _BUILD = threading.Lock()
 _LAST = {}
+_SAW = {}  # per page: the newest time, in nanoseconds, of what Home reads, as its last build started
 
 
-def _mtime(path):
+def _mtime(path, ns=False):
     try:
-        return os.stat(path).st_mtime
+        st = os.stat(path)
     except OSError:
         return None
+    return st.st_mtime_ns if ns else st.st_mtime
 
 
 def newest_input(root, app):
@@ -171,14 +175,21 @@ def _due(key):
 
 
 def home(config):
-    """Run Home's own fresh(root), at most once a second. Returns True when it ran and ended cleanly."""
+    """Run Home's own fresh(root), at most once a second, or at once when anything Home reads (home_newest, to the
+    nanosecond) changed after its last build started: a press on Help straight after it was built, a helpers row that
+    changed later in its own step, a save in the chat. Returns True when it ran and ended cleanly."""
     main = registry.app(config["root"], registry.MAIN)
     folder = os.path.join(main["root"], HOME) if main and main.get("root") else ""
     if not folder or not os.path.isfile(os.path.join(folder, "page.py")):
         return False
     with _BUILD:
-        if not _due((config["root"], HOME)):
-            return False
+        key = (config["root"], HOME)
+        newest = home_newest(config["root"], ns=True)
+        if not _due(key):
+            if newest <= _SAW.get(key, -1):
+                return False
+            _LAST[key] = time.monotonic()  # this build is the second's own
+        _SAW[key] = newest
         code = "import sys; sys.path.insert(0, sys.argv[1]); import page; page.fresh(sys.argv[2])"
         return _run(config, ["-c", code, folder, config["root"]], folder)
 
@@ -201,16 +212,20 @@ def app(config, app_id, force=False):
         return _run(config, ["scripts/page.py", "--record", entry["record"]], entry["root"])
 
 
-def home_newest(root):
-    """The newest time among what Home reads, as Home's page.py inputs() lists it: the
-    registry, health.json, the person's goals, sources, settings and Home layout, Home's own you.json and quote.json
-    (the name and the quote, set in the chat, which fresh(root) never writes: it writes only hydra/home/page/), and
-    each app's home.json, say.json, offers under shared/ and its upload folder, inbox/, whose time moves on a drop
-    (a name saved with Home open showed only at the once-a-minute run)."""
-    paths = [os.path.join(root, "hydra", "registry.json"), os.path.join(root, "hydra", "health.json"),
+def home_newest(root, ns=False):
+    """The newest time among what Home reads, in seconds, or with ns in nanoseconds, as Home's page.py inputs() lists
+    it: the registry, config.json (the helpers' state, for Help), health.json, the person's goals, sources, settings and
+    Home layout, Home's own you.json and quote.json (the name and the quote, set in the chat, which fresh(root) never
+    writes: it writes only hydra/home/page/), the morning review's run, the Shop's catalog and what was bought, and each
+    app's home.json, say.json, offers under shared/ and its upload folder, inbox/, whose time moves on a drop (a name
+    saved with Home open showed only at the once-a-minute run)."""
+    paths = [os.path.join(root, "hydra", "registry.json"), os.path.join(root, "hydra", "config.json"),
+             os.path.join(root, "hydra", "health.json"),
              os.path.join(root, "yours", "goals.json"), os.path.join(root, "yours", "sources.json"),
              os.path.join(root, "yours", "settings.json"), os.path.join(root, "yours", "layouts", "home.json"),
-             os.path.join(root, "hydra", "home", "you.json"), os.path.join(root, "hydra", "home", "quote.json")]
+             os.path.join(root, "hydra", "home", "you.json"), os.path.join(root, "hydra", "home", "quote.json"),
+             os.path.join(root, "hydra", "think", "ran.json"), os.path.join(root, "hydra", "shop", "catalog.json"),
+             os.path.join(root, "hydra", "shop", "bought.json")]
     for a in registry.read(root).get("apps", []):
         rec = a.get("record")
         if a.get("kind") == "main" or not rec:
@@ -220,7 +235,7 @@ def home_newest(root):
             paths += [os.path.join(rec, "shared", n) for n in os.listdir(os.path.join(rec, "shared"))]
         except OSError:
             pass
-    return max([t for t in (_mtime(p) for p in paths) if t is not None] or [0])
+    return max([t for t in (_mtime(p, ns) for p in paths) if t is not None] or [0])
 
 
 class Freshener:

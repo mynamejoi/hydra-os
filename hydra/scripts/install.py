@@ -84,10 +84,11 @@ CHAT_STEPS = ("Adding your pages…", "Starting them…")
 CHAT_DONE = "Hydra-OS is set up."
 # what Claude does next, carried by setup's own last lines: the plugin's skills load only in a chat in the Hydra-OS
 # folder, so the chat that runs setup has only these. Claude tells the person in its own words
-CHAT_NEXT = ("Next, in everyday words they know, such as \"the download\", \"your Hydra-OS folder\" or \"the "
-             "morning review\", rather than checksum, signature, path, version, hook, task, plugin, repo or projects: "
-             "if you haven't yet said what was checked, say it in one plain line, such as \"I checked the download, "
-             "and it's the real Hydra-OS.\" Then say, in these words: \"Installed. Now I'm moving this chat into your new Hydra-OS folder, so I can save things for you. If the app asks, click Allow.\" Then move this chat into %s with the Claude app's own "
+CHAT_NEXT = ("Next: they read everything you write here, as you work too, so write all of it in everyday words they "
+             "know, such as \"the download\", \"your Hydra-OS folder\" or \"the morning review\", rather than words "
+             "such as checksum, signature, key, fingerprint, path, version, hook, task, plugin, scope, repo or "
+             "projects, which are for when they ask. If you haven't yet said what was checked, say, in these words: "
+             "\"I checked the download, and it's the real Hydra-OS.\" Then say, in these words: \"Installed. Now I'm moving this chat into your new Hydra-OS folder, so I can save things for you. If the app asks, click Allow.\" Then move this chat into %s with the Claude app's own "
              "folder change. Then open Home in the Browser pane by its address, %s, in one tab: this chat hasn't "
              "moved yet in this turn, so open it by that address, never by a launch file. Then say, in these words: "
              "\"Hydra-OS is open beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done.\" From their next message until the first day is done, this chat leads it, moved or not: at "

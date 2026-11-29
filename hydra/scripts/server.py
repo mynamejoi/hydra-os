@@ -107,6 +107,22 @@ NOT_OURS = "Only Hydra-OS's own pages can save."
 SENT_WRONG = "That can't be saved as it was sent."
 
 
+def copy_tag(st):
+    """A served file's own tag, finer than a second: its inode, its mtime in nanoseconds and its size, so a page rebuilt
+    within the second its last copy went out is never taken for that copy, as a Last-Modified date's whole seconds
+    would take it."""
+    return '"%x-%x-%x"' % (st.st_ino, st.st_mtime_ns, st.st_size)
+
+
+def same_copy(header, tag):
+    """Whether an If-None-Match header names this copy: its tag, weak or strong, or "*"."""
+    for given in (header or "").split(","):
+        given = given.strip()
+        if given == "*" or (given[2:] if given.startswith("W/") else given) == tag:
+            return True
+    return False
+
+
 def listen_address(value, tailnet=False):
     """The one address `value` names when it's loopback (or, with tailnet, a private-network one), or None."""
     try:
@@ -366,22 +382,17 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
                                       extra=(("Content-Security-Policy", NOT_BUILT_CSP),))
                 return self.reply(404, b"not found\n")
             try:
-                st = os.stat(real)
-                since = self.headers.get("If-Modified-Since")
-                if since:
-                    try:
-                        when = email.utils.parsedate_to_datetime(since)
-                        if when is not None and int(st.st_mtime) <= when.timestamp():
-                            return self.reply(304, b"", store=False)
-                    except (TypeError, ValueError, OverflowError):
-                        pass
-                with open(real, "rb") as f:
+                with open(real, "rb") as f:  # the tag from the very file read, so it always names the bytes sent
+                    st = os.fstat(f.fileno())
+                    tag = copy_tag(st)
+                    if same_copy(self.headers.get("If-None-Match"), tag):  # never If-Modified-Since: whole seconds
+                        return self.reply(304, b"", store=False, extra=(("ETag", tag),))
                     data = f.read()
             except OSError:
                 return self.reply(404, b"not found\n")
             kind = TYPES.get(os.path.splitext(real)[1].lower(), "application/octet-stream")
             return self.reply(200, data, kind, store=False,
-                              extra=(("Last-Modified", email.utils.formatdate(st.st_mtime, usegmt=True)),))
+                              extra=(("ETag", tag), ("Last-Modified", email.utils.formatdate(st.st_mtime, usegmt=True))))
 
         # ---- the verbs --------------------------------------------------------------------------------------------
 

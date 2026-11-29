@@ -2,9 +2,10 @@
 
   start(root, environ, now, session)  at the chat's start: Claude's Bash commands get Hydra-OS's own small tools, TMPDIR
                                       and Python through CLAUDE_ENV_FILE, which Claude Code sources before each
-                                      Bash command (its hooks docs), and HYDRA_CLAUDE, the Claude Code running this chat,
-                                      so hydra's own steps in it use the same one; then, with the helpers off, Home's
-                                      server and one tick (hydralib/helpers.py)
+                                      Bash command (its hooks docs), the mark that this chat is the Hydra-OS folder's
+                                      own (MARK, which think.inside reads), and HYDRA_CLAUDE, the Claude Code running
+                                      this chat, so hydra's own steps in it use the same one; then, with the helpers
+                                      off, Home's server and one tick (hydralib/helpers.py)
   end(root, environ, now, session)    at the chat's end: with the helpers off and no Hydra-OS chat left, Home's server
                                       stopped
 
@@ -19,13 +20,18 @@ from . import config as cfg
 from . import files, helpers, tools
 
 EXPORTED = ("TMPDIR", "HYDRA_PYTHON", "CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS")
+# this chat's own folder is the Hydra-OS folder named: only such a chat's start hook writes it, beside the PATH line, so
+# it rides every command of that chat wherever its shell has moved, and no command anywhere else has it
+MARK = "HYDRA_CHAT_FOLDER"
 
 
 def env_lines(config, environ):
-    """The export lines for CLAUDE_ENV_FILE: Hydra-OS's own tools first on PATH, the rest as session_env has them.
-    Every value is quoted, so a home with a space or an accented letter in its path is fine."""
+    """The export lines for CLAUDE_ENV_FILE: Hydra-OS's own tools first on PATH, then the mark that this chat is the
+    Hydra-OS folder's own (MARK), then the rest as session_env has them. Every value is quoted, so a home with a space
+    or an accented letter in its path is fine."""
     env = cfg.session_env(config, environ)
-    lines = ['export PATH=%s:"$PATH"' % shlex.quote(tools.bin_dir(config["root"]))]
+    lines = ['export PATH=%s:"$PATH"' % shlex.quote(tools.bin_dir(config["root"])),
+             "export %s=%s" % (MARK, shlex.quote(config["root"]))]
     lines += ["export %s=%s" % (k, shlex.quote(env[k])) for k in EXPORTED if env.get(k)]
     return lines
 
