@@ -226,7 +226,8 @@ def live(root, now=None):
 
 
 def think_command(command, root):
-    """Whether a Bash command is one of hydra think's own, exactly: hydra think, hydra think done <id>, or hydra think
+    """Whether a Bash command is one of hydra think's own, exactly: hydra think [--practice], hydra think done <id>,
+    or hydra think
     save <id> [--part <id>] with its answer in one quoted heredoc or one single-quoted --answer. Nothing may follow,
     so no other command rides along, and a quoted heredoc's body is never run."""
     nfc = lambda t: unicodedata.normalize("NFC", t)  # an accented root, spelled either way, is one path
@@ -234,7 +235,8 @@ def think_command(command, root):
     hydra = r"(?:hydra|%s|\"%s\"|'%s')" % (own, own, own)
     save = r"%s think save %s(?: --part %s)?" % (hydra, PAGE, PART)
     text = nfc(command.strip())
-    if re.fullmatch(r"%s think|%s think done %s|%s(?: --answer '[^']*')?" % (hydra, hydra, PAGE, save), text):
+    if re.fullmatch(r"%s think(?: --practice)?|%s think done %s|%s(?: --answer '[^']*')?" % (hydra, hydra, PAGE, save),
+                    text):
         return True  # a save on its own takes the answer the Write tool put at its path (think.answer_path)
     lines = text.split("\n")
     head = re.fullmatch(r"%s <<\s?(['\"])([A-Za-z_][A-Za-z0-9_]*)\1" % save, lines[0].rstrip())

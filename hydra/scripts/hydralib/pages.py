@@ -56,6 +56,72 @@ def newest_input(root, app):
     return max([t for t in times if t is not None] or [0])
 
 
+DRAW_WAIT = 10  # seconds for one page's draw: one that runs over is stopped
+
+
+def draws(root):
+    """Each installed page that declares "draw" in its column.json, as a script in its own folder and its arguments,
+    [(entry, [script, args...])]: Research redraws its tile from what it holds, so a goal just saved shows at once."""
+    import json as _json
+    out = []
+    for entry in registry.read(root).get("apps", []):
+        if entry.get("kind") == "main" or not entry.get("root") or not entry.get("record"):
+            continue
+        try:
+            with open(os.path.join(entry["root"], "column.json"), encoding="utf-8") as f:
+                cmd = _json.load(f).get("draw")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if not (isinstance(cmd, list) and cmd and all(isinstance(c, str) and c for c in cmd)):
+            continue
+        script = os.path.normpath(os.path.join(entry["root"], cmd[0]))
+        if not cmd[0].startswith("scripts/") or ".." in cmd[0].split("/") or not cmd[0].endswith(".py") or \
+                not script.startswith(os.path.normpath(entry["root"]) + os.sep) or not os.path.isfile(script):
+            continue
+        out.append((entry, [script] + cmd[1:]))
+    return out
+
+
+def _run_out(root):
+    """The app whose run holds the tick's lock now, as the lock file names it, or "" (runs.Lock writes it)."""
+    import json as _json
+    try:
+        with open(os.path.join(root, "hydra", "tick.lock"), encoding="utf-8") as f:
+            doc = _json.loads(f.read() or "{}")
+    except (OSError, ValueError):
+        return ""
+    return doc.get("app") or "" if isinstance(doc, dict) else ""
+
+
+def draw_all(config, now=None):
+    """After a save that changed their goals: each page's declared draw, run as the tick runs a page, with its own
+    Python, HYDRA_ROOT, --record and --now, best effort. A draw that fails is noted in the log and stops nothing.
+    Returns the ids drawn."""
+    import datetime as _dt
+    import subprocess
+    from . import applog, config as cfg
+    now = now or _dt.datetime.now().astimezone()
+    drawn = []
+    out = _run_out(config["root"])
+    for entry, cmd in draws(config["root"]):
+        if entry["id"] == out:  # its own run is out, and draws anyway: two writers on its say.json never race
+            continue
+        env = dict(cfg.run_env(config), HYDRA_ROOT=config["root"])
+        try:
+            r = subprocess.run([config["python"], "-B", "-s"] + cmd + ["--record", entry["record"], "--now",
+                                                                         now.isoformat(timespec="seconds")],
+                               cwd=entry["root"], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=DRAW_WAIT)
+            ok = r.returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if ok:
+            drawn.append(entry["id"])
+        else:
+            applog.note("pages", "%s's draw didn't finish" % entry["id"])
+    return drawn
+
+
 def stale(root, app, record, today=None):
     """True when the page is missing, was built on another day than today, or is older than anything it's drawn
     from."""

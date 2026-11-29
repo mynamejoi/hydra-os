@@ -64,7 +64,7 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from hydralib import act, applog, browser, files, pages, panel, registry, settings, shop, upload, widgets, work, you  # noqa: E402
+from hydralib import act, applog, browser, files, pages, panel, registry, settings, shop, stages, upload, widgets, work, you  # noqa: E402
 from hydralib import config as cfg  # noqa: E402
 from hydralib import health  # noqa: E402
 
@@ -571,6 +571,15 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
             settings.mark_walkthrough(root, page)
             return self.said(200, WALKTHROUGH_SAID)
 
+        def stage(self, value):
+            """Home's page marking one of its first-run stages, once: welcome, tour or handoff, done or skipped."""
+            name = value.get("stage") if isinstance(value, dict) else None
+            how = value.get("how") if isinstance(value, dict) else None
+            if set(value) != {"stage", "how"} or name not in stages.PAGE or how not in stages.PAGE[name]:
+                return self.said(400, SENT_WRONG)
+            stages.mark(root, name, how, clock())
+            return self.answer({"ok": True})
+
         def shop_key(self, value):
             key = value.get("key") if isinstance(value, dict) else None
             if set(value) != {"key"} or not isinstance(key, str):
@@ -788,6 +797,8 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
             if set(value) != {"on"} or not isinstance(value.get("on"), bool):
                 return self.said(400, SENT_WRONG)
             settings.write(root, settings.review_set(settings.read(root), value["on"], clock()))
+            if not value["on"]:  # off before day one's practice review: it won't run
+                stages.mark(root, "practice_review", "off", clock())
             if not value["on"]:
                 return self.answer({"ok": True, "said": "The morning review is off. Your pages still update from their files."})
             panel.request(root, "review", "", clock())
@@ -797,6 +808,7 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
     POSTS = {"/api/focus": Handler.focus, "/api/request": Handler.request, "/api/notes": Handler.note,
              "/api/notes/remove": Handler.remove_note,
              "/api/walkthrough": Handler.walkthrough, "/api/widget/remove": Handler.widget_remove,
+             "/api/stage": Handler.stage,
              "/api/shop/key": Handler.shop_key, "/api/shop/update": Handler.shop_update,
              "/api/shop/undo": Handler.shop_undo,
              "/api/shop/checkout": Handler.shop_checkout, "/api/open": Handler.open_link, "/api/name": Handler.name_save,

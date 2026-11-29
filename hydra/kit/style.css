@@ -130,15 +130,7 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
 .nsi .ic{width:1.125rem;height:1.125rem}
 .nst{flex:1 1 16rem;min-width:0}
 .nst b{font-weight:600;color:var(--step)}
-/* Getting started, Home's walkthrough, in its chip: its count and step, its action, and See all, which opens the list
-   in place under them, each item ticked or not, then Show me around. */
-.gs .gsall{flex:none;min-height:2.75rem}
-.gsl{flex:1 0 100%;display:grid;gap:.5rem;margin:.25rem 0 0;padding:.75rem 0 .25rem 2.625rem;border-top:1px solid var(--line);list-style:none}
-.gsl li{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.25rem .5rem;font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}
-.gsl .gsm{flex:none;display:grid;place-items:center;width:1.25rem;height:1.25rem;margin-top:.0625rem;border:1.5px solid var(--step);border-radius:50%}
-.gsl .done .gsm{border-color:var(--stepdisc);background:var(--stepdisc);color:var(--stepglyph)}.gsl .gsm .ic{width:.875rem;height:.875rem}
-.gsl li>span:not(.gsm){flex:1 1 12rem;min-width:0}.gsl .done>span:not(.gsm){color:var(--ink2)}
-.gsl .gsmore{padding-left:1.75rem}
+/* Home's one step's action, in lime. */
 .nstep .cta{--c:var(--step);flex:none}
 /* The tour: a tip's bubble, wider, with its step in lime, its title and line, Skip and Next. It fades in over 200 ms
    from a scale of .97, or only fades with reduced motion; the part it names wears a lime ring. */
@@ -506,11 +498,7 @@ a.cta{text-decoration:none}
 /* Home, just installed. Each app's widget keeps its place and its size: its symbol and name; one line on what it will show; the 14 days as fourteen empty marks; and the one thing it needs. Nothing lights or dims yet. */
 .web.new .card,.web.new .sp{cursor:default}
 .say0{margin-top:.5rem;text-wrap:pretty}
-.card .es1{margin-top:.5rem;text-wrap:pretty}  /* a tile's own empty state, in place of the 14 empty marks */
-.ins0{align-self:end;margin-top:.5rem;--bar:color-mix(in srgb,var(--ink) 22%,transparent)}
-:root[data-theme=dark] .ins0{--bar:color-mix(in srgb,var(--ink) 30%,transparent)}
-.ins0 .pl{height:1.375rem}
-.ins0 .pl i{height:.1875rem;opacity:.55}
+.card .es1{margin-top:.5rem;text-wrap:pretty}  /* a tile's own empty state: what will show there, never an empty chart */
 .act0{display:grid;justify-items:start;gap:.25rem;margin-top:.5rem}
 
 /* The Goals page. Two panes: on the left the goals, in the person's order, each a row that can be picked; on the right the picked goal. Nothing lights on hover here; the picked row is the only one marked. */
@@ -890,9 +878,6 @@ button:not(.cta):not(:disabled):active{scale:.97}
 .hrows b{font:var(--hl);letter-spacing:var(--hl-k)}
 .hrows p{margin-top:.125rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);text-wrap:pretty}
 .hrows .rep,.hrows .said{grid-column:1/-1}.hrows .said:empty{display:none}
-.hrows .hra{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.25rem 1rem}  /* a row's two actions: a quiet link, then its button */
-.hrows .hra a.alt{display:inline-flex;align-items:center;min-height:2.75rem}
-@media (max-width:40rem){.hrows .hr:has(.hra){grid-template-columns:minmax(0,1fr)}.hrows .hra{flex-direction:row-reverse;justify-content:flex-end}}  /* narrow: under its words, its button first */
 .hq0{margin:0 0 .25rem;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--ink2)}
 details.qa{border-top:1px solid var(--line)}details.qa:first-of-type{border-top:0}
 details.qa summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:2.75rem;padding:.5rem 0;font:var(--bo);
@@ -904,3 +889,133 @@ details.qa[open] summary::after{rotate:225deg;translate:0 .125rem}
 details.qa summary:focus-visible{outline:2px solid var(--goals);outline-offset:2px;border-radius:.25rem}
 details.qa .ha{margin:0;padding:0 0 .875rem}
 @media (prefers-reduced-motion:reduce){details.qa summary::after{transition:none}}
+
+/* Home's first run. The welcome, full-frame on the first open: its title, its line, a picture of three beats in a calm
+   twelve-second loop (each part rising into place in under a second, transform and opacity only, then all fading
+   together), its three captions, Show me around in lime and Skip for now. Under reduced motion the picture holds all
+   three beats, still, and every caption reads alike. */
+html.wlc-on{overflow:hidden}
+.wlc{position:fixed;inset:0;z-index:70;display:grid;place-items:center;overflow:auto;padding:3rem 1.5rem;color:var(--ink);
+  background:radial-gradient(140% 90% at 50% -10%,color-mix(in srgb,var(--goals) 12%,var(--solid)) 0%,var(--solid) 62%)}
+.wlc[hidden]{display:none}
+.wlc-in{width:min(100%,62rem);text-align:center}
+.wlc h1{font:700 2.25rem/1.12 var(--font);letter-spacing:-.025em;text-wrap:balance}
+.wlc-sub{margin-top:.625rem;font:400 1.0625rem/1.5 var(--font);letter-spacing:-.011em;color:var(--ink2);text-wrap:balance}
+.wlc-pic{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);height:23rem;max-width:60rem;margin:2rem auto 0;overflow:hidden;
+  border:1px solid var(--line);border-radius:1.5rem;background:var(--solid);box-shadow:0 1px 2px rgba(10,30,70,.06),0 28px 56px -30px var(--shade);text-align:left}
+.wlc-chat{display:flex;flex-direction:column;gap:.75rem;padding:1.5rem 1.25rem;border-right:1px solid var(--line);background:color-mix(in srgb,var(--ink) 3%,var(--solid))}
+.wlc-who{font:600 .875rem/1 var(--font);letter-spacing:.01em;color:var(--ink2)}
+.wlc-ln{height:.6875rem;border-radius:999px;background:var(--well)}.wlc-ln.a{width:86%}.wlc-ln.b{width:64%}.wlc-ln.c{width:40%}
+.wlc-bub{align-self:flex-end;max-width:94%;margin-top:auto;padding:.75rem 1.125rem;border-radius:1.25rem 1.25rem .375rem 1.25rem;background:var(--ink);color:var(--solid);
+  font:500 1.1875rem/1.35 var(--font);letter-spacing:-.011em}
+.wlc-inp{display:flex;align-items:center;height:2.75rem;margin-top:.75rem;padding:0 1rem;border:1px solid var(--line);border-radius:1rem;font:1rem/1 var(--font);color:var(--ink2)}
+.wlc-home{position:relative;display:flex;flex-direction:column;gap:.875rem;padding:1.5rem;background:linear-gradient(180deg,#2f6fd0 0%,#6aa3e8 100%)}
+:root[data-theme=dark] .wlc-home{background:linear-gradient(180deg,#0b1430 0%,#1d3566 100%)}
+.wlc-hi{font:700 1.5rem/1.2 var(--font);letter-spacing:-.02em;color:#fff}
+.wlc-sky{position:absolute;top:1.125rem;right:1.5rem;display:flex;align-items:center;gap:.625rem}
+.wlc-orb{width:2rem;height:2rem;border-radius:50%;background:#ffd572;box-shadow:0 0 0 .5rem rgba(255,213,114,.22),0 0 2.25rem .375rem rgba(255,213,114,.5)}
+.wlc-clock{font:600 1.1875rem/1 var(--font);letter-spacing:.01em;color:#fff;font-variant-numeric:tabular-nums}
+.wlc-card{display:block;padding:.875rem 1.125rem;border-radius:1.125rem;background:rgba(255,255,255,.9);color:#10141f;box-shadow:0 12px 28px -18px rgba(0,0,0,.5)}
+:root[data-theme=dark] .wlc-card{background:rgba(28,30,37,.92);color:#f5f5f7}
+.wlc-card b{display:block;font:600 1.1875rem/1.3 var(--font);letter-spacing:-.016em}
+.wlc-bar{display:block;height:.5rem;margin:.75rem 0 .375rem;border-radius:999px;background:rgba(16,20,31,.1);overflow:hidden}
+:root[data-theme=dark] .wlc-bar{background:rgba(255,255,255,.14)}
+.wlc-bar i{display:block;width:8%;height:100%;border-radius:inherit;background:var(--goals)}
+.wlc-goal>span:last-child{font:.9375rem/1.3 var(--font);opacity:.72}
+.wlc-idea{display:flex;align-items:center;gap:.75rem}.wlc-idea b{font-weight:500}
+.wlc-idea .ic{flex:none;width:1.375rem;height:1.375rem;color:#a86412}:root[data-theme=dark] .wlc-idea .ic{color:#f5c86b}
+.wlc-caps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;max-width:60rem;margin:1.5rem auto 0;padding:0;list-style:none;text-align:left}
+.wlc-caps li{padding-top:.875rem;border-top:2px solid var(--line);font:500 1.0625rem/1.4 var(--font);letter-spacing:-.011em;color:var(--ink2);text-wrap:balance}
+.wlc-acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.75rem 1.5rem;margin-top:2.25rem}
+.wlc-go{min-height:2.75rem;padding:0 1.5rem;border:0;border-radius:999px;background:var(--stepfill);color:#10141f;font:600 1rem/1 var(--font);letter-spacing:-.011em;cursor:pointer;
+  transition:transform .12s var(--ease)}
+.wlc-go:active{transform:scale(.97)}.wlc-go:focus-visible,.wlc-skip:focus-visible{outline:2px solid var(--step);outline-offset:3px}
+.wlc-skip{min-height:2.75rem;padding:0 .25rem;border:0;background:none;font:500 1rem/1 var(--font);letter-spacing:-.011em;color:var(--ink2);text-decoration:underline;
+  text-underline-offset:4px;cursor:pointer}
+.wlc-bub{animation:wlcBub 12s var(--ease) infinite}.wlc-goal{animation:wlcGoal 12s var(--ease) infinite}
+.wlc-sky{animation:wlcSun 12s var(--ease) infinite}.wlc-idea{animation:wlcIdea 12s var(--ease) infinite}
+.wlc-caps li:nth-child(1){animation:wlcCap1 12s ease infinite}.wlc-caps li:nth-child(2){animation:wlcCap2 12s ease infinite}
+.wlc-caps li:nth-child(3){animation:wlcCap3 12s ease infinite}
+@keyframes wlcBub{0%,3%{opacity:0;transform:translateY(.75rem)}9%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes wlcGoal{0%,33%{opacity:0;transform:translateX(-1.5rem)}41%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes wlcSun{0%,63%{opacity:0;transform:translateY(1.125rem)}71%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes wlcIdea{0%,67%{opacity:0;transform:translateY(.5rem)}75%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes wlcCap1{0%,31%{border-top-color:var(--stepfill);color:var(--ink)}35%,100%{border-top-color:var(--line);color:var(--ink2)}}
+@keyframes wlcCap2{0%,31%{border-top-color:var(--line);color:var(--ink2)}35%,61%{border-top-color:var(--stepfill);color:var(--ink)}65%,100%{border-top-color:var(--line);color:var(--ink2)}}
+@keyframes wlcCap3{0%,61%{border-top-color:var(--line);color:var(--ink2)}65%,94%{border-top-color:var(--stepfill);color:var(--ink)}98%,100%{border-top-color:var(--line);color:var(--ink2)}}
+.wlc[data-beat] .wlc-pic *,.wlc[data-beat] .wlc-caps li{animation:none!important}  /* one beat held, for a still of it */
+.wlc[data-beat="1"] :is(.wlc-goal,.wlc-sky,.wlc-idea),.wlc[data-beat="2"] :is(.wlc-sky,.wlc-idea){opacity:0}
+.wlc[data-beat="1"] .wlc-caps li:nth-child(1),.wlc[data-beat="2"] .wlc-caps li:nth-child(2),.wlc[data-beat="3"] .wlc-caps li:nth-child(3){border-top-color:var(--stepfill);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){
+  .wlc-pic *,.wlc-caps li{animation:none!important}
+  .wlc-caps li{border-top-color:var(--stepfill);color:var(--ink)}
+  .wlc-go,.pill,.hspot,.htb{transition:none}
+}
+@media (max-width:40rem){
+  .wlc{place-items:start center;padding:2.5rem 1rem 2rem}
+  .wlc h1{font-size:1.75rem}
+  .wlc-pic{height:15rem;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);border-radius:1.25rem}
+  .wlc-chat{gap:.5rem;padding:1rem .75rem}.wlc-who{font-size:.8125rem}.wlc-ln{height:.5rem}
+  .wlc-bub{padding:.5rem .75rem;font-size:.8125rem;border-radius:1rem 1rem .25rem 1rem}.wlc-inp{height:2rem;padding:0 .625rem;font-size:.8125rem;border-radius:.75rem}
+  .wlc-home{gap:.5rem;padding:1rem .75rem}.wlc-hi{font-size:1rem}.wlc-sky{top:.75rem;right:.75rem;gap:.375rem}
+  .wlc-orb{width:1.25rem;height:1.25rem;box-shadow:0 0 0 .3125rem rgba(255,213,114,.22),0 0 1.25rem .25rem rgba(255,213,114,.5)}.wlc-clock{font-size:.8125rem}
+  .wlc-card{padding:.5rem .625rem;border-radius:.75rem}.wlc-card b{font-size:.8125rem}.wlc-bar{height:.375rem;margin:.375rem 0 .25rem}
+  .wlc-goal>span:last-child{font-size:.8125rem}.wlc-idea{gap:.5rem}.wlc-idea .ic{width:1rem;height:1rem}
+  .wlc-caps{grid-template-columns:1fr;gap:.625rem}.wlc-caps li{padding-top:.5rem;font-size:.9375rem}
+  .wlc-acts{flex-direction:column;gap:.5rem}.wlc-go{width:100%}
+}
+/* Show me around's tour: one part lit, the rest dimmed, and its bubble with n of 5, Back and Next. */
+.hspot{position:absolute;z-index:61;border-radius:var(--r);box-shadow:0 0 0 3px var(--stepfill),0 0 0 200vmax rgba(6,10,24,.56);pointer-events:none;opacity:0;transition:opacity .2s ease}
+:root[data-theme=dark] .hspot{box-shadow:0 0 0 3px var(--stepfill),0 0 0 200vmax rgba(0,0,0,.64)}
+.hspot.on{opacity:1}.hspot.fixed,.htb.fixed{position:fixed}
+.htb{position:absolute;z-index:62;width:min(22rem,calc(100vw - 2rem));padding:1rem 1rem .875rem;border-radius:1rem;background:var(--solid);color:var(--ink);
+  box-shadow:0 0 0 1px var(--line),0 24px 56px -16px rgba(0,0,0,.5);opacity:0;transform:translateY(.25rem);transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.htb.on{opacity:1;transform:none}
+.htb-n{display:flex;align-items:center;gap:.5rem;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--step)}
+.htb-n i{display:grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--stepfill);color:#10141f;font-style:normal;font-variant-numeric:tabular-nums}
+.htb h2{margin:.5rem 0 .25rem;font:var(--ti);letter-spacing:var(--ti-k)}
+.htb p#htb-p{font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2);text-wrap:pretty}
+.htb-acts{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;margin-top:1rem}
+.htb-back{min-height:2.75rem;padding:0 .75rem;border:0;border-radius:999px;background:none;font:600 .875rem/1 var(--font);color:var(--ink2);cursor:pointer}
+.htb-back[disabled]{visibility:hidden}
+.htb-next{min-height:2.75rem;padding:0 1.125rem;border:0;border-radius:999px;background:var(--stepfill);color:#10141f;font:600 .875rem/1 var(--font);cursor:pointer}
+.htb-back:focus-visible,.htb-next:focus-visible{outline:2px solid var(--step);outline-offset:2px}
+/* The hand-off to the chat for the first goal, at Home's top in lime, the one step: its pills copy a goal to paste. */
+.hoff{display:flex;align-items:flex-start;gap:.75rem;margin-bottom:var(--gap);padding:1.125rem 1.25rem 1.25rem;background:var(--stepbg)}
+.hoff[hidden]{display:none}
+.hoffw{flex:1;min-width:0}
+.hoff h2{display:flex;align-items:center;min-height:2rem;font:var(--ti);letter-spacing:var(--ti-k)}
+.hoffw>p:first-of-type{margin-top:.25rem;font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2);text-wrap:pretty}
+.pills{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.875rem}
+.pill{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 1rem;border:1px solid color-mix(in srgb,var(--step) 28%,transparent);border-radius:999px;
+  background:var(--solid);font:500 .875rem/1.25 var(--font);letter-spacing:-.011em;color:var(--ink);cursor:pointer;transition:transform .12s var(--ease),border-color .2s ease}
+@media (hover:hover) and (pointer:fine){.pill:hover{border-color:var(--ink2)}}
+.pill:active{transform:scale(.97)}.pill:focus-visible{outline:2px solid var(--step);outline-offset:2px}
+.pill.copied{border-color:var(--step)}
+.hsaid{margin-top:.625rem;font:var(--bo);font-weight:600;letter-spacing:var(--bo-k);color:var(--step)}
+.hsaid:empty{margin-top:0}  /* no room under the pills until it says Copied */
+.hoff-ex{margin-top:.75rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
+@media (max-width:40rem){.hoff{flex-direction:column;gap:.5rem}}
+/* The suggestion tile, full width under the goals band: the morning review's one suggestion. */
+.sgt{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.875rem;row-gap:.25rem;align-items:start;margin-top:var(--gap);padding:1rem 1.125rem 1.125rem}
+.sgsun{grid-row:1/span 4;display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;background:color-mix(in srgb,#f0a93b 16%,transparent);color:#a86412}
+:root[data-theme=dark] .sgsun{background:color-mix(in srgb,#f5c86b 16%,transparent);color:#f5c86b}
+.sgsun .ic{width:1.375rem;height:1.375rem}
+.sgh{display:flex;align-items:center;gap:.5rem;min-height:1.375rem;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--ink2)}
+.sgh>:not(:first-child){margin-left:auto}
+.sgx{max-width:60ch;font:600 1.0625rem/1.4 var(--font);letter-spacing:-.016em;color:var(--ink);text-wrap:pretty}
+.sgx.quiet,.sgt-late{font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2)}
+.sgm{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);text-wrap:pretty}.sgm a{color:inherit;text-underline-offset:3px}
+.sgn{display:inline-flex;align-items:center;gap:.375rem;font:var(--ca);font-weight:600;color:var(--step)}
+.sgn i{width:.5rem;height:.5rem;border-radius:50%;background:var(--stepfill)}
+/* The examples, from the tour until the first real goal: each a step quieter, with a clearly legible Example tag. */
+.extag{display:inline-flex;align-items:center;height:1.5rem;padding:0 .625rem;border:1px solid var(--rule);border-radius:999px;background:var(--solid);
+  font:600 .8125rem/1 var(--font);letter-spacing:.02em;color:var(--ink)}
+.exm{position:relative}.g.exm>.extag,.exf>.extag{position:absolute;top:.75rem;right:.75rem}
+.gcards>.g.exm{border-style:dashed;background:color-mix(in srgb,var(--solid) 22%,transparent)}
+.g.exm .gn{padding-right:5rem;color:var(--ink2)}.g.exm .gs{color:var(--ink2);opacity:.85}.g.exm .gb{opacity:.55}
+.sgt.exm .sgx{color:var(--ink2)}.sgt.exm .sgsun{opacity:.7}
+.exf{margin-top:.75rem;padding:.75rem .875rem;border:1px dashed var(--rule);border-radius:.875rem;background:color-mix(in srgb,var(--solid) 22%,transparent)}
+.exf b{display:block;padding-right:5rem;font:var(--hl);letter-spacing:var(--hl-k);color:var(--ink2)}
+.exf span:last-child{display:block;margin-top:.25rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
+.gadd.gslot .ic{color:var(--step)}

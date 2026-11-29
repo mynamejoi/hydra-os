@@ -1,0 +1,152 @@
+"""The week's scout, planned in code: which projects, which of the six questions, and
+the exact queries, at most 6, each written by search.py from Research's shipped words and checked before it's listed.
+
+- **When:** once a week, at the first morning review of the week (Monday's, or the next one when Monday's didn't run).
+  A scout that couldn't search gets one catch-up the next morning, with only its missing searches.
+- **Which projects:** three a week, two searches each, from those with a general topic: the ones searched longest ago
+  first, so each gets its turn however many there are. The first look ever, on day one, is three searches at most,
+  one round each across the projects: one goal's best three, or one each for three. A project whose searches would
+  all be held gives its place to the next. A project with no topic yet is never searched for: its row on the page
+  says so instead.
+- **Which searches:** an everyday goal's own general phrases, turned by the week; else what's new every week, and one
+  more that comes round in turn (learn, sell, opportunities, gaps, Claude skills), so each is asked about every five
+  weeks.
+- **Kept** in <record>/think/plan.json, out of what Claude sees: which project, topic and question each search serves,
+  and the week each project was last searched for, which the next week's plan reads.
+
+Standard library only, Python 3.9 or newer.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import pathlib
+
+import common
+import search
+import store
+
+THINK = "think"
+PLAN = "plan.json"
+MOST = 6
+A_WEEK = 3   # projects scouted a week, two searches each
+FIRST_LOOK = 3   # searches in the first look ever, on day one
+TURN = ("learn", "sell", "opportunities", "gaps", "skills")
+
+
+def week_of(day: dt.date) -> dt.date:
+    """The Monday a day's week starts on."""
+    return day - dt.timedelta(days=day.weekday())
+
+
+def load(rec: pathlib.Path) -> dict:
+    doc = common.load_json(rec / THINK / PLAN, {}) or {}
+    if not isinstance(doc, dict) or doc.get("contract") != "research-plan/v1":
+        return {}
+    doc["searches"] = [s for s in doc.get("searches") or [] if isinstance(s, dict) and isinstance(s.get("id"), str)]
+    return doc
+
+
+def save(rec: pathlib.Path, doc: dict) -> None:
+    common.folder(rec / THINK)
+    common.write_json(rec / THINK / PLAN, doc)
+
+
+def last_scouted(rec: pathlib.Path, old: dict) -> dict:
+    """{project id: the newest week it was searched for}: what the plan before this one carried, then that plan's own
+    searches that ran, then the weeks finds were kept for, which a record from before plans carried it holds."""
+    out = {k: v for k, v in (old.get("last") or {}).items() if isinstance(k, str) and isinstance(v, str)} \
+        if isinstance(old.get("last"), dict) else {}
+    ran, week = set(old.get("searched") or []), str(old.get("week") or "")
+    for s in old.get("searches") or []:
+        if s.get("id") in ran and isinstance(s.get("project"), str) and week > out.get(s["project"], ""):
+            out[s["project"]] = week
+    for f in store.finds(rec):
+        p, w = f.get("project"), str(f.get("week") or "")
+        if isinstance(p, str) and w > out.get(p, ""):
+            out[p] = w
+    return out
+
+
+def make(rec: pathlib.Path, root: pathlib.Path, now) -> dict:
+    """This week's plan, written whole: {"contract", "week", "made_at", "searches": [...], "held": n, "done": False,
+    "caught_up", "first", "last"}."""
+    today = now.astimezone().date()
+    week = week_of(today)
+    doc = search.load()
+    phrases = doc["phrases"]
+    names = search.topics(doc)
+    own = search.own_words(root, rec)
+    turn = TURN[(week.toordinal() // 7) % len(TURN)]
+    every = store.all_projects(rec, root)
+    old = load(rec)   # an earlier week's: make runs when this week has none
+    first = not old and not store.finds(rec)   # the first look ever, on day one: three searches at most
+    last = last_scouted(rec, old)
+    ps = [p for p in every if p.get("topics")]
+    ps.sort(key=lambda p: (last.get(p["id"], ""), p.get("added", ""), p["id"]))
+    kinds = search.everyday(doc)
+    held = 0
+
+    def candidates(p, most):
+        """A project's searches in order, each (question, topic id, query), the held ones counted and left out: an
+        everyday kind's own phrases, turned by the week; else what's new, the week's question and one more."""
+        nonlocal held
+        tid = next((t for t in p["topics"] if t in names), None)
+        if tid is None:
+            return []
+        if tid in kinds:
+            some = kinds[tid].get("searches") or []
+            turn_at = 0 if first or not some else (week.toordinal() // 7) % len(some)   # the first look: best first
+            wanted = [(s["question"], tid, s["phrase"]) for s in some[turn_at:] + some[:turn_at]]
+        else:
+            second = p["topics"][1] if len(p["topics"]) > 1 and p["topics"][1] in names else tid   # a second topic
+            third = "learn" if turn != "learn" else "gaps"                                        # takes the turn's
+            wanted = []
+            for q, t_ in (("new", tid), (turn, second), (third, tid)):
+                options = phrases.get(q) or []
+                if options:
+                    wanted.append((q, t_, options[(week.toordinal() // 7) % len(options)]))
+        out = []
+        for q, t_, phrase in wanted[:most]:
+            text = search.query(phrase, names[t_] if t_ not in kinds else "", today)
+            if search.problem(text, doc, own, today.year):
+                held += 1
+            else:
+                out.append((q, t_, text))
+        return out
+
+    picked = []
+    if first:   # one round each, across the projects, until three: one goal's best three, or one for each of three
+        lists = []
+        for p in ps:
+            if len(lists) >= FIRST_LOOK:   # one round each takes three projects at most
+                break
+            got = candidates(p, FIRST_LOOK)
+            if got:
+                lists.append((p, got))
+        for r in range(FIRST_LOOK):
+            for p, got in lists:
+                if r < len(got) and len(picked) < FIRST_LOOK:
+                    picked.append((p, got[r]))
+    else:
+        chosen = 0
+        for p in ps:
+            if chosen >= A_WEEK or len(picked) >= MOST:
+                break
+            got = candidates(p, 2)
+            if got:
+                chosen += 1
+                picked += [(p, g) for g in got[:MOST - len(picked)]]
+    searches = [{"id": f"s{n:02d}", "query": text, "project": p["id"], "topic": tid, "question": q}
+                for n, (p, (q, tid, text)) in enumerate(picked, 1)]
+    ids = {p["id"] for p in every}
+    plan = {"contract": "research-plan/v1", "week": week.isoformat(), "made_at": common.iso(now), "searches": searches,
+            "held": held, "done": False, "caught_up": "", "first": first,
+            "last": {k: v for k, v in sorted(last.items()) if k in ids}}
+    save(rec, plan)
+    return plan
+
+
+def this_week(rec: pathlib.Path, now) -> dict:
+    """This week's plan, or {} when none was made this week."""
+    p = load(rec)
+    return p if p.get("week") == week_of(now.astimezone().date()).isoformat() else {}

@@ -52,7 +52,7 @@ sys.path.insert(0, HERE)
 
 from hydralib import claude as cl  # noqa: E402
 from hydralib import config as cfg  # noqa: E402
-from hydralib import applog, files, health, jobs, pages, registry, settings, shop, space, tools, you  # noqa: E402
+from hydralib import applog, files, health, jobs, pages, registry, settings, shop, space, stages, tools, you  # noqa: E402
 from hydralib import release as builds  # noqa: E402  (Setup takes a release folder of that name)
 
 PLUGIN = os.path.dirname(HERE)  # <release>/hydra/<version>
@@ -76,19 +76,20 @@ BROKEN_RELEASE = "This copy of Hydra-OS is damaged, so nothing was set up. Insta
 # the catalog of pages, and its mirror on another host of the same account, for a raw-host outage or rate limit
 SHOP_CATALOG = "https://raw.githubusercontent.com/mynamejoi/hydra-os/main/catalog.json"
 SHOP_MIRROR = "https://mynamejoi.github.io/hydra-os/catalog.json"
+# a test channel's catalog: the same repo's branch its core names in channel.json, never main's, with no mirror
+CHANNEL = re.compile(r"[a-z][a-z0-9-]{0,30}")
+CHANNEL_CATALOG = "https://raw.githubusercontent.com/mynamejoi/hydra-os/%s/catalog.json"
 # setup's own lines in the person's chat, while it works and at its end; Claude says the messages around them
 CHAT_STEPS = ("Adding your pages…", "Starting them…")
 CHAT_DONE = "Hydra-OS is set up."
 # what Claude does next, carried by setup's own last lines: the plugin's skills load only in a chat in the Hydra-OS
 # folder, so the chat that runs setup has only these. Claude tells the person in its own words
-CHAT_NEXT = ("Next, tell them in two short sentences what's now set up: their pages are in a Hydra-OS folder on this "
-             "Mac, and nothing about them leaves it; and Help turns any of it off. Then tell them you'll move this chat "
-             "into their Hydra-OS folder, so their pages and you stay together. Then move this chat into %s with the "
-             "Claude app's own folder change, which asks them first, and open Home in the Browser pane from %s. Then "
-             "say, in these words or close to them: \"Home is open beside this chat. What's one thing you're working "
-             "toward? Something like 'run a 10K by spring' is perfect.\" Their answer is their first goal. Save it with "
-             "Goals' add, and say the 'Done' line only once the add's own line starts 'Saved': \"Done. It's at the top of Home now, and Research takes its first look tomorrow morning. "
-             "You can ask me to change anything on a page, any time.\"")
+CHAT_NEXT = ("Next, in plain words, never saying checksum, signature, path, version, hook, task, plugin, repo or "
+             "projects to them: say, in these words: \"Installed. Now I'm moving this chat into your new Hydra-OS folder, so I can save things for you. If the app asks, click Allow.\" Then move this chat into %s with the Claude app's own "
+             "folder change. Then open Home in the Browser pane from %s, in one tab, and say, in these words: "
+             "\"Hydra-OS is open beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done.\" From their next message until the first day is done, this chat leads it, moved or not: at "
+             "each of their messages that comes with no Hydra-OS first-session guidance of its own, run %s first "
+             "and follow what it prints. Never tell them to open a new chat.")
 CHAT_FAILED = ("Tell them that this step didn't finish and that nothing was changed, then offer to try again from "
                "here. On their yes, run this same hydra-setup again.")
 CHAT_SAY_IT = ("Tell them that, in your own words. Once they've renamed it, offer to try again, and on their yes, run "
@@ -210,6 +211,10 @@ class Setup:
             if fresh:
                 settings.mark_whats_new(self.root, str((registry.app(self.root, registry.MAIN) or {}).get("version")
                                                        or "0"))
+                # the install line said yes to the morning review; declining its card on day one turns it off
+                settings.write(self.root, settings.review_set(settings.read(self.root), True,
+                                                              datetime.datetime.now().astimezone()))
+                stages.start(self.root)
             self.leave_public_list()
             self.python_tidy()
         except Stop as e:
@@ -236,7 +241,8 @@ class Setup:
                 unfinished = True
                 print("Something didn't finish setting up: %s." % mid(said))
         print(CHAT_DONE, flush=True)
-        print(CHAT_NEXT % (tilde(self.root), tilde(os.path.join(self.root, ".claude", "launch.json"))) +
+        print(CHAT_NEXT % (tilde(self.root), tilde(os.path.join(self.root, ".claude", "launch.json")),
+                           tilde(os.path.join(self.root, "hydra", "bin", "hydra"))) +
               (CHAT_UNFINISHED if unfinished else ""), flush=True)
         return 0
 
@@ -376,6 +382,15 @@ class Setup:
         if missing:
             files.write_json(path, dict(doc, permissions=dict(perms, allow=allow + missing)))
 
+    def shop_channel(self):
+        """The catalog's address and its mirror for the core being set up: main's, or, when the core names a test
+        channel in its own channel.json, that branch's, with no mirror, so its Shop, packs and updates stay there."""
+        doc = files.read_json(os.path.join(PLUGIN, "channel.json"), {})
+        branch = doc.get("branch") if isinstance(doc, dict) else None
+        if isinstance(branch, str) and CHANNEL.fullmatch(branch) and branch != "main":
+            return CHANNEL_CATALOG % branch, ""
+        return SHOP_CATALOG, SHOP_MIRROR
+
     def shop_setting(self):
         """config.json's shop.catalog, the catalog's address, when it names none, so a page can be added on this Mac.
         Never in a test: a run with any HYDRA_TEST_ switch names no shop, so its tick reads HYDRA_TEST_SHOP_CATALOG or
@@ -389,7 +404,8 @@ class Setup:
                 self.raw["shop"] = dict(shop_cfg, mirror=SHOP_MIRROR)
                 return True
             return False
-        self.raw["shop"] = dict(shop_cfg, catalog=SHOP_CATALOG, mirror=SHOP_MIRROR)
+        catalog, mirror = self.shop_channel()
+        self.raw["shop"] = dict(shop_cfg, catalog=catalog, mirror=mirror)
         return True
 
     def jobs_were_on(self):

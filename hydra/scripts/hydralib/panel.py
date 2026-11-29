@@ -379,7 +379,8 @@ def _first_morning_come(doc, now):
 
 
 def answer(root, now):
-    """GET /api/panel: focus, pointer, preview, built, seat, appearance and the morning review's state, and each step a
+    """GET /api/panel: focus, pointer, preview, built, seat, appearance, the morning review's state and the first
+    run's stages (hydralib/stages.py), and each step a
     button started (hydralib/work.py) while it works or for 10 minutes after: "update", "helpers", "repair"."""
     f = read_focus(root, now)
     settings = files.read_json(os.path.join(root, "yours", "settings.json"), {})
@@ -390,7 +391,12 @@ def answer(root, now):
             "built": built(root),
             "seat": "off",  # kept for readers of an older answer: there's no seat
             "appearance": appearance if appearance in APPEARANCE else "sun",
-            "review": review(root, now), **_steps(root, now)}
+            "review": review(root, now), "stages": _stages(root, now), **_steps(root, now)}
+
+
+def _stages(root, now):
+    from . import stages
+    return stages.read(root, now)
 
 
 def _steps(root, now):

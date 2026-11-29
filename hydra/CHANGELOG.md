@@ -2,6 +2,13 @@
 
 Each version's notes, newest first. Home's What's new shows a version's first three lines once, after an update.
 
+## 1.2.3
+
+- **A welcome and a short tour of Home.** Help's Show me around plays it again.
+- **Claude walks you through your first goal and a practice morning review.**
+- **Research now looks things up for everyday goals, like running or saving for a trip.**
+- **Plainer words when you install, and a heads-up before anything asks your permission.**
+
 ## 1.2.2
 
 - **Getting started.** Home shows your first steps, one at a time, and a quick tour when you want one.

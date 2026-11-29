@@ -532,7 +532,32 @@ def _run(config, app, action, fields, token, decide, by, today, deadline):
         if not save:  # the check: its said, its token when the script gives one, and nothing written
             return answer_of(start(config, plugin, argv, env, deadline), decl["confirm"] == "read-back", False)
         argv += ["--yes"] + (["--token=" + token] if token is not None else [])
-        return answer_of(start(config, plugin, argv, env, deadline, saving=True), False, True)
+        before = _goals_bytes(config["root"]) if app == GOALS else None
+        got = answer_of(start(config, plugin, argv, env, deadline, saving=True), False, True)
+    if app == GOALS and _goals_bytes(config["root"]) != before:  # written, and Goals' own lock let go
+        _goals_changed(config)
+    return got
+
+
+def _goals_bytes(root):
+    try:
+        with open(os.path.join(root, "yours", "goals.json"), "rb") as f:
+            return f.read()
+    except OSError:
+        return b""
+
+
+def _goals_changed(config):
+    """After a save of Goals' that changed yours/goals.json, whoever asked: the stage record has a first goal at once,
+    and each page that declares a draw redraws from what it holds, best effort, so Research's tile shows the goal
+    now. Neither ever undoes or holds back the save."""
+    from . import pages, stages
+    try:
+        stages.read(config["root"])
+        pages.draw_all(config)
+    except Exception as e:  # noqa: BLE001  (a draw is best effort; the save already stands)
+        from . import applog
+        applog.note("pages", "a draw after a goals save broke: %s" % type(e).__name__)
 
 
 def refusal(said, repair=False):

@@ -10,7 +10,6 @@ import calendar as _calendar
 import datetime as _dt
 import html as _html
 import json
-import math
 import os
 import re
 import tempfile
@@ -122,6 +121,20 @@ def day_words(d, today):
 def weekday_day(d):
     """Mon Sep 21"""
     return "%s %s" % (WEEKDAYS[d.weekday()], short_day(d))
+
+
+FULL_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+               "November", "December")
+
+
+def by_words(d, today):
+    """A goal's own date, as a goal in its first window says it on every page: "By March 1", with its year once
+    it's a year or more away. The person's date, not the day its first pace shows (Goals' common.by_words)."""
+    try:
+        year_on = today.replace(year=today.year + 1)
+    except ValueError:  # February 29
+        year_on = today.replace(year=today.year + 1, day=28)
+    return "By %s %d%s" % (FULL_MONTHS[d.month - 1], d.day, ", %d" % d.year if d >= year_on else "")
 
 
 def clock(t):
@@ -302,8 +315,10 @@ def read_goal(goal, entry, app, today, stale=False, move=None, quiet=False):
         who = _who(goal, read, app)
         caption = "%s. %s" % (measured, who)
         needs = ((app or {}).get("needs") or "").strip()
-        if not app:  # nothing here counts it: Goals keeps such a goal by hand, at once
-            caption = "Not counted yet."
+        if not app or app.get("id") == "goals":  # no page counts it: the day's check-in asks about it
+            caption = who = CHECKS_IN
+            if not read:
+                measured = CHECKS_IN.rstrip(".")
         elif read and app.get("installed") and drop and needs and not app.get("has_source"):  # no data in yet
             caption, step = "Not counted yet.", "%s needs %s." % (app["title"], needs.split(" ", 1)[1] if " " in needs else needs)
             do = dict(drop, words=needs)
@@ -313,9 +328,7 @@ def read_goal(goal, entry, app, today, stale=False, move=None, quiet=False):
         as_of = moment(entry.get("as_of"))
         state, word, caption = "unknown", "Can't tell yet", "As of " + short_day(as_of.date()) if as_of else ""
     elif (at - on).days < first_window(goal, on, by):  # its first window, to the data's day: a pace this soon can't mean much
-        since = {0: "today", 1: "yesterday", -1: "tomorrow"}.get((today - on).days) or day_words(on, today)
-        first = on + _dt.timedelta(days=math.ceil(first_window(goal, on, by)))
-        state, word, caption = "started", "Not started yet" if on > today else "Just started", "First update " + weekday_day(first)
+        state, word, caption = "started", "Not started yet" if on > today else "Just started", by_words(by, today)  # their date
     else:
         state, word = pace, PACE_WORDS[pace]
         if lands:
@@ -505,6 +518,7 @@ def _trim(x):
 # A goal not read yet, with no target or date: Goals' list and every band say it alike, and its detail says why, once:
 # one state, one phrase. The same words as a goal no page counts, period and all.
 NOT_COUNTED = "Not counted yet."
+CHECKS_IN = "Claude checks in on this with you."  # a goal no page counts: the day's check-in asks about it
 
 
 def capital(text):
@@ -520,7 +534,7 @@ def goal_status(reading):
     """A goal's one status line: its word, then its caption. A word never stands alone. A goal with no target or date
     yet says what Goals' list says for it, "Not counted yet"."""
     if reading["state"] == "new" and not reading["line"]:
-        return '<span class="gs">%s</span>' % esc(NOT_COUNTED)
+        return '<span class="gs">%s</span>' % esc(CHECKS_IN if reading.get("app") in (None, "goals") else NOT_COUNTED)
     said = " ".join(t for t in (reading["caption"], reading.get("step", "")) if t)
     if reading["state"] == "new":
         return '<span class="gs">%s</span>' % esc(said)
@@ -781,12 +795,6 @@ def measures(items):
         dot = '<span class="mdot" style="--x:%.3f"></span>' % at(m["value"]) if _is_number(m.get("value")) else ""
         out += '<li><span class="mlb"><b>%s:</b> %s</span><span class="mline" aria-hidden="true">%s%s%s</span></li>' % (esc(label), esc(words), band, tick, dot)
     return '<ul class="msr">%s</ul>' % out
-
-
-def empty_marks():
-    """The 14 days before anything has filled them: fourteen empty marks, and what will show there."""
-    return ('<div class="ins0" aria-hidden="true"><div class="pl">%s</div><p class="ax lb"><span></span>'
-            '<span class="ky">Your last 14 days show here</span><span>Today</span></p></div>') % ("<i></i>" * 14)
 
 
 def page_link(link, app_id=None):
@@ -1150,7 +1158,7 @@ def goal_plot(reading, today):
     plan_value = round(v0 + (reading["plan"] or 0) * (target - v0), places)
     label = "%s, from %s to %s, toward %s. %s so far, and the plan has %s by today. %s" % (
         name, day_words(a, today), by, reading["line"], reading.get("figure") or amount(reading["value"], unit),
-        amount(plan_value, unit), "There's no pace yet. %s." % reading["caption"].rstrip(".") if started
+        amount(plan_value, unit), "There's no pace yet." if started
         else "At this pace it gets to %s." % landing.replace(" at this pace", ""))
     side = ('<div class="yl" aria-hidden="true"><span style="top:0">%s</span><span style="top:50%%">%s</span>'
             '<span style="top:100%%">%s</span></div>') % (esc(_in(target, unit)), esc(_in(round(v0 + (target - v0) / 2, 1), unit)),
@@ -1193,7 +1201,7 @@ def _goal_row(reading, selected):
     name = '<button type="button" class="gn"%s>%s</button>' % (
         _attrs(data_pick=reading["id"], aria_controls="d-" + reading["id"], aria_pressed="true" if selected else "false"), esc(reading["text"]))
     if new and not reading["line"]:  # no target or date yet: its detail says so, once
-        status = '<p class="gs">%s</p>' % esc(NOT_COUNTED)
+        status = '<p class="gs">%s</p>' % esc(CHECKS_IN if reading.get("app") in (None, "goals") else NOT_COUNTED)
     elif new:  # its caption, then its step, each on its own line, in the band's words: one state, one phrase
         status = '<p class="gs">%s</p>%s' % (esc(reading["caption"]), '<p class="sv"><span>%s</span></p>' % esc(reading["step"]) if reading.get("step") else "")
     elif reading["caption"]:

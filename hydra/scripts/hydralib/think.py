@@ -31,7 +31,7 @@ import shutil
 import subprocess
 
 from . import config as cfg
-from . import applog, files, registry, review_fence, search_guard, settings
+from . import applog, files, registry, review_fence, search_guard, settings, stages
 
 INPUT_MOST = 32 * 1024
 ANSWER_MOST = 256 * 1024  # on a command line, --answer: the review's one way to save, under
@@ -194,9 +194,16 @@ def pages(root):
     return [(a, _spec(a)) for a in registry.read(root).get("apps", []) if a.get("kind") != "main" and _spec(a)]
 
 
-def _run(config, entry, cmd, stdin=None):
+PRACTICE_SEARCHES = 3  # a practice review's searches, at most, a page
+PRACTICE = ("- This is the practice review, in their own chat on their first day: do it as the morning review does, "
+            "then go back to what you were telling them.")
+
+
+def _run(config, entry, cmd, stdin=None, practice=False):
     script = os.path.join(entry["root"], cmd[0])
     env = dict(cfg.run_env(config), HYDRA_ROOT=config["root"])
+    if practice:  # a page's input may take its first look now, as Research does
+        env["HYDRA_THINK_PRACTICE"] = "1"
     r = subprocess.run([config["python"], "-B", "-s", script] + cmd[1:] + ["--record", entry["record"]],
                        cwd=entry["root"], env=env, input=(stdin or "").encode("utf-8"), stdout=subprocess.PIPE,
                        stderr=subprocess.DEVNULL, timeout=WAIT)
@@ -209,28 +216,31 @@ def inside(root, cwd=None):
     return files.within(cwd or os.getcwd(), root)
 
 
-def prompt(config, now=None, cwd=None, session=None):
+def prompt(config, now=None, cwd=None, session=None, practice=False):
     """What the morning review's Claude reads: Hydra-OS's own guidance first, then each page's input, quoted as data.
     Outside <root>, a page that uses connectors is left out, with one line on where to set the review up. The review's
     fence (hydralib/review_fence.py) is told what was given: the pages asked an answer of, a connector page's reads and the
     tools its steps name, and the searches the guard passed. The session that ran it, from CLAUDE_CODE_SESSION_ID, comes
-    under the fence."""
+    under the fence. practice: day one's practice review, run now in their own chat, each page's input told so
+    (HYDRA_THINK_PRACTICE=1) and given at most three searches; the stage record keeps that it ran."""
     now = now or datetime.datetime.now().astimezone()
     given = {"pages": [], "reads": [], "steps": [], "searches": [], "search_ids": []}
     for folder in (answers_folder(config["root"]), kept_folder(config["root"])):  # nothing left from a review before
         shutil.rmtree(folder, ignore_errors=True)
     try:
-        return _prompt(config, now, cwd, given)
+        return _prompt(config, now, cwd, given, practice)
     finally:
         review_fence.listed(config["root"], given["pages"], given["reads"], given["steps"], now=now,
                             session=os.environ.get("CLAUDE_CODE_SESSION_ID") if session is None else session,
                             searches=given["searches"], search_ids=given["search_ids"])
 
 
-def _prompt(config, now, cwd, given):
+def _prompt(config, now, cwd, given, practice=False):
     root = config["root"]
     if settings.read(root).get("review") is False:
         return [OFF]
+    if practice:
+        stages.mark(root, "practice_review", "done", now)
     files.write_json(os.path.join(root, "hydra", "think", "ran.json"), {"at": now.isoformat(timespec="seconds")})
     found = pages(root)
     held = [] if inside(root, cwd) else [e for e, spec in found if spec.get("connectors") is True]
@@ -240,7 +250,7 @@ def _prompt(config, now, cwd, given):
     docs = []  # every page's input first, so the search guard knows every word given before it lists a search
     for entry, spec in found:
         try:
-            code, text = _run(config, entry, spec["input"])
+            code, text = _run(config, entry, spec["input"], practice=practice)
             doc = json.loads(text) if code == 0 and len(text) <= INPUT_MOST else None
         except (OSError, subprocess.SubprocessError, ValueError):
             doc = None
@@ -269,6 +279,8 @@ def _prompt(config, now, cwd, given):
             if private is None:
                 private = search_guard.private_words(root, {e["id"]: d for e, _s, d in docs if d is not None})
             kept, back = search_guard.keep(root, entry, data.get("searches"), private)
+            if practice:
+                kept = kept[:PRACTICE_SEARCHES]
             if "searches" in data:
                 doc = dict(doc, data=dict(data, searches=kept))
             if kept:
@@ -285,7 +297,8 @@ def _prompt(config, now, cwd, given):
            "alone, in plain words, facts before guesses. Wellbeing is wellness only: no diagnosis, medication or reading "
            "of test results.",
            SAVE % (answers_folder(root), answers_folder(root))]
-    out += allow + ["- " + (LAST_LISTED if given["searches"] else LAST_READS if reading else LAST)]
+    out += allow + ([PRACTICE] if practice else []) + \
+        ["- " + (LAST_LISTED if given["searches"] else LAST_READS if reading else LAST)]
     return out + blocks + ([OUTSIDE] if held else [])
 
 

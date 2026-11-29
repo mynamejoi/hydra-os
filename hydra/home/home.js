@@ -5,21 +5,123 @@
   'use strict';
   const kit = window.HydraKit; if (!kit) return;
   const { $, $$ } = kit;
-  /* The morning review's late line: while Home's server says the review is late, past
-     09:30 with no run today, Home says so in the server's words at the top of the page, after any update line, and takes
-     it away once the review has run. Off, not asked, due or done, it says nothing here: Help's row covers off. */
-  { let line = null;
-    kit.onPanel(p => {
-      const r = p && p.review, said = r && r.state === 'late' && typeof r.said === 'string' ? r.said : '';
-      if (said && !line) {
-        const main = $('main'); if (!main) return;
-        const after = $('main > [data-block=update]');
-        line = document.createElement('p'); line.className = 't upd'; line.dataset.block = 'review'; line.setAttribute('role', 'status');
-        main.insertBefore(line, after ? after.nextSibling : main.firstChild);
-      }
-      if (said) line.textContent = said;
-      else if (line) { line.remove(); line = null; }
+  /* The suggestion tile while the morning review hasn't run this morning: once Home's server says it's late (past 09:30
+     with no run today, from its first morning on), the tile says so in its own hidden line, which says how to run it
+     now, in place of an older suggestion or its empty line, under the head for this morning's. Once the review has
+     run, Home builds again. */
+  { const tile = $('main [data-block=suggestion]'), late = tile && $('.sgt-late', tile), head = tile && $('#sgt-h', tile);
+    const was = head ? head.textContent : '';
+    if (tile && late) kit.onPanel(p => {
+      const on = !!(p && p.review && p.review.state === 'late');
+      late.hidden = !on;
+      for (const e of $$('.sgx:not(.sgt-late), .sgm', tile)) e.hidden = on;
+      if (head && head.dataset.late) head.textContent = on ? head.dataset.late : was;
     });
+  }
+
+  /* Show me around: the welcome, full-frame on the first open before the first goal (its markup says when it's due),
+     then the tour, five steps on Home with its examples, one part lit and the rest dimmed, with Back, Next and n of 5;
+     Escape ends either. Then the hand-off to the chat for the first goal, whose pills copy a goal to paste there.
+     Each is kept once in the stage record (POST /api/stage): the welcome done or skipped, the tour done or skipped,
+     the hand-off done when it first shows. /?tour=1 plays the welcome and the tour again, as Help's Show me around
+     and Claude's do, and records nothing. While either is up no tip shows. An arrival from the checkout is said first:
+     the welcome waits for the next open. */
+  { const wel = $('.wlc'), list = $('ol.htour'), hand = $('main [data-block=handoff]');
+    const replay = /(?:^|[?&])tour=1(?:&|$)/.test(location.search);
+    const kept = kit.keep.get('hydra-add-line');
+    const arriving = /^#add=/.test(location.hash) || !!(kept && typeof kept.text === 'string' && kept.text);
+    /* one at a time, in the order they happen: the record is read and written whole, so two at once could lose one */
+    let posts = Promise.resolve();
+    const post = (stage, how) => { const one = () => kit.send('POST', '/api/stage', { stage, how }); posts = posts.then(one, one); };
+    const mark = (stage, how) => { if (!replay) post(stage, how); };
+    const shown = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const handKept = () => { if (hand && 'mark' in hand.dataset) { delete hand.dataset.mark; post('handoff', 'done'); } };
+    const handOn = () => { if (hand && !('held' in hand.dataset)) { hand.hidden = false; handKept(); } };  /* not while the arrival's line holds it */
+    if (hand && !hand.hidden) handKept();  // showing from the start, and not yet kept
+
+    if (hand) {  // its pills copy a goal to paste in the chat
+      const said = $('.hsaid', hand), pills = $$('.pill', hand);
+      const copied = b => { said.textContent = said.dataset.copied; for (const x of pills) x.classList.toggle('copied', x === b); };
+      const byHand = t => {  /* where the clipboard isn't offered: a selection copied the older way */
+        const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok;
+      };
+      for (const b of pills) b.addEventListener('click', () => {
+        const t = b.dataset.copy;
+        try { navigator.clipboard.writeText(t).then(() => copied(b), () => { if (byHand(t)) copied(b); }); } catch (e) { if (byHand(t)) copied(b); }
+      });
+    }
+
+    const tour = (letGo = kit.hold ? kit.hold() : () => {}) => {  /* the open page doesn't reload under it */
+      const steps = list ? $$('li', list).map(li => {
+        let parts = $$(li.dataset.sel || '').filter(shown);
+        if (!parts.length && li.dataset.alt) parts = $$(li.dataset.alt).filter(shown);
+        return { parts, title: li.dataset.title || '', line: li.textContent.trim() };
+      }).filter(x => x.parts.length) : [];
+      if (!steps.length) { letGo(); mark('tour', 'skipped'); handOn(); return; }
+      kit.holdTour();
+      const spot = document.createElement('div'), pop = document.createElement('div');
+      const n = document.createElement('p'), disc = document.createElement('i'), h = document.createElement('h2'), p = document.createElement('p');
+      const acts = document.createElement('p'), back = document.createElement('button'), next = document.createElement('button');
+      spot.className = 'hspot'; spot.setAttribute('aria-hidden', 'true');
+      pop.className = 'htb'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-labelledby', 'htb-h'); pop.setAttribute('aria-describedby', 'htb-p');
+      n.className = 'htb-n'; disc.setAttribute('aria-hidden', 'true'); h.id = 'htb-h'; p.id = 'htb-p'; acts.className = 'htb-acts';
+      back.type = next.type = 'button'; back.className = 'htb-back'; back.textContent = 'Back'; next.className = 'htb-next';
+      acts.append(back, next); pop.append(n, h, p, acts); document.body.append(spot, pop);
+      let at = 0, over = false;
+      const place = () => {
+        if (over) return;
+        const parts = steps[at].parts, fixed = !!parts[0].closest('.rail'), rs = parts.map(x => x.getBoundingClientRect());
+        const r = { left: Math.min(...rs.map(x => x.left)), top: Math.min(...rs.map(x => x.top)), right: Math.max(...rs.map(x => x.right)), bottom: Math.max(...rs.map(x => x.bottom)) };
+        const pad = fixed ? 4 : 8, sx = fixed ? 0 : scrollX, sy = fixed ? 0 : scrollY;
+        spot.classList.toggle('fixed', fixed); pop.classList.toggle('fixed', fixed);
+        Object.assign(spot.style, { left: `${r.left - pad + sx}px`, top: `${r.top - pad + sy}px`, width: `${r.right - r.left + 2 * pad}px`, height: `${r.bottom - r.top + 2 * pad}px`,
+                                    borderRadius: parts.length > 1 || fixed ? '.875rem' : getComputedStyle(parts[0]).borderRadius });
+        const w = pop.offsetWidth, ph = pop.offsetHeight;
+        if (fixed) {  /* a part of the rail: beside it, to its right, as fixed as the rail is */
+          pop.style.left = `${r.right + 16}px`; pop.style.top = `${Math.max(16, Math.min(r.top + (r.bottom - r.top) / 2 - ph / 2, innerHeight - ph - 16))}px`;
+          return;
+        }
+        const below = r.bottom + pad + 12 + ph <= innerHeight || r.top - pad - 12 - ph < 0;
+        pop.style.left = `${Math.max(16, Math.min(r.left, innerWidth - w - 16)) + sx}px`;
+        pop.style.top = `${(below ? r.bottom + pad + 12 : r.top - pad - 12 - ph) + sy}px`;
+      };
+      const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;
+      const keys = e => { if (e.key === 'Escape') { e.preventDefault(); end('skipped'); } };
+      const end = how => {
+        if (over) return; over = true;
+        spot.remove(); pop.remove(); removeEventListener('resize', place); if (ro) ro.disconnect(); document.removeEventListener('keydown', keys);
+        mark('tour', how); handOn(); letGo();
+      };
+      const show = i => {
+        at = i; const s = steps[i];
+        disc.textContent = String(i + 1); n.replaceChildren(disc, document.createTextNode(`${i + 1} of ${steps.length}`));
+        h.textContent = s.title; p.textContent = s.line; back.disabled = i === 0; next.textContent = i === steps.length - 1 ? 'Done' : 'Next';
+        if (!s.parts[0].closest('.rail')) s.parts[0].scrollIntoView({ block: i === 0 ? 'start' : 'center' });
+        requestAnimationFrame(() => { place(); spot.classList.add('on'); pop.classList.add('on'); });
+        next.focus({ preventScroll: true });
+      };
+      back.addEventListener('click', () => { if (at > 0) show(at - 1); });
+      next.addEventListener('click', () => (at < steps.length - 1 ? show(at + 1) : end('done')));
+      addEventListener('resize', place); if (ro) ro.observe($('main') || document.body);
+      document.addEventListener('keydown', keys);
+      show(0);
+    };
+
+    const welcome = () => {
+      kit.holdTour();
+      const letGo = kit.hold ? kit.hold() : () => {};  /* the open page doesn't reload under it, nor under the tour after it */
+      const others = [...wel.parentElement.children].filter(e => e !== wel && !e.inert);
+      const go = $('[data-go]', wel), skip = $('[data-skip]', wel);
+      const close = () => { wel.hidden = true; document.documentElement.classList.remove('wlc-on'); others.forEach(e => { e.inert = false; }); document.removeEventListener('keydown', keys); };
+      const keys = e => { if (e.key === 'Escape') { e.preventDefault(); close(); mark('welcome', 'skipped'); handOn(); letGo(); } };
+      go.addEventListener('click', () => { close(); mark('welcome', 'done'); tour(letGo); }, { once: true });
+      skip.addEventListener('click', () => { close(); mark('welcome', 'skipped'); handOn(); letGo(); }, { once: true });
+      wel.hidden = false; document.documentElement.classList.add('wlc-on'); others.forEach(e => { e.inert = true; });
+      document.addEventListener('keydown', keys);
+      go.focus({ preventScroll: true });
+    };
+    if (wel && (replay || ('due' in wel.dataset && !arriving))) welcome();
   }
 
   /* Arriving from the checkout: Home opened at /#add=<key>, from the thank-you page's Add to Hydra-OS. The key comes out
@@ -41,8 +143,8 @@
       if (on && !at.hidden) { at.hidden = true; at.dataset.held = ''; }
       else if (!on && 'held' in at.dataset) { at.hidden = false; delete at.dataset.held; }
     };
-    const hold = chips => {  /* Home's own chips, set aside while the line carries the step, and back after */
-      for (const c of $$('main > .nstep')) if (c !== line) aside(c, chips);
+    const hold = chips => {  /* Home's own chips and the hand-off, set aside while the line carries the step, and back after */
+      for (const c of $$('main > .nstep, main > [data-block=handoff]')) if (c !== line) aside(c, chips);
     };
     const draw = (text, canUndo, busy, rest) => {  /* busy: an add or its Undo still under way ('add' or 'undo'), asked about again after a reload; rest: the line carries no step (Undo's) */
       if (!line) {
@@ -102,16 +204,6 @@
         draw(k.text, !!k.undo && !!page, k.busy === 'add' || k.busy === 'undo' ? k.busy : '', k.rest === true);
         if (k.busy === 'add' || k.busy === 'undo') finish(k.busy);  /* Home opened again before it was said: ask again */
       }
-    }
-  }
-
-  /* Getting started: See all opens its list in place, and Hide closes it; Help's Getting started opens Home with it shown,
-     even once it's done (/?start=1). */
-  { const chip = $('main > [data-block=start]'), all = chip && $('.gsall', chip), list = chip && $('.gsl', chip);
-    if (chip && all && list) {
-      const open = on => { list.hidden = !on; all.setAttribute('aria-expanded', String(on)); all.textContent = on ? 'Hide' : 'See all'; };
-      all.addEventListener('click', () => open(list.hidden));
-      if (/(?:^|[?&])start=1(?:&|$)/.test(location.search)) { chip.hidden = false; delete chip.dataset.held; open(true); }
     }
   }
 

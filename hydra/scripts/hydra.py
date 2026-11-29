@@ -18,7 +18,7 @@ and exits 0 when it did what it said, 2 when it refused (with why), and 1 when H
   hydra name set "<their name>"
   hydra place set "<city>" --lat=<number> --lon=<number>
   hydra place clear
-  hydra first skip name|goal|connect
+  hydra first | hydra first skip name|goal|connect | hydra first done
   hydra widget add|remove <page> <offer>
   hydra add --key <key> | hydra add <pack file> --key <key>
   hydra update [hydra | <page> | --check]
@@ -42,7 +42,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from hydralib import act, applog, files, panel, registry, runs, settings, shop, sources, think, widgets, you  # noqa: E402
+from hydralib import act, applog, files, panel, registry, runs, settings, shop, sources, stages, think, widgets, you  # noqa: E402
 from hydralib import claude as cl  # noqa: E402
 from hydralib import config as cfg  # noqa: E402
 
@@ -294,6 +294,8 @@ def settings_cmd(config, args):
     else:
         new["suggestions"] = value == "on"
     settings.write(root, new)
+    if key == "review" and value == "off":  # off before day one's practice review: it won't run
+        stages.mark(root, "practice_review", "off", now_local())
     if key == "appearance":
         return ["Appearance is now %s." % {"sun": "following the sun"}.get(value, value)]
     if key == "review":
@@ -488,6 +490,8 @@ def think_cmd(config, args):
             return [think.save(config, pos[0], answer, part=opts.get("part"), most=most)]
         except think.Refused as e:
             raise Refused(str(e))
+    if args == ["--practice"]:  # day one's practice review, in their own chat
+        return think.prompt(config, practice=True)
     if args:
         raise Refused("Say it as: hydra think")
     return think.prompt(config)
@@ -511,9 +515,27 @@ def helpers_cmd(config, args):
 
 def first_cmd(config, args):
     """A first-session step they skipped or declined in the chat, kept so it's never asked again: their
-    name, their first goal, or their Health data for now. Their no is the yes for it."""
+    name, their first goal, or their Health data for now. Their no is the yes for it. `hydra first done`: the first
+    day's close is said, so the first session is over (the stage record's set_up). `hydra first` alone: the first
+    session's guidance for this message, from the stage record, as the message hook gives it, for a chat the hook
+    isn't in, as the one setup ran in before its move: the command written as this chat can run it."""
+    if args == []:
+        import shlex
+        from hydralib import context
+        root = config["root"]
+        here = think.inside(root)
+        path = os.path.join(root, "hydra", "bin", "hydra")
+        own = "hydra" if here else (files.tilde(path) if files.tilde(path).startswith("~/") else shlex.quote(path))
+        said = context.step_now(root, hydra=own, here=here)
+        return [said or "The first day is done: nothing more to lead."]
+    if args == ["done"]:
+        if settings.read(config["root"]).get("review") is True and not stages.done(config["root"], "practice_review"):
+            you.mark_practice_later(config["root"])  # owed: the first chat inside the folder picks it up
+        stages.mark(config["root"], "set_up", "done", now_local())
+        you.mark_first(config["root"], "done")
+        return ["The first day is done."]
     if len(args) != 2 or args[0] != "skip" or args[1] not in you.SKIPS:
-        raise Refused("Say it as: hydra first skip name, goal or connect")
+        raise Refused("Say it as: hydra first skip name, goal or connect, or hydra first done")
     you.skip(config["root"], args[1])
     return ["Kept: it won't be asked again."]
 

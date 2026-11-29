@@ -215,14 +215,14 @@
   ],
   "foot": "Paid once, updates included. Works with your own Claude plan.",
   "core": {
-    "version": "1.2.2",
-    "zip": "hydra-1.2.2.zip",
-    "sha256": "7eac679d5634c971a9e3eea6050302675afe8a5930898b0567f3a1a82733de4e",
+    "version": "1.2.3",
+    "zip": "hydra-1.2.3.zip",
+    "sha256": "421b15e5093bfc7b214ec0556639eaa772fc7d0ae1f8f16e4fef3ea11b4a9402",
     "notes": [
-      "Getting started. Home shows your first steps, one at a time, and a quick tour when you want one.",
-      "Your next step, in one line. Each page says what to do next, or what to tell Claude in the chat.",
-      "The Shop, page by page. Each page opens to what it does for you, what it needs and its privacy.",
-      "Questions? Help has the address."
+      "A welcome and a short tour of Home. Help's Show me around plays it again.",
+      "Claude walks you through your first goal and a practice morning review.",
+      "Research now looks things up for everyday goals, like running or saving for a trip.",
+      "Plainer words when you install, and a heads-up before anything asks your permission."
     ]
   },
   "support": {

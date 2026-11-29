@@ -159,7 +159,7 @@ def clear_place(root):
 
 
 SKIPS = ("name", "goal", "connect")
-FIRST = ("goal", "connect", "review", "close", "done")  # the first session's steps, as context.next_step names them
+FIRST = ("goal", "review", "close", "done")  # the first session's steps, as context.next_step names them
 
 
 def skipped(root):
@@ -186,6 +186,33 @@ def mark_first(root, step):
     doc = files.read_json(path(root), {})
     doc = dict(doc) if isinstance(doc, dict) else {}
     doc["first_at"] = step
+    files.write_json(path(root), doc)
+
+
+def move_asked(root):
+    """When the practice review's step asked to move the chat into the Hydra-OS folder, from outside it, or ""."""
+    doc = files.read_json(path(root), {})
+    value = doc.get("move_asked") if isinstance(doc, dict) else None
+    return value if isinstance(value, str) else ""
+
+
+def mark_move_asked(root, when):
+    doc = files.read_json(path(root), {})
+    doc = dict(doc) if isinstance(doc, dict) else {}
+    doc["move_asked"] = when
+    files.write_json(path(root), doc)
+
+
+def practice_later(root):
+    """Whether the first day ended with its practice review owed, as a chat outside the folder couldn't run it."""
+    doc = files.read_json(path(root), {})
+    return isinstance(doc, dict) and doc.get("practice_later") is True
+
+
+def mark_practice_later(root):
+    doc = files.read_json(path(root), {})
+    doc = dict(doc) if isinstance(doc, dict) else {}
+    doc["practice_later"] = True
     files.write_json(path(root), doc)
 
 

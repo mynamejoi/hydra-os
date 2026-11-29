@@ -753,5 +753,8 @@
   });
 
   window.HydraKit = { $, $$, ss, clamp, nowMin, today, paintSky, onPaint: fn => { painted.push(fn); paintSky(); }, onPanel: fn => heard.push(fn), send, act, tip, notSaved, mend, keep, live: LIVE,
-    holdTour: () => { tourHeld = tipHeld = true; } };
+    holdTour: () => { tourHeld = tipHeld = true; },
+    /* A page's own hold on the live reload, as an Undo or a Confirm showing holds it: hold() holds it, and the function
+       it gives back lets go, once. */
+    hold: () => { holding++; let on = true; return () => { if (on) { on = false; holding = Math.max(0, holding - 1); } }; } };
 })();

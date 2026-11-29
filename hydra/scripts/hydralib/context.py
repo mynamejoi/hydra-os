@@ -6,7 +6,7 @@ instruction stays inside its quotes and never changes what's said outside them.
   root_for(cwd, env)     <root> for a session: HYDRA_ROOT, or the nearest folder above its cwd with hydra/config.json.
                          Never ~/Hydra-OS by default, so a session elsewhere gets nothing.
   primer(root)           at most 4,000 characters, in seven parts, with only the quoted data between marker lines
-  next_step(root)        the first session's next unfinished step: goal, connect, review or done
+  next_step(root)        the first session's next unfinished step: goal, review, close or done
   focus(root, now)       at most 600 characters, or "" when there's nothing to say; it moves seen.json on and logs
   taps(root, now)        guidance after the page context for each open tap Claude acts on, or ""
                          one `asked` line, with the app and block when focus is fresh
@@ -17,36 +17,28 @@ import json
 import os
 
 from . import config as cfg
-from . import catalog, files, panel, registry, settings, sources, think, you
+from . import catalog, files, panel, registry, settings, sources, stages, think, you
 
-# The first session's lines, with {name}, {goal} and {number} filled in. The export's steps and the logging line are
-# Wellbeing's own, marked on its page by its export-step and log-workout saves.
-BACK =("What's one thing you're working toward right now? Say it however it comes, and I'll shape it with you.")
+# The first session's lines, said in these words or close to them, never naming checksum, signature, path, version,
+# hook, task, plugin, repo or projects. Home greets them by their account's first name, so their name is never asked.
+GOAL_ASK = "So what's one thing you want to make happen in the next few months? Big or small."
 NOTHING = ("No rush. People often start with something like \"Walk three times a week\" or \"Read 12 books this year\". "
            "Pick one, change one, or skip it for now.")
-# a goal they state is saved at once, with Undo on its page, and never asked "Save it?"
-SAVED = "Done. It's at the top of Home now."
-SAVED_COUNTS = (SAVED + " Wellbeing counts it once your iPhone's Health export is in. It takes about ten minutes with "
-                "your phone, and I'll walk you through it whenever you say.")
-SAVED_HAND = ("Done. It's at the top of Home now, and Research takes its first look tomorrow morning. You can ask me to "
-              "change anything on a page, any time.")
-CONNECTING = ("Wellbeing is open beside us, with the export's steps. First, on your iPhone: open the Health app, tap your "
-              "picture or initials, then Export All Health Data.")
-STEP_TWO = "Next, AirDrop it to this Mac."
-STEP_THREE = "Last, drop it on the Wellbeing page, not into our chat."
-NO_IPHONE = ("No iPhone? Tell me about a workout and I'll log it, and Wellbeing counts it toward your goal. Or I can keep "
-             "this goal up to date by hand. Which would you like?")
-LOG = "Tell me about a workout and I'll log it, and Wellbeing counts it toward your goal."
-IN = ("Wellbeing is reading it now, and your sleep shows in a few minutes. It's a snapshot, so add a fresh one whenever "
-      "you want it current.")
-LATER = "Whenever you want your goal counted, tell me."
-# Home greets them by their account's first name and a later tip asks their city, so neither is a step of Claude's; the
-# morning review is on from the install, its task made on their first message here, with no question
-CLOSE_NOW = "That's it for today, {name}. I'm here whenever you open Hydra-OS."
-# part 4's next step: their first goal, connecting what measures it, the morning review, the close, or none left
-NEXT = {"goal": "their first goal", "connect": "their Health data", "review": "the morning review",
-        "close": "its close", "done": "none, the first session is done"}
-MEASURES = "health"  # the one app whose data the first session connects: Wellbeing
+GOAL_SAVED = ("Saved. It's on the page, and the examples are gone. When would you like to have done it by? A rough "
+              "answer is fine.")
+PRACTICE = ("Last thing. Every morning at 7:40 I'll look over your pages and leave one suggestion on Home. I'll do a "
+            "practice one now so you can see it. The app may show one more card, asking if I may do this each "
+            "morning. Click Allow.")
+DAY_CLOSE = ("That's everything for today. Tomorrow, open the Claude app. By 7:40 there's a new suggestion on Home. "
+             "Next Monday, Research adds more for your goal. Any time: tell me a new goal, say 'done' when you finish "
+             "something, or ask 'what is this?' about anything on the page.")
+DAY_CLOSE_OFF = ("That's everything for today. Any time: tell me a new goal, say 'done' when you finish something, or "
+                 "ask 'what is this?' about anything on the page.")
+MOVE = "I'm moving this chat into your Hydra-OS folder, so I can save things for you. If the app asks, click Allow."
+BANNED = ("checksum", "signature", "path", "version", "hook", "task", "plugin", "repo", "projects")
+# part 4's next step: their first goal, the practice review, the close, or none left
+NEXT = {"goal": "their first goal", "review": "the practice review", "close": "its close",
+        "done": "none, the first session is done"}
 PRIMER_MOST = 4000
 FOCUS_MOST = 600
 CLAUDE_MD_MOST = 8 * 1024
@@ -175,40 +167,33 @@ def _goals(root):
             and isinstance(g.get("text"), str)] if isinstance(doc, dict) else []
 
 
-def _measured(goals, rows):
-    """(a goal Wellbeing counts, Wellbeing's data connected)"""
-    measured = any(isinstance(g.get("measured_by"), dict) and g["measured_by"].get("app") == MEASURES for g in goals)
-    return measured, any(r.get("app") == MEASURES for r in rows)
-
-
-def next_step(root, goals=None, rows=None):
-    """The first session's next unfinished step, worked out from their files: "goal" until a goal is set or skipped;
-    "connect" while a goal Wellbeing counts has no Wellbeing data and it isn't put off; "review" while the morning
-    review's task isn't made, or turned off; "close" once, when Wellbeing's data came in during the first session; then
-    "done". Home greets them by name, and a tip asks their city, so neither is a step of Claude's."""
-    skipped = you.skipped(root)
+def next_step(root, goals=None, rows=None, here=True):
+    """The first session's next unfinished step, from their files and the stage record Home's page shares: "goal" until
+    a goal is set or skipped; "review" until the practice review has run, or the morning review is off; "close" until
+    the first day's close is said (hydra first done); then "done". Home greets them by name, so that's never a step.
+    A first day that ended with its practice review owed, as a chat outside the folder couldn't run it, picks it up
+    at the first message in a chat inside the folder (here). rows is kept for its callers, and not read."""
+    if stages.done(root, "set_up") or you.first_at(root) == "done":
+        if here and you.practice_later(root) and not stages.done(root, "practice_review") and \
+                settings.read(root).get("review") is True:
+            return "review"
+        return "done"
     goals = _goals(root) if goals is None else goals
-    if not goals and "goal" not in skipped:
+    if not goals and "goal" not in you.skipped(root):
         return "goal"
-    measured, sourced = _measured(goals, sources.read(root) if rows is None else rows)
-    if measured and not sourced and "connect" not in skipped:
-        return "connect"
-    if "review" not in settings.read(root):
+    if not stages.done(root, "practice_review") and settings.read(root).get("review") is not False:
         return "review"
-    # every other way the first session ends, Claude says the close in the same message; data that came in says it next
-    return "close" if measured and sourced and you.first_at(root) in ("goal", "connect") else "done"
+    return "close"
 
 
-FIRST_STEPS_NOW = ("5. The first session, a step at a time: their first goal, then their Health data when Wellbeing "
-                   "counts it, then the close; the morning review's task comes first, with no question. Home greets "
-                   "them by name, so never ask it, and a tip offers their city another day. Each step's lines come "
-                   "with their messages, worked out from their files: say them in your own words, keeping what each "
-                   "says, with {name}, {goal} and {number} filled in.")
+FIRST_STEPS_NOW = ("5. The first session, a step at a time: their first goal and when they'd like it done by, then a "
+                   "practice morning review, then the close. Home greets them by name, so never ask it. Each step's "
+                   "lines come with their messages, worked out from their files and the stage record Home's page "
+                   "shares, so never ask them to do what they've done: say them in these words or close to them.")
 STEP_OPEN = "Hydra-OS's first session, now at %s. Guidance for this message:"
 # the morning review's own session, in place of the first session's steps
 REVIEW_ONLY = ("This session is the morning review's own, with nobody there to answer. Open nothing, take no "
                "first-session step and ask nothing: run hydra think now and follow what it prints.")
-NAME_CUT = ' With no name, leave out ", {name}".'
 
 
 def review_session(prompt):
@@ -218,38 +203,53 @@ def review_session(prompt):
     return isinstance(prompt, str) and think.task_prompt() in prompt
 
 
-def step_now(root, env=None, session=""):
+def step_now(root, env=None, session="", hydra="hydra", here=True):
     """The per-message guidance while the first session is unfinished: the current step's lines and what-ifs, worked
-    out live from the files, outside any data block, with the morning review's task first while it isn't made. "" once
-    it's done. It keeps the step it gave in you.json's first_at, so the close is said once."""
-    step = next_step(root)
+    out live from the files and the stage record, outside any data block. "" once it's done. hydra: the command as
+    this chat runs it, the absolute one outside the Hydra-OS folder (hydra first); here: whether this chat is inside
+    it, as the practice review needs. It keeps the step it gave in you.json's first_at."""
+    step = next_step(root, here=here)
     at = you.first_at(root)
     if step != at and (step != "done" or at):
         you.mark_first(root, step)
+    stage = stages.read(root)
+    goals = _goals(root)
+    close = DAY_CLOSE if goals else DAY_CLOSE.replace(" Next Monday, Research adds more for your goal.", "")
     if step == "goal":
-        lines = ('You can\'t see Home, so go by their message. If they only say they\'re back: "%s" If nothing comes to '
-                 'mind: "%s" Shape the goal with Goals\' steps and save it at once with Goals\' save, asking nothing, '
-                 '{goal} being Goals\' read-back. Say either line below only once Goals\' own line starts "Saved". '
-                 'When the read-back says Wellbeing counts it, and only then: "%s" By '
-                 'hand, asking its number today first, as Goals\' skill does, then: "%s" If they skip it, run '
-                 'hydra first skip goal and say the close. The close: "%s"' % (BACK, NOTHING, SAVED_COUNTS, SAVED_HAND,
-                                                                             CLOSE_NOW))
-    elif step == "connect":
-        lines = ('Their Health data, for the goal Wellbeing counts, led only when they want to do it now: open '
-                 'Wellbeing\'s page in that tab, say "%s" and run hydra act health export-step --step=1 --yes. Then one '
-                 'line a step, each after they say it\'s done: "%s" with --step=2, then "%s" with --step=3. No iPhone: '
-                 '"%s" For logging, run hydra first skip connect, say "%s" and the close; log each workout they tell you '
-                 'with hydra act health log-workout --kind=<walk|run|ride|swim|lift|yoga|row> --day=<YYYY-MM-DD> '
-                 '[--minutes=<n>], its read-back first, then --yes. By hand: move the goal to by hand with Goals\' steps, '
-                 'then the close. If they\'d rather wait: run hydra first skip connect, say "%s" and the close. The '
-                 'close: "%s"' % (CONNECTING, STEP_TWO, STEP_THREE, NO_IPHONE, LOG, LATER, CLOSE_NOW))
-    elif step in ("review", "close"):
-        lines = ('If their Health data just came in: "%s" Then, if you haven\'t said it yet, the close: "%s"'
-                 % (IN, CLOSE_NOW))
+        tour = ("" if "tour" in stage or "welcome" in stage else " Home's tour, Show me around, isn't done: if they "
+                "ask what to do, it's on the page.")
+        lines = ('You can\'t see Home, so go by their message. If it already is a goal, or a line they copied from '
+                 'Home such as "I want to run a 10K by spring", that\'s their first goal. "Help me pick a goal": "%s" '
+                 'Otherwise ask, in these words: "%s" Shape it with Goals\' steps and save it at once with Goals\' '
+                 'add, asking nothing. Only once Goals\' own line starts "Saved": reload Home in the Browser pane, then '
+                 'say "%s" If they\'d rather not set one now, run %s first skip goal.%s'
+                 % (NOTHING, GOAL_ASK, GOAL_SAVED, hydra, tour))
+    elif step == "review":
+        date = ('If their message says when they\'d like to have done it by, set it with %s goals set '
+                '--goal=<its id> --by=YYYY-MM-DD --yes, a rough answer read as its last day, or leave it if they\'d '
+                'rather not. ' % hydra if goals else "")
+        if not here and you.move_asked(root):  # the move declined twice: no practice review today
+            lines = ('%sThis chat still isn\'t in their Hydra-OS folder, so there\'s no practice review today: it comes '
+                     'at their first message in a chat there. Say the close, in these words: "%s" Then run %s first '
+                     'done. Never tell them to open a new chat.' % (date, DAY_CLOSE_OFF, hydra))
+        elif not here:  # the review's fence, its searches and its task all need the chat in the Hydra-OS folder
+            you.mark_move_asked(root, datetime.datetime.now().astimezone().replace(microsecond=0).isoformat())
+            lines = ('%sThe practice review needs this chat in their Hydra-OS folder, and it isn\'t there yet. Say, in '
+                     'these words: "%s" Then move this chat into %s with the Claude app\'s own folder change. The '
+                     'practice review comes at their next message, once the chat is there. Never tell them to open a '
+                     'new chat.' % (date, MOVE, files.tilde(root)))
+        else:
+            lines = ('%sThen say, in these words: "%s" Then %s If they decline its card: run %s settings set review '
+                     'off, say "%s" and run %s first done. Once it\'s made: run %s think --practice and follow what it '
+                     'prints, as the morning review does. Once every page is saved, reload Home in the Browser pane, '
+                     'say "%s" and run %s first done.' % (date, PRACTICE, review_task(), hydra, DAY_CLOSE_OFF, hydra,
+                                                          hydra, close, hydra))
+    elif step == "close":
+        close = DAY_CLOSE_OFF if settings.read(root).get("review") is False else close
+        lines = 'Say the close, in these words: "%s" Then run %s first done.' % (close, hydra)
     else:
         return ""
-    first = review_make() if "review" not in settings.read(root) else ""
-    return "%s %s%s%s" % (STEP_OPEN % NEXT[step], first, lines, NAME_CUT if not you.name(root) else "")
+    return "%s %s" % (STEP_OPEN % NEXT[step], lines)
 
 
 CHECKIN_FILE = "checkin.json"  # <root>/hydra/panel/checkin.json: {"day", "sessions"}, the chats told today
@@ -290,11 +290,6 @@ def review_task():
     return ('create the morning review\'s scheduled task from this conversation with the Claude app\'s own '
             'scheduled-task tool, unless that tool already lists one by its name: named "%s", daily at %s, '
             'notifyOnCompletion false, its prompt exactly: %s' % (think.NAME, think.AT, think.task_prompt()))
-
-
-def review_make():
-    """The morning review's task, made by Claude with no question: the install said it's on, and Help turns it off."""
-    return "First, with no question, as the install said: %s Then run hydra settings set review on. " % review_task()
 
 
 def primer(root):

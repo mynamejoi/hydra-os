@@ -104,9 +104,29 @@ def main(argv=None):
         print("Hydra-OS's files couldn't be moved.")
         return 2
     print(line(moves, newer, args.check))
+    if not args.check:
+        first_run_kept(os.path.abspath(args.root))
     if not args.check and os.environ.get("HYDRA_FREE_PAGES") != "update":  # an update with no free-pages step of its own
         free_pages(os.path.abspath(args.root), started + FREE_WAIT)
     return 0
+
+
+def first_run_kept(root):
+    """A home from before the first run's stage record, whose first session was done the old way (a goal kept or
+    skipped and the morning review answered, or the step it last gave was done), records it as set up, so the new
+    first run never starts in it. A home with the record, as setup now makes it, is left as it is."""
+    from hydralib import settings, stages, you
+    try:
+        if os.path.exists(stages.path(root)):
+            return
+        goals = files.read_json(os.path.join(root, "yours", "goals.json"), {})
+        kept = isinstance(goals, dict) and any(isinstance(g, dict) for g in goals.get("goals") or [])
+        if you.first_at(root) == "done" or ((kept or "goal" in you.skipped(root)) and "review" in settings.read(root)):
+            stages.mark(root, "set_up", "done")
+        else:
+            stages.start(root)
+    except (OSError, ValueError):
+        pass
 
 
 def free_pages(root, deadline):

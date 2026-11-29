@@ -1,11 +1,11 @@
 ---
 name: setup
-description: Set up Hydra-OS on this Mac, in this chat, or pick its setup up again. Use when the person asks to set up Hydra-OS, or says "try again" after its setup stopped. Says in one sentence what installs, then runs one self-contained command, and moves the chat into their Hydra-OS folder with Home beside it.
+description: Set up Hydra-OS on this Mac, in this chat, or pick its setup up again. Use when the person asks to set up Hydra-OS, or says "try again" after its setup stopped. Checks quietly, says in plain words what's about to happen, then runs one self-contained command, and moves the chat into their Hydra-OS folder with Home beside it.
 ---
 
 # Set up Hydra-OS
 
-1. **Say in one sentence what installs, then start.** Hydra-OS puts their pages in one folder, `~/Hydra-OS`, with its own copy of Python; it starts two helpers at login, Home's server, which shows their pages, and the tick, which starts each page's daily read; and a short morning review uses a little of their Claude plan each morning. They can turn the helpers or the review off in Help, any time. Their asking is their yes. TRANSPARENCY.md, at the top of Hydra-OS's repo, says everything Hydra-OS installs and does: show them anything they ask to see.
+1. **Check quietly, say what's about to happen, then start.** Check what you'd like to check, silently: say nothing about the checks unless one fails, and then only what failed, in plain words. Then, in the reply that runs the command, say first, in these words: "I'm setting up Hydra-OS on this Mac. The app may show a card asking permission. That's the app checking with you before I add anything. If it does, click Allow. Everything stays on this Mac." Their asking is their yes. In the chat, speak in plain words: never say checksum, signature, path, version, hook, task, plugin, repo or projects. TRANSPARENCY.md, at the top of Hydra-OS's repo, says everything Hydra-OS installs and does: show them anything they ask to see.
 2. **Run this one command, whole, as it is.** Keep it one command: a change of folder and a shell variable don't carry from one command to the next. To try again, run the same command again; it picks up where it was left. If they said no to the helpers, add `--helpers no` to its hydra-setup line.
 
 ```sh
@@ -13,7 +13,7 @@ claude_code="$(ps -o comm= -p $PPID)"
 if [ "${claude_code##*/}" != claude ]; then
   echo "This chat's Claude Code isn't this shell's parent, so nothing was changed. Start a new chat in the Claude app's Code tab and paste the install line again."
 else
-  get="$(mktemp -d -t hydra-os)" && cd "$get" && from=https://raw.githubusercontent.com/mynamejoi/hydra-os/main &&
+  get="$(mktemp -d -t hydra-os)" && cd "$get" && from=https://raw.githubusercontent.com/mynamejoi/hydra-os/candidate &&
   { /usr/bin/curl -fsSL --proto '=https' -O "$from/catalog.json" -O "$from/catalog.json.sig" &&
     printf '%s\n' '-----BEGIN PUBLIC KEY-----' 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDftLcdylOmR9zkw9faD4TsIB1nvQsT64WnVvsiY32R0TN/VDaS1pZegQumClEySA08LDiEiN1hqBZnp65slBmQ==' '-----END PUBLIC KEY-----' > key.pem &&
     /usr/bin/openssl base64 -d -A -in catalog.json.sig -out catalog.der &&
@@ -30,6 +30,6 @@ fi
 
    The Claude Code running this chat is your shell's parent process, so the command uses it rather than a `claude` command, which a Mac with the Claude app alone doesn't have. It checks Hydra-OS's signed catalog with the Mac's own openssl, then the core's zip against it, then runs Hydra-OS's own setup, which fetches its own Python, checked by its sha256, and prints "Adding your pages…" and "Starting them…" as it goes, then "Hydra-OS is set up." and what to do next. If a step stops it, it prints why in one line and changes nothing; tell them in your own words, and offer to try again. Never ask them to open Terminal or to type a command.
 
-4. **What's set up, the chat into their folder, Home, and their first goal.** First tell them in two short sentences what's now set up: their pages are in a Hydra-OS folder on this Mac, and nothing about them leaves it; and Help turns any of it off. Then move this chat into `~/Hydra-OS` with the Claude app's own folder change, which asks them first. Then open Home in the Browser pane, from the Hydra-OS entry in `~/Hydra-OS/.claude/launch.json`, in one tab. Then say, in these words or close to them: "Home is open beside this chat. What's one thing you're working toward? Something like 'run a 10K by spring' is perfect." Their answer is their first goal. Save it with Goals' add, and say the 'Done' line only once the add's own line starts 'Saved': "Done. It's at the top of Home now, and Research takes its first look tomorrow morning. You can ask me to change anything on a page, any time."
+4. **The folder, then Home beside the chat.** Say, in these words: "Installed. Now I'm moving this chat into your new Hydra-OS folder, so I can save things for you. If the app asks, click Allow." Then move this chat into `~/Hydra-OS` with the Claude app's own folder change. Then open Home in the Browser pane, from the Hydra-OS entry in `~/Hydra-OS/.claude/launch.json`, in one tab, and say, in these words: "Hydra-OS is open beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done." From their next message until the first day is done, this chat leads it, moved or not: at each of their messages that comes with no Hydra-OS first-session guidance of its own, run `~/Hydra-OS/hydra/bin/hydra first` and follow what it prints. Never tell them to open a new chat.
 
 Home greets them by name, so never ask it. The rest of the first run follows from what they tell you next.

@@ -1,6 +1,6 @@
 # What Hydra-OS installs
 
-Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.2.2.
+Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.2.3.
 
 ## The folder
 
@@ -46,7 +46,7 @@ Goals and Research have no hooks. Of the pages you can add later, Wellbeing and 
 
 Hydra-OS's own code reaches only these:
 
-- **The catalog of pages and updates,** `https://raw.githubusercontent.com/mynamejoi/hydra-os/main/catalog.json`, or its mirror `https://mynamejoi.github.io/hydra-os/catalog.json` when the first doesn't answer: during setup, so Home's Shop shows its pages at once, then at most once in 20 hours, from the tick, and when you add or update a page. It's a plain request that sends nothing about you, and nothing in it is used until its signature checks out.
+- **The catalog of pages and updates,** `https://raw.githubusercontent.com/mynamejoi/hydra-os/candidate/catalog.json`, or its mirror `https://mynamejoi.github.io/hydra-os/catalog.json` when the first doesn't answer: during setup, so Home's Shop shows its pages at once, then at most once in 20 hours, from the tick, and when you add or update a page. It's a plain request that sends nothing about you, and nothing in it is used until its signature checks out.
 - **An update or a page you add,** from the same places, checked against the sha256 the signed catalog gives.
 - **A link on a page that leaves it** opens in your own browser, only when you click it. Home's Privacy page links to Anthropic's own privacy policy, `https://www.anthropic.com/legal/privacy`, in the same way.
 
