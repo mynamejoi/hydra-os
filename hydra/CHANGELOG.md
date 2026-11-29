@@ -2,6 +2,13 @@
 
 Each version's notes, newest first. Home's What's new shows a version's first three lines once, after an update.
 
+## 1.2.2
+
+- **Getting started.** Home shows your first steps, one at a time, and a quick tour when you want one.
+- **Your next step, in one line.** Each page says what to do next, or what to tell Claude in the chat.
+- **The Shop, page by page.** Each page opens to what it does for you, what it needs and its privacy.
+- **Questions?** Help has the address.
+
 ## 1.2.1
 
 - **Every page that comes with it.** Updating from an older Hydra-OS brings Research and the newest Goals too.

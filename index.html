@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'">
 <title>Hydra-OS</title>
 <meta name="description" content="Your day, your goals and what you&#x27;re curious about, on pages that live inside Claude.">
 <style>:root { color-scheme: light dark; --bg: #f6f6f4; --text: #1d1d1f; --soft: #5c5c60; --line: #dcdcd8; --well: #ffffff;
@@ -36,8 +36,14 @@ pre { margin: 0 0 16px; padding: 16px; overflow-x: auto; background: var(--well)
 footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--soft);
   font-size: 0.875rem; }
 footer p { margin: 0 0 4px; }
+footer code { overflow-wrap: anywhere; }
 .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 ::selection { background: var(--accent); color: var(--on-accent); }
+.pages { list-style: none; margin: 0 0 16px; padding: 0; }
+.pages li { margin: 0 0 12px; }
+.pages .price { font-variant-numeric: tabular-nums; color: var(--soft); }
+.pages .does { display: block; color: var(--soft); font-size: 0.9375rem; }
+#shop a, #contact a { color: inherit; text-underline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none; } }</style>
 </head>
 <body>
@@ -51,6 +57,8 @@ footer p { margin: 0 0 4px; }
 <p id="said" class="said" role="status" aria-live="polite"></p>
 <p class="note">Claude says what it sets up, then sets it up, in the same reply. It takes a few minutes. Needs a Mac with macOS 13 or later and a Claude plan (Pro or higher).</p>
 <p class="note">You need nothing but the Claude app. Hydra-OS brings its own copy of Python, checked before it&#x27;s used.</p>
+<section id="shop" hidden><h2>Pages, prices, contact, refunds</h2><ul id="pages" class="pages"></ul>
+<p id="refunds" hidden></p><p id="contact" hidden>Questions and refunds: <a id="mail" href="./"></a></p></section>
 <footer><p>Your records stay as files on your Mac. There&#x27;s no server of ours.</p><p>Hydra-OS&#x27;s catalog of pages and updates is signed. Its key&#x27;s fingerprint: <code>da0ff2dedb55bbcc449d6ffc5e8e881b89f3b7186a680a0a3e2f11183d07193d</code></p><p>Hydra-OS uses Claude, an AI. Its answers can be wrong.</p><p>Hydra-OS isn&#x27;t affiliated with or endorsed by Anthropic.</p></footer>
 </main>
 <script>document.getElementById("copy").addEventListener("click", function () {
@@ -59,6 +67,47 @@ footer p { margin: 0 0 4px; }
     b.textContent = "Copied"; document.getElementById("said").textContent = "Copied.";
     setTimeout(function () { b.textContent = "Copy"; document.getElementById("said").textContent = ""; }, 2000);
   }, function () { window.getSelection().selectAllChildren(document.getElementById("line")); });
+});
+function hydraSupport(done) {
+  var EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24}$/;
+  fetch("catalog.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (doc) {
+    var s = doc && doc.support;
+    var ok = !!s && typeof s.email === "string" && EMAIL.test(s.email) && typeof s.refund_days === "number" &&
+      s.refund_days === Math.floor(s.refund_days) && s.refund_days >= 1 && s.refund_days <= 365;
+    done(doc, ok ? s : null);
+  }).catch(function () { done(null, null); });
+}
+function hydraMail(a, s) { a.textContent = s.email; a.href = "mailto:" + s.email; }
+hydraSupport(function (doc, s) {
+  var $ = function (id) { return document.getElementById(id); }, list = $("pages"), priced = false;
+  ((doc && Array.isArray(doc.pages)) ? doc.pages : []).forEach(function (p) {
+    if (!p || typeof p.title !== "string" || !p.title) return;
+    var li = document.createElement("li"), t = document.createElement("strong");
+    t.textContent = p.title;
+    li.appendChild(t);
+    var price = typeof p.price === "string" ? p.price.trim() : "";
+    if (price && price.length <= 40 && price.indexOf("://") < 0) {
+      priced = true;
+      var pr = document.createElement("span");
+      pr.className = "price";
+      pr.textContent = price;
+      li.appendChild(document.createTextNode(" "));
+      li.appendChild(pr);
+    }
+    if (typeof p.does === "string" && p.does) {
+      var d = document.createElement("span");
+      d.className = "does";
+      d.textContent = p.does;
+      li.appendChild(d);
+    }
+    list.appendChild(li);
+  });
+  if (s) {
+    hydraMail($("mail"), s);
+    $("contact").hidden = false;
+    if (priced) { $("refunds").textContent = "A full refund within %d days, no questions asked, by email.".replace("%d", String(s.refund_days)); $("refunds").hidden = false; }
+  }
+  if (list.children.length || s) $("shop").hidden = false;
 });</script>
 </body>
 </html>

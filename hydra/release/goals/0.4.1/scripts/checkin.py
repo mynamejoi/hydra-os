@@ -236,8 +236,8 @@ def answer(root, record, now, f: dict, yes: bool, rebuild) -> dict:
             told = {"goal": goal["id"], "value": value, "on": today.isoformat(), "at": stamp, "by": by()}
     figure_ = common.with_unit(told["value"], goal.get("unit")) if told else ""
     if not yes:
-        return {"ok": True, "said": f"Saves what you said, with {figure_} as where it stands today." if told else
-                "Saves what you said."}
+        return {"ok": True, "said": common.unsaved(f"Keeps what you said, with {figure_} as where it stands today."
+                                                 if told else "Keeps what you said.")}
     line = {"at": stamp, "question": q["id"], "words": words, "on": True, "by": by(), "goal": goal["id"]}
     if told:
         common.append_line(record / PROGRESS, told)
@@ -264,7 +264,7 @@ def unanswer(root, record, now, f: dict, yes: bool, rebuild, take_out) -> dict:
             rebuild(root, record, now)
         return {"ok": True, "said": "Nothing to put back."}
     if not yes:
-        return {"ok": True, "said": "Takes back what you said today."}
+        return {"ok": True, "said": common.unsaved("Takes back what you said today.")}
     x = done[-1]
     take_out(record / ANSWERS, lambda obj: obj == x)
     if isinstance(x.get("told"), dict):

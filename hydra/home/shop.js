@@ -1,7 +1,8 @@
 /* The Shop's buying states, after the kit's
    script. Each card keeps where it stands from Home's server (GET /api/shop): "In your rail", "<Page> 1.2 is ready" with
    Update, "Update Hydra-OS first." or "Adding <Page>…", and "Get <Page>" only while it's on sale, which opens the
-   checkout in the person's own browser. A key pasted at the foot goes to Home's server at once, with no Add, and
+   checkout in the person's own browser. A key pasted in its tile, or in a page's own hero while the page has no
+   checkout, goes to Home's server at once, with no Add, and
    leaves the field (Return sends one typed by hand);
    while a page is being added or updated the page asks again each second, then says how it went. A page newly in the
    rail opens the Shop again, so the rail shows it, and what was said stays. */
@@ -10,6 +11,24 @@
   const kit = window.HydraKit;
   if (!kit || !kit.live) return;
   const { $, $$, send, tip, keep, mend } = kit;
+  /* A page's own Shop page: /shop/?p=<id> shows its full card in place of the list, with Shop in the crumb leading
+     back; any other ?p= leaves the list as it is. */
+  { const id = new URLSearchParams(location.search).get('p'), own = id && /^[a-z][a-z0-9-]{0,31}$/.test(id) ? $(`.spg[data-view="${id}"]`) : null;
+    if (own) {
+      const list = $('section.shop[data-block=shop]'), crumb = $('section[data-block=header] .crumb'), sub = $('section[data-block=header] .sub');
+      if (list) list.hidden = true;
+      own.hidden = false;
+      if (sub) sub.hidden = true;
+      if (crumb && crumb.lastElementChild) {
+        const back = document.createElement('a'), sep = document.createElement('i'), name = document.createElement('span');
+        back.href = '/shop/'; back.target = '_top'; back.textContent = 'Shop'; sep.setAttribute('aria-hidden', 'true'); sep.textContent = '/';
+        name.textContent = $('.sc', own).dataset.title;
+        crumb.lastElementChild.replaceWith(back, sep, name);
+      }
+      const slot = $('[data-keyslot]', own), tile = $('section.shop .skey');  /* the key, in the hero's place for it */
+      if (slot && tile) slot.append(...tile.childNodes);
+    }
+  }
   const cards = $$('.sc[data-page]'), foot = $('#shop-said'), key = $('#shop-key');
   const built = new Map(cards.map(c => [c.dataset.page, c.dataset.state]));
   const railed = s => s === 'in-rail' || s === 'update';
@@ -26,13 +45,14 @@
     const p = d.pages.find(x => x && x.id === c.dataset.page); if (!p) return;
     let state = d.working === p.id ? 'adding' : p.state;
     if (built.get(p.id) === 'in-rail' && state !== 'update' && state !== 'adding') state = 'in-rail';  // installed with the rest
-    const sale = state === 'available' && /^https:\/\//.test(p.checkout || '');
+    const sale = state === 'available' && /^https:\/\//.test(p.checkout || '') && !!String(p.price || '').trim();  /* a checkout and a price both */
     c.dataset.state = state;
     c.setAttribute('aria-busy', String(state === 'adding'));
     $('[data-line]', c).textContent = LINE[state] ? LINE[state](c, p) : '';
-    $('[data-get]', c).hidden = !sale;
+    const get = $('[data-get]', c), refund = $('[data-refund]', c); if (get) get.hidden = !sale;  /* its own page's one Get */
+    if (refund) refund.hidden = !sale;
+    const slot = $('[data-keyslot]', c); if (slot) slot.hidden = sale;  /* with no checkout, the key takes Get's place */
     $('[data-update]', c).hidden = state !== 'update';
-    $('[data-connect]', c).className = sale || state === 'update' ? 'alt' : 'cta';
   });
 
   const look = () => send('GET', '/api/shop').then(d => {
@@ -63,7 +83,7 @@
 
   cards.forEach(c => {
     const get = $('[data-get]', c), update = $('[data-update]', c), said = $('[data-said]', c);
-    get.addEventListener('click', () => send('POST', '/api/shop/checkout', { id: c.dataset.page })
+    if (get) get.addEventListener('click', () => send('POST', '/api/shop/checkout', { id: c.dataset.page })
       .then(a => tip(get, a && typeof a.said === 'string' && a.said ? a.said : "The checkout didn't open. Try again.")));
     update.addEventListener('click', () => { update.hidden = true; start('/api/shop/update', { id: c.dataset.page }, said); });
   });

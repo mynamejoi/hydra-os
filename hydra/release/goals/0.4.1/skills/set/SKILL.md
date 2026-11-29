@@ -9,7 +9,7 @@ A new goal starts here, with you. The person says what they're working toward he
 
 What they tell you is their choice, so you save it at once. You never save a goal they didn't ask for, and you never add a target or an amount they didn't give. A date they didn't give, Goals gives itself, and the saved line says so.
 
-Everything goes through one command, `hydra goals`, which runs Goals' own save path. Every save is one step: run the command with `--yes`. It prints what was saved, then `undo fields: --change=<id>`. Say that line in your own words, and that they can undo it. Run the command without `--yes` only when you want to see the line first: that saves nothing.
+Everything goes through one command, `hydra goals`, which runs Goals' own save path. Every save is one step: run the command with `--yes`. It prints what was saved, then `undo fields: --change=<id>`. Say that line in your own words, and that they can undo it. Run the command without `--yes` only when you want to see the line first: that saves nothing, and its line starts "Not saved yet." Only a line that starts "Saved" means it's saved.
 
 ## A new goal
 

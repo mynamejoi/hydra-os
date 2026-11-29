@@ -428,7 +428,7 @@ def settings_of(root):
     got = got if isinstance(got, dict) else {}
     look = got.get("appearance")
     seen, tips = got.get("walkthroughs"), got.get("tips")
-    return {"appearance": look if look in ("sun", "light", "dark", "system") else "sun",
+    return {"appearance": look if look in ("sun", "light", "dark", "system") else "sun", "walkthrough": got.get("walkthrough") == "seen",
             "phone": got.get("phone") is True, "suggestions": got.get("suggestions") is not False,
             "review": got.get("review") if isinstance(got.get("review"), bool) else None,
             "walkthroughs": [w for w in seen if isinstance(w, str)] if isinstance(seen, list) else [],
@@ -590,7 +590,7 @@ def saved_line(ident, undo=True):
 
 
 GOAL_LINE = "Tell Claude what you're working toward, in the chat beside this page."
-GOAL_ZERO = "No goals yet. Tell Claude one thing you're working toward, in the chat beside this page."  # day zero
+GOAL_ZERO = "No goals yet. Your goals show here, with how each one is going."  # day zero, under the next step that asks for one
 # Under goals already in hand, on Home's band and Goals' list.
 SOMETHING_ELSE = "Working toward something else? Tell Claude, in the chat beside this page."
 # Goals' day zero: its first line no longer says the first-visit
@@ -600,26 +600,28 @@ DAY_ZERO_EXAMPLES = ("Swim twice a week", "Walk three times a week", "Read 12 bo
 DAY_ZERO_ROWS = "Your goals show here, with how each one is going."  # under day zero's three faint rows
 
 
-def goal_field(page_app=None, first=True, examples=False, label=None, placeholder=None, ident="e-goal"):
+def goal_field(page_app=None, first=True, examples=False, label=None, placeholder=None, ident="e-goal", quiet=False):
     """Where a new goal goes: one line pointing to Claude's conversation, in the chat beside this page,
     with no box. A goal needs Claude to shape it, find what measures it and save it, with the
-    person's yes. With examples, a few goals in plain words, to show what one looks like.
+    person's yes. With examples, a few goals in plain words, to show what one looks like. Under a next step (quiet),
+    which already says the one thing to do, it says what shows here instead of asking again, as day zero does.
 
     page_app, first, label and placeholder stay for the callers that pass them: the line is the same everywhere.
     """
-    out = '<p class="cl0" id="%s">%s<span>%s</span></p>' % (esc(ident), icon("message"), esc(GOAL_ZERO if examples else GOAL_LINE))  # examples: day zero
+    zero = examples or quiet  # day zero, or under the page's next step
+    out = '<p class="cl0" id="%s">%s<span>%s</span></p>' % (esc(ident), icon("target" if zero else "message"), esc(GOAL_ZERO if zero else GOAL_LINE))
     if examples:
         said = ["\u201c%s\u201d" % esc(t) for t in GOAL_EXAMPLES]
         out += '<p class="egs0">Like %s or %s.</p>' % (", ".join(said[:-1]), said[-1])
     return out
 
 
-def goals_band(readings, tally_words="", page_app=None, new=False, block="goals", under=None, ask=True):
+def goals_band(readings, tally_words="", page_app=None, new=False, block="goals", under=None, ask=True, quiet=False):
     """The goals band at the top of an app's page: the goals this app measures, in Home's band style.
 
     With no goal, or while the page is just installed, it carries the line that points a new goal to Claude, while
-    `ask`: only when the person has no goal at all. `under` is what goes under a goal, by its id: Goals' offer to
-    this page.
+    `ask`: only when the person has no goal at all; `quiet` under the page's next step, which says it instead. `under`
+    is what goes under a goal, by its id: Goals' offer to this page.
     """
     under = under or {}
     head = ('<div class="gt"><h2 class="h" id="h-%s"><a href="/goals/" target="_top">Goals</a></h2>%s</div>'
@@ -630,7 +632,7 @@ def goals_band(readings, tally_words="", page_app=None, new=False, block="goals"
         rows = "".join('<li%s><span class="gn">%s</span>%s%s%s</li>' % (_attrs(*_goal_style(r)), esc(r["text"]), goal_bar(r), goal_status(r),
                                                                      under.get(r["id"], "")) for r in readings)
         body = '<div class="g0"><ul class="g0l">%s</ul>%s</div>' % (rows, goal_field(
-            page_app, label="Add a goal" if readings else "No goal yet", placeholder="Add a goal in a line, then Return") if ask else "")
+            page_app, label="Add a goal" if readings else "No goal yet", placeholder="Add a goal in a line, then Return", quiet=quiet) if ask else "")
     return '<section class="t gband" data-block="%s" aria-labelledby="h-%s">%s%s</section>' % (esc(block), esc(block), head, body)
 
 
@@ -809,6 +811,36 @@ def connect(app_id, words="Connect", service=None, label=None, kind="connect"):
     """A calm tinted action that hands Claude a request. It names what's needed, never one service."""
     return '<button type="button"%s>%s</button>' % (_attrs("cta", data_connect=True, data_app=app_id, data_kind=kind if kind != "connect" else None,
                                                            data_service=service, aria_label=label), esc(words))
+
+
+# The next step: one line at the top of a page that needs the person, in the one accent that only it, the tour and
+# empty states wear.
+NEXT_LABEL = "Your next step:"
+NEXT_MOST = 140
+NEXT_FINISH = "Finish setting up %s: type 'set up %s' in the chat beside this page."  # a page from the Shop not yet set up
+
+
+def next_step(step, app_id="", setup=False, here=None):
+    """The next-step chip, from a page's {"text", "do"}: its icon, "Your next step:", the step in the page's own words
+    (one plain line, at most 140 characters) and its one action. `do` is {"label", "link"}, a part of this page
+    ("<app>#<block>") or another page, or {"label", "kind": "setup" or "connect"}, which hands Claude that request; with
+    none, the step is in the chat, its words say so, and the chip wears the chat's icon. "" for no step. `setup` marks
+    a page from the Shop that sets up first; `here` is the page it's drawn on, the action's app's own by default, so a
+    link to a part of it stays on the page."""
+    if not isinstance(step, dict):
+        return ""
+    text = plain(step.get("text"))
+    if not text or len(text) > NEXT_MOST:
+        return ""
+    do = step.get("do") if isinstance(step.get("do"), dict) else {}
+    label, act = plain(do.get("label")), ""
+    if label and do.get("kind") in ("setup", "connect") and app_id:
+        act = connect(app_id, label, kind=do["kind"])
+    elif label and page_link(do.get("link"), (here or app_id) or None):
+        href = page_link(do["link"], (here or app_id) or None)
+        act = '<a class="cta" href="%s"%s>%s</a>' % (esc(href), "" if href.startswith("#") else ' target="_top"', esc(label))
+    return ('<p class="t nstep"%s><span class="nsi" aria-hidden="true">%s</span><span class="nst"><b>%s</b> %s</span>%s</p>'
+            % (" data-setup" if setup else "", icon("to" if act else "message"), esc(NEXT_LABEL), esc(text), act))
 
 
 def empty_state(symbol, line, action="", via="", steps=(), drop="", step=None, link=""):
@@ -1464,15 +1496,25 @@ def tip_due(tip, today, since=None, reviewed=False):
     return reviewed if tip["when"] == "after-review" else True
 
 
+def tour_html(app_id, steps, seen=False):
+    """A page's tour, hidden, for the kit's script: each step its part (a selector, or several split by "|", the first
+    one shown), its title and its line. The script shows it on the first visit, or again with ?tour=1."""
+    if not steps:
+        return ""
+    return '<ol class="tour" hidden data-app="%s"%s>%s</ol>' % (esc(app_id), ' data-seen="1"' if seen else "", "".join(
+        '<li data-sel="%s" data-title="%s">%s</li>' % (esc(sel), esc(title), esc(line)) for sel, title, line in steps))
+
+
 def tips_html(app_id, tips):
     """The page's tips, hidden, in order, for the kit's script: each its id, its block, where on it, when, and its line.
     Home's own may name their part by a selector of their own ("sel")."""
     if not tips:
         return ""
     return '<ol class="tips" hidden data-app="%s">%s</ol>' % (esc(app_id), "".join(
-        '<li data-tip="%s" data-for="%s" data-at="%s" data-when="%s"%s>%s</li>' % (
+        '<li data-tip="%s" data-for="%s" data-at="%s" data-when="%s"%s%s>%s</li>' % (
             esc(t["id"]), esc(t.get("block") or ""), esc(t.get("at") or "block"), esc(t.get("when") or "data"),
-            ' data-sel="%s"' % esc(t["sel"]) if t.get("sel") else "", esc(t["text"])) for t in tips))
+            ' data-sel="%s"' % esc(t["sel"]) if t.get("sel") else "", ' data-done="%s"' % esc(t["done"]) if t.get("done") else "",
+            esc(t["text"])) for t in tips))
 
 
 # The Shop: the main app's catalog of pages to add, each explained, with where it stands, and the buying path: no
@@ -1481,7 +1523,12 @@ CATALOG = os.path.join(os.path.dirname(KIT), "home", "catalog.json")
 SHOP_LINE = "Pages you can add to Hydra-OS."
 SHOP_NONE = "Every page in the Shop is already in your rail."
 SHOP_EMPTY = "No pages to add right now."  # while the catalog in force lists none for sale
-ASK_ABOUT = "Ask Claude about it"
+SHOP_SEE = "See %s"  # a card's way to its own page, /shop/?p=<id>
+SHOP_PARTS = ("What it needs", "Your privacy")  # its own page's two notes, side by side under its highlights
+SHOP_CONNECTS = "Connects: %s"  # what a page reads, on its tile and in its hero
+SHOP_KEY = ("Have a key?", "A key comes with each page you buy. If a page didn't add itself, paste its key here.")  # the key's tile, the grid's last
+SHOP_PRIVACY_MORE = "More in Privacy"  # under a page's privacy on its Shop page, when Privacy says more
+HIGHLIGHTS_MOST, HIGHLIGHT_WORDS, HIGHLIGHT_CHARS = 3, (4, 12), (40, 120)  # a page's highlights, and the most words and characters in a title and in a line
 
 
 KEY_LABEL = "Have a key? Paste it here."
@@ -1583,53 +1630,142 @@ def shop_open(apps, root=None):
     return any(shop_state(p, apps, have) != "in-rail" for p in catalog(apps, root, every=True))
 
 
-def shop_body(pages, readings, installed=(), have=None, foot="", pending=()):
-    """The Shop page. Its header, then a card per page on sale (on_sale): what it does (in your
-    own goal's words when one fits: a goal its page measures, or one in a unit it counts), what it reads and what it
-    needs, and where it stands beside its name ("In your rail", "Finance 1.2 is ready", "Update Hydra-OS first."). The
-    pages to add come first, in the catalog's order, then any with an update ready, then those already in the rail, which
-    the stylesheet draws as one slim row.
-    "Get <Page>" shows only while it's on sale with a checkout, and opens the checkout in your own browser; Update
-    shows while a newer version is ready; "Ask Claude about it" files an `about` request. A page in the rail that
-    hasn't run yet (`pending`, its ids) has "Set up <Page>", which hands Claude a `setup` request. Then the
-    foot: the catalog's line and "Have a key? Paste it here." Home's own script (home/shop.js) keeps each card's state
-    from Home's server. `have` is bought(root). Returns (header, main)."""
+def _highlight(h):
+    """(title, line) for a highlight that keeps the rules: a title of 4 words and 40 characters at most, and a line of
+    12 words and 120 characters, as the core keeps them; else None."""
+    title, line = (plain(h.get("title")), plain(h.get("line"))) if isinstance(h, dict) else ("", "")
+    if (title and line and len(title.split()) <= HIGHLIGHT_WORDS[0] and len(line.split()) <= HIGHLIGHT_WORDS[1]
+            and len(title) <= HIGHLIGHT_CHARS[0] and len(line) <= HIGHLIGHT_CHARS[1]):
+        return title, line
+    return None
+
+
+def shop_highlights(page):
+    """A page's highlights, as its catalog card has them ("highlights": [{"title", "line", "tile"}], "tile" the tile or
+    section of its page each is about), else as the main app's own card has them: [(title, line)], three at most, any
+    that breaks the rules left out; [] for none."""
+    got = page.get("highlights") if isinstance(page, dict) else None
+    if not (isinstance(got, list) and any(_highlight(h) for h in got)):
+        own = next((c for c in (read_json(CATALOG, {}) or {}).get("pages") or [] if isinstance(c, dict) and c.get("id") == (page or {}).get("id")), {})
+        got = own.get("highlights") if isinstance(own.get("highlights"), list) else []
+    return [h for h in map(_highlight, got) if h][:HIGHLIGHTS_MOST]
+
+
+def _connects(p):
+    """What a page reads, muted: "Connects: <its reads>", or "" for none."""
+    reads = plain(p.get("reads"))
+    return '<p class="via" data-reads>%s</p>' % esc(SHOP_CONNECTS % reads) if reads else ""
+
+
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
+SHOP_REFUND = "Not right for you? Email %s within %d days for a full refund."  # under Get, with the catalog's support block
+SHOP_QUESTIONS = ("Questions?", "Email %s.")  # Help's row, with the same block
+
+
+def shop_support(root=None):
+    """The catalog's support block, {"email", "refund_days"}: an address, and a refund window of 1 to 365 days; else
+    None, and nothing says either."""
+    got = shop_doc(root).get("support")
+    email, days = (got.get("email"), got.get("refund_days")) if isinstance(got, dict) else (None, None)
+    if not isinstance(email, str) or not EMAIL.fullmatch(email.strip()) or isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= 365:
+        return None
+    return {"email": email.strip(), "refund_days": days}
+
+
+def _shop_card(p, readings, installed, have, pending):
+    """What a card and its own page both say: what it does (in your own goal's words when one fits: a goal its page
+    measures, or one in a unit it counts), where it stands, whether it's on sale (a checkout and a price both), its line,
+    its price and its Set up."""
+    units = p["fits"].get("units") if isinstance(p.get("fits"), dict) and isinstance(p["fits"].get("units"), list) else []
+    fit = next((r for r in readings if r.get("app") == p["id"] or (r.get("unit") and r.get("unit") in units)), None)
+    said = p.get("for_goal") if isinstance(p.get("for_goal"), str) and "{goal}" in p["for_goal"] else ""
+    state = shop_state(p, installed, have)
+    price = shop_price(p) if state == "available" else ""  # the catalog's; none once it's in the rail
+    sale = bool(price) and str(p.get("checkout") or "").startswith("https://")
+    price = price if sale else ""  # a price shows only where it can be paid
+    return {"does": said.replace("{goal}", fit["text"]) if fit and said else p["does"], "state": state, "sale": sale, "cost": price,
+            "line": SHOP_STATE.get(state) or ("%s %s is ready" % (p["title"], shown_version(p.get("version"))) if state == "update" else ""),
+            "price": '<span class="price">%s</span>' % esc(price) if price else "",
+            "setup": ""}  # a page in the rail not yet set up: its one step is its own page's chip and Home's, nowhere else
+
+
+def shop_page(p, readings, installed=(), have=None, pending=(), privacy=None, support=None):
+    """A page's own Shop page, /shop/?p=<id>, hidden in the Shop's page until its script shows it in place of the list.
+    Its hero, one surface: the picture large beside its name and where it stands, its promise (what it does), what it
+    connects, and its one Get while it's on sale with a checkout and a price ("Get Finance for $15", the refund line
+    under it with the catalog's `support` block), or its Update; with no checkout the Shop's key takes Get's place,
+    moved there by its script into the hero's empty place for it. Under the hero, its highlights (shop_highlights),
+    each its icon, title and line; then what it needs and your privacy side by side, in the page's own words:
+    `privacy` is ([lines]) for it, else what it reads."""
+    c = _shop_card(p, readings, installed, have or {}, pending)
+    cls, style = tint(p["id"], p.get("accent"))
+    told = [t for t in (privacy or ()) if isinstance(t, str) and t.strip()] or [p["reads"]]
+    said = re.findall(r"[^.!?]+[.!?]+(?=\s|$)", told[0].strip()) or [told[0].strip()]
+    brief, more = " ".join(x.strip() for x in said[:3]), len(told) > 1 or len(said) > 3  # its first paragraph, three sentences at most
+    get = "Get %s for %s" % (p["title"], c["cost"]) if c["cost"] else "Get %s" % p["title"]
+    refund = ('<p class="via" data-refund%s>%s</p>' % ("" if c["sale"] else " hidden", esc(SHOP_REFUND % (support["email"], support["refund_days"])))
+              if support else "")
+    mark = icon(p.get("icon") or "apps")
+    shown = "".join('<article class="t shi"><h3>%s%s</h3><p>%s</p></article>' % (mark, esc(t), esc(line)) for t, line in shop_highlights(p))
+    notes = ('<section class="snotes"><article class="t"><h2 class="h">%s</h2><p>%s</p></article><article class="t"><h2 class="h">%s</h2>%s</article>'
+             '</section>') % (esc(SHOP_PARTS[0]), esc(p["needs"]), esc(SHOP_PARTS[1]), "<p>%s</p>%s" % (
+        esc(brief), '<p><a href="/privacy/" target="_top">%s</a></p>' % esc(SHOP_PRIVACY_MORE) if more else ""))
+    return ('<section%s data-view="%s" hidden><article%s>%s<div class="sw"><header class="ch"><h2>%s%s</h2><span class="st" data-line>%s</span></header>'
+            '<p class="say">%s</p>%s<p class="act0"><button type="button" class="cta" data-get%s>%s</button>'
+            '<button type="button" class="cta" data-update%s>Update</button></p>%s%s<div class="skin" data-keyslot%s></div>'
+            '<p class="said" data-said role="status" aria-live="polite"></p></div></article>%s%s</section>') % (
+        _attrs(" ".join(x for x in ("spg", cls) if x), style), esc(p["id"]),
+        _attrs(" ".join(x for x in ("t", "sc", "sp1", cls) if x), style, id="p-" + p["id"], data_page=p["id"], data_title=p["title"],
+               data_state=c["state"]),
+        shop_picture(p["id"], p["title"]), mark, esc(p["title"]), esc(c["line"]), esc(c["does"]), _connects(p),
+        "" if c["sale"] else " hidden", esc(get), "" if c["state"] == "update" else " hidden", refund, c["setup"], " hidden" if c["sale"] else "",
+        '<section class="shl3" aria-label="%s">%s</section>' % (esc("What %s does" % p["title"]), shown) if shown else "", notes)
+
+
+def shop_body(pages, readings, installed=(), have=None, foot="", pending=(), privacy=None, support=None):
+    """The Shop page. Its header, then a grid of tiles, one per page on sale (on_sale): its picture across the top, its
+    name and where it stands ("In your rail", "Finance 1.2 is ready", "Update Hydra-OS first."), its promise (what it
+    does, shop_page's words), its highlights' titles, what it connects, muted, and at its foot its price, with a
+    checkout, and See <Page>, which opens its own page (shop_page), where its one Get is; Update shows while a newer
+    version is ready. The pages to add come first, in the catalog's order, then "Have a key? Paste it here." as the
+    grid's last tile, then any with an update ready and those already in the rail, which the stylesheet draws as one
+    slim row each. A page in the rail that hasn't run yet (`pending`, its ids) has "Set up <Page>", which hands Claude a
+    `setup` request. Each page's own page follows, hidden, then the foot: the catalog's line and the two about Claude.
+    Home's own script (home/shop.js) shows a page's own page for ?p=<id> and keeps each tile's state from Home's
+    server. `have` is bought(root); `privacy` each page's privacy lines by its id; `support` the catalog's support
+    block (shop_support). Returns (header, main)."""
     have = have or {}
     pages = [p for p in pages if on_sale(p)]  # a card with empty buying fields never shows
     head = ('<section data-block="header"><h1 class="crumb"><a href="/" target="_top">Home</a><i aria-hidden="true">/</i>'
             '<span>Shop</span></h1><p class="sub">%s</p></section>') % esc(
         SHOP_LINE if any(p["id"] not in installed and p["id"] not in have for p in pages) else SHOP_NONE if pages else SHOP_EMPTY)
-    cards = ""
+    tiles, rows, own = "", "", ""
     last = {"update": 1, "in-rail": 2}  # sorted() keeps the catalog's order within each
     for p in sorted(pages, key=lambda p: last.get(shop_state(p, installed, have), 0)):
-        units = p["fits"].get("units") if isinstance(p.get("fits"), dict) and isinstance(p["fits"].get("units"), list) else []
-        fit = next((r for r in readings if r.get("app") == p["id"] or (r.get("unit") and r.get("unit") in units)), None)
-        said = p.get("for_goal") if isinstance(p.get("for_goal"), str) and "{goal}" in p["for_goal"] else ""
-        does = said.replace("{goal}", fit["text"]) if fit and said else p["does"]
-        state = shop_state(p, installed, have)
-        sale = state == "available" and str(p.get("checkout") or "").startswith("https://")
-        line = SHOP_STATE.get(state) or ("%s %s is ready" % (p["title"], shown_version(p.get("version"))) if state == "update" else "")
-        price = shop_price(p) if state not in ("in-rail", "update") else ""  # the catalog's; none once it's in the rail
+        c = _shop_card(p, readings, installed, have, pending)
         cls, style = tint(p["id"], p.get("accent"))
-        setup = ('<p class="act0 su"><button type="button" class="cta" data-connect data-kind="setup" data-app="%s">Set up %s</button></p>'
-                 % (esc(p["id"]), esc(p["title"])) if state == "in-rail" and p["id"] in pending else "")
-        cards += ('<article%s><header class="ch"><h2>%s%s</h2><span class="st" data-line>%s</span></header>%s<div class="sw"><p class="say">%s</p>'
-                  '<p class="via">%s</p><p class="via">%s</p>%s<p class="act0"><button type="button" class="cta" data-get%s>Get %s</button>'
-                  '<button type="button" class="cta" data-update%s>Update</button>'
-                  '<button type="button" class="%s" data-connect data-kind="about" data-app="%s">%s</button></p>%s'
-                  '<p class="said" data-said role="status" aria-live="polite"></p></div></article>') % (
-            _attrs(" ".join(c for c in ("t", "sc", cls) if c), style, id="s-" + p["id"], data_page=p["id"], data_title=p["title"], data_state=state),
-            icon(p.get("icon") or "apps"), esc(p["title"]), esc(line), shop_picture(p["id"], p["title"]), esc(does), esc(p["reads"]), esc(p["needs"]),
-            '<p class="price">%s</p>' % esc(price) if price else "",
-            "" if sale else " hidden", esc(p["title"]), "" if state == "update" else " hidden",
-            "alt" if sale or state == "update" else "cta", esc(p["id"]), esc(ASK_ABOUT), setup)
-    if not cards:
+        see = "/shop/?p=%s" % p["id"]
+        shown = shop_highlights(p)
+        tile = ('<article%s>%s<header class="ch"><h2>%s<a href="%s" target="_top">%s</a></h2><span class="st" data-line>%s</span></header>'
+                '<div class="sw"><p class="say">%s</p>%s%s<p class="act0">%s<a class="cta" href="%s" target="_top" data-see>%s</a>'
+                '<button type="button" class="cta" data-update%s>Update</button></p>%s'
+                '<p class="said" data-said role="status" aria-live="polite"></p></div></article>') % (
+            _attrs(" ".join(x for x in ("t", "sc", cls) if x), style, id="s-" + p["id"], data_page=p["id"], data_title=p["title"], data_state=c["state"]),
+            shop_picture(p["id"], p["title"]), icon(p.get("icon") or "apps"), esc(see), esc(p["title"]), esc(c["line"]), esc(c["does"]),
+            '<ul class="shl">%s</ul>' % "".join("<li>%s</li>" % esc(t) for t, _ in shown) if shown else "", _connects(p), c["price"],
+            esc(see), esc(SHOP_SEE % p["title"]), "" if c["state"] == "update" else " hidden", c["setup"])
+        if c["state"] in last:
+            rows += tile
+        else:
+            tiles += tile
+        own += shop_page(p, readings, installed, have, pending, (privacy or {}).get(p["id"]), support)
+    if not tiles + rows:
         return head, ""
     foot = foot.strip() if isinstance(foot, str) else ""
-    key = '<section class="t sf">%s%s%s<p class="said" id="shop-said" role="status" aria-live="polite"></p></section>' % (
-        '<p class="via">%s</p>' % esc(foot) if foot else "", "".join('<p class="via">%s</p>' % esc(t) for t in SHOP_AI),
-        field("shop-key", KEY_LABEL, KEY_HINT, maxlength=160, button=""))
-    return head, '<section class="shop" data-block="shop" aria-label="Pages you can add">%s</section>\n%s' % (cards, key)
+    key = ('<section class="t skey"><h2>%s%s</h2><p class="via">%s</p>%s<p class="said" id="shop-said" role="status" aria-live="polite"></p></section>') % (
+        icon("key"), esc(SHOP_KEY[0]), esc(SHOP_KEY[1]), field("shop-key", "", KEY_HINT, maxlength=160, button="", aria=KEY_LABEL))
+    lines = '<section class="t sf">%s%s</section>' % ('<p class="via">%s</p>' % esc(foot) if foot else "", "".join('<p class="via">%s</p>' % esc(t) for t in SHOP_AI))
+    return head, '<section class="shop" data-block="shop" aria-label="Pages you can add">%s%s%s</section>\n%s\n%s' % (tiles, key, rows, own, lines)
 
 
 def rail_apps(apps, root=None):
@@ -1838,7 +1974,7 @@ class Page(object):
         self.goals = read_goals(root, self.today, mine, self.now) if root else {"goals": [], "record": [], "tally": ""}
         # whether the person has any goal in hand, anywhere: the band's line for a first goal is only for no goal at all
         self.any_goals = bool(self.goals["goals"] if not mine or not root else read_goals(root, self.today, None, self.now)["goals"])
-        self._drawn = None
+        self._drawn = self._step = None
 
     # What say.json gives a block
 
@@ -1910,7 +2046,7 @@ class Page(object):
         if not readings and self.any_goals:  # none of theirs counted here: the band stays quiet
             return "", None
         says = self.goals["tally"]
-        out = goals_band(readings, says, page_app=self.app, new=self.new, block=block["id"], ask=not self.any_goals)
+        out = goals_band(readings, says, page_app=self.app, new=self.new, block=block["id"], ask=not self.any_goals, quiet=bool(self._chip()))
         figures = [{"label": r["text"], "value": " · ".join(x for x in (r["word"], r["caption"]) if x)} for r in readings]
         return out, {"id": block["id"], "title": "Goals", "says": says, "figures": figures,
                      "items": [{"id": r["id"], "label": r["text"]} for r in readings] if readings and not self.new else []}
@@ -2407,8 +2543,9 @@ class Page(object):
                 row.append((block, out))
         flush()
         rest = [out.replace(AGAIN_SLOT, "" if self._dropped else self._again) for out in rest]
-        if self._ready_to_set_up():
-            rest.insert(0, self._ready_to_set_up())
+        chip = self._chip()
+        if chip:
+            rest.insert(0, chip)
         body = "%s\n<main class=\"pg\">\n%s\n</main>\n%s" % (head, "\n".join(rest + [r for r in [self._remove_row()] if r]), footer(self.now))
         summary = {
             "contract": "summary/v1", "app": self.app, "built_at": self.now.isoformat(timespec="seconds"), "as_of": self.as_of,
@@ -2444,16 +2581,22 @@ class Page(object):
         return ('<p class="t rm"><button type="button" class="alt" data-do="remove" data-fields=\'{"app": "%s", "confirm": true}\' data-yes="Remove" '
                 'data-then="home" data-question="%s">Remove %s\u2026</button></p>') % (esc(self.app), esc(PAGE_REMOVE_ASK % self.title), esc(self.title))
 
-    def _ready_to_set_up(self):
-        """A page from the Shop that hasn't run yet (no say.json): one quiet line at the top of its page, "Finance is
-        ready to set up." with Set up Finance, which hands Claude a setup request. "" once its first run has written
-        say.json, for a page with nothing to set up (needs_setup), for a page that isn't in the Shop, and for a page
-        built with no root."""
-        if (not self.root or not self.new or not needs_setup(self.column)
-                or self.app not in {p.get("id") for p in shop_doc(self.root)["pages"] if isinstance(p, dict)}):
-            return ""  # a page with nothing to set up starts by itself
-        return ('<p class="t upd" data-setup><span>%s is ready to set up.</span><button type="button" class="cta" data-connect '
-                'data-kind="setup" data-app="%s">Set up %s</button></p>') % (esc(self.title), esc(self.app), esc(self.title))
+    def _next_step(self):
+        """The page's next step, at its top (next_step). A page from the Shop that hasn't run yet (no say.json) sets up
+        first: its column.json's home words, what it needs and how, with Set up Finance, which hands Claude a setup
+        request. Else the step its header data gives ("next"), while the page needs the person. "" for neither: a page
+        with nothing to set up (needs_setup) starts by itself, and a page built with no root has none."""
+        if (self.root and self.new and needs_setup(self.column)
+                and self.app in {p.get("id") for p in shop_doc(self.root)["pages"] if isinstance(p, dict)}):
+            return next_step({"text": NEXT_FINISH % (self.title, self.title)}, self.app, setup=True)
+        head = self.data.get("header")
+        return next_step(head.get("next"), self.app) if isinstance(head, dict) else ""
+
+    def _chip(self):
+        """The page's next step (_next_step), made once: the band under it says what shows there instead of asking."""
+        if self._step is None:
+            self._step = self._next_step()
+        return self._step
 
     def tips(self):
         """This page's tips still to show (tips_of), those due today. A page built with no root has none."""

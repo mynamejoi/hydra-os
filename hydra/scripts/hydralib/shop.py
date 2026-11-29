@@ -68,6 +68,18 @@ class Refused(Exception):
         self.repair = repair
 
 
+WRONG_KEY = "That key doesn't open it. Check the key on your receipt."
+AGAIN = "Add %s again from the Shop to get its updates."
+
+
+class WrongKey(Refused):
+    """A key that doesn't open the pack: on an update, the kept key, as one from a test meets a pack sealed with the
+    page's real key, so the page stays at its version and AGAIN says what to do."""
+
+    def __init__(self):
+        super().__init__(WRONG_KEY)
+
+
 def folder(root):
     return os.path.join(root, "hydra", "shop")
 
@@ -107,6 +119,61 @@ def _page(p, base=""):
     out["checkout"] = checkout if checkout.startswith("https://") else ""
     out["pack"] = _named(p.get("pack"), base)
     out["price"] = price(p.get("price"))
+    out["shows"] = shows(p.get("shows"))
+    out["highlights"] = highlights(p.get("highlights"))
+    return out
+
+
+SHOWS_MOST, SHOW_MOST = 8, 80  # a card's "shows": its page's section titles, for its Shop page
+
+
+HIGHLIGHTS_MOST = 3  # a card's "highlights", for its Shop page
+TITLE_WORDS, LINE_WORDS, TITLE_MOST, LINE_MOST = 4, 12, 40, 120
+TILE = re.compile(r"[a-z][a-z0-9-]{0,31}")
+
+
+def _plain(text):
+    return " ".join(text.split()) if isinstance(text, str) else ""
+
+
+def _clean(text):
+    return "://" not in text and "www." not in text.lower() and not any(ord(c) < 32 or c in "<>" for c in text)
+
+
+def highlights(value):
+    """A card's "highlights": at most 3, each {"title", "line", "tile"}, a title of at most 4 words (40 characters), a
+    line of at most 12 (120 characters), and the short id of the tile or section it's about, as "sleep", which Home
+    draws as its picture. An item with a field missing, an address, a control character or < > is dropped; [] for
+    anything else."""
+    if not isinstance(value, list):
+        return []
+    out = []
+    for item in value:
+        if not isinstance(item, dict):
+            continue
+        title, line, tile = _plain(item.get("title")), _plain(item.get("line")), item.get("tile")
+        if not title or not line or not isinstance(tile, str) or not TILE.fullmatch(tile):
+            continue
+        if len(title.split()) > TITLE_WORDS or len(title) > TITLE_MOST or len(line.split()) > LINE_WORDS or \
+                len(line) > LINE_MOST or not _clean(title) or not _clean(line):
+            continue
+        out.append({"title": title, "line": line, "tile": tile})
+        if len(out) == HIGHLIGHTS_MOST:
+            break
+    return out
+
+
+def shows(value):
+    """A card's "shows": the titles of what its page shows, at most 8 plain lines of at most 80 characters each, a
+    line with an address or a control character dropped; [] for anything else."""
+    if not isinstance(value, list):
+        return []
+    out = []
+    for line in value[:SHOWS_MOST]:
+        text = " ".join(line.split()) if isinstance(line, str) else ""
+        if text and len(text) <= SHOW_MOST and "://" not in text and "www." not in text.lower() and \
+                not any(ord(c) < 32 or c in "<>" for c in text):
+            out.append(text)
     return out
 
 
@@ -154,6 +221,21 @@ def core(value, base=""):
             "notes": [n for n in notes if n and len(n) <= NOTE_MOST and "://" not in n]}
 
 
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24}")
+
+
+def support(block):
+    """The catalog's support block, {"email", "refund_days"}: where questions and refunds go, and how long a refund is
+    given for. None for anything else."""
+    if not isinstance(block, dict):
+        return None
+    email, days = block.get("email"), block.get("refund_days")
+    if not isinstance(email, str) or len(email) > 254 or not EMAIL.fullmatch(email) or isinstance(days, bool) or \
+            not isinstance(days, int) or not 1 <= days <= 365:
+        return None
+    return {"email": email, "refund_days": days}
+
+
 def _doc(doc, base=""):
     if not isinstance(doc, dict) or doc.get("contract") != "catalog/v1" or not isinstance(doc.get("pages"), list):
         return None
@@ -162,6 +244,9 @@ def _doc(doc, base=""):
     latest = core(doc.get("core"), base)
     if latest:
         out["core"] = latest
+    helps = support(doc.get("support"))
+    if helps:
+        out["support"] = helps
     return out
 
 
@@ -258,6 +343,7 @@ def catalog(root, env=None):
     for p in doc["pages"]:
         p.update(pack="", sha256="")
     doc.pop("core", None)  # a core, like a pack, is trusted only through a catalog the shop's key signed
+    doc.pop("support", None)  # and so is where questions and refunds go
     return doc
 
 
@@ -431,7 +517,7 @@ def _unseal(pack, key, out):
                        env={"PATH": "/usr/bin:/bin", "HYDRA_SHOP_KEY": key}, stdin=subprocess.DEVNULL,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
     if r.returncode != 0:
-        raise Refused("That key doesn't open it. Check the key on your receipt.")
+        raise WrongKey()
 
 
 def _extract(tar, dest):
@@ -741,7 +827,7 @@ def _open(config, page, key, pack_file=None, want=None, env=None):
         try:
             _extract(tar, staged)
         except (tarfile.TarError, OSError):
-            raise Refused("That key doesn't open it. Check the key on your receipt.")
+            raise WrongKey()
         inner = os.path.join(staged, page)
         plugin = _plugin(inner)
         version = str(plugin.get("version") or "")
@@ -774,7 +860,7 @@ def add(config, key, pack_file=None, env=None):
     have = bought(root).get(page)
     if not pack_file and registry.app(root, page) and (not have or have["version"] == want.get("version")):
         _keys_keep(root, page, key)  # bought at this version, or installed with the rest: never put in again
-        return "%s is in your rail already." % want["title"]
+        return "%s is already added." % want["title"]
     if (not want.get("sha256") or not (pack_file or want.get("pack"))) and source(config, env):
         # nothing to fetch yet: the shop is read again now, rather than at the next daily read
         read = read_catalog(config, force=True, env=env)
@@ -788,7 +874,26 @@ def add(config, key, pack_file=None, env=None):
         _install(config, page, version, inner, key, env)
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    return "%s is in your rail." % want["title"]  # its Set up, on its tile and its page, hands Claude the rest
+    return "%s is added." % want["title"]  # its Set up, on its tile and its page, hands Claude the rest
+
+
+SET_UP = "Type 'set up %s' in the chat beside this page."  # where to go next, after an add from a page
+OFFER = "%s is added. Ready to set it up? It takes about two minutes."  # the chat's own, after an add in the chat
+
+
+def setup_filed(config, page, now=None):
+    """After an add: the page's setup request filed for Claude, by="add", so the next message in any Hydra-OS chat
+    offers it, whatever it says. True when filed; False for a page with nothing to set up, its column.json's home
+    needing nothing, whose first read starts by itself."""
+    from . import panel
+    root = config["root"]
+    if not ((registry.app(root, page) or {}).get("home") or {}).get("needs"):
+        return False
+    try:
+        panel.request(root, "setup", page, now or _now(), by="add")
+    except panel.Refused:
+        return False
+    return True
 
 
 def _keys_keep(root, page, key):
@@ -813,7 +918,11 @@ def update(config, page=None, env=None):
         if not key:
             raise Refused("%s's key isn't kept here. Paste it in the Shop, or give it with hydra add --key." % want["title"])
         _listed(root, p, env)
-        version, inner, work = _open(config, p, key, None, want, env)
+        try:
+            version, inner, work = _open(config, p, key, None, want, env)
+        except WrongKey:  # its key from a test meets the real key's pack: it stays at its version, as it was
+            out.append(AGAIN % want["title"])
+            continue
         try:  # with the backup, the page's own migrate and the rollback
             from . import update as updating
             updating.page(config, p, version, inner, want["title"], env)
@@ -863,6 +972,44 @@ def remove(config, page, env=None):
     return "%s is out of your rail. Its own records stay in your Hydra-OS folder." % title
 
 
+UNDO_FOR = 600  # seconds a key's add stays undone by its own Undo, as Home offers it beside the add's line
+
+
+def undoable(root, page, now=None):
+    """The title of a page whose key's add its Undo can still take back: a new page, never an update, added under
+    UNDO_FOR seconds ago. Refused otherwise, saying its own Remove takes it out."""
+    have = bought(root).get(page)
+    title = (registry.app(root, page) or {}).get("title") or \
+        next((p.get("title") for p in catalog(root)["pages"] if p.get("id") == page and p.get("title")), page)
+    try:
+        at = datetime.datetime.fromisoformat(str((have or {}).get("at") or ""))
+    except ValueError:
+        at = None
+    age = ((now or _now()) - at).total_seconds() if at is not None and at.tzinfo is not None else None
+    if not have or have.get("previous") or age is None or not 0 <= age <= UNDO_FOR:
+        raise Refused("Undo has passed for %s. Its own Remove takes it out." % title)
+    return title
+
+
+def undo_add(config, page, env=None, now=None):
+    """The Undo beside a key's add, as Home shows it when a page arrives from its checkout: the page out again, as
+    `hydra remove` takes it, with its open requests closed, and the folder the add made for it taken away while it
+    holds only its drawn page. A record with anything else in it stays, as every removed page's does. The key is still
+    theirs, on the page their checkout sent them to, so it adds the page again."""
+    from . import panel
+    root, now = config["root"], now or _now()
+    title = undoable(root, page, now)
+    record = (registry.app(root, page) or {}).get("record") or ""
+    take_out(config, page, env, strict=True)
+    for r in panel.open_requests(root, now):
+        if r.get("app") == page:
+            panel.done(root, r["id"], now)
+    if record and os.path.isdir(record) and not os.path.islink(record) and \
+            os.path.dirname(os.path.realpath(record)) == os.path.realpath(root) and set(os.listdir(record)) <= {"page"}:
+        shutil.rmtree(record, ignore_errors=True)
+    return "%s is removed. Your key still adds it." % title
+
+
 # ---- where each page stands ----------------------------------------------------------------------------------------
 
 def state(root):
@@ -896,6 +1043,9 @@ def state(root):
                     "checkout": p.get("checkout", ""), "price": p.get("price", "")})
     said = now_doc.get("said") if isinstance(now_doc, dict) and isinstance(now_doc.get("said"), str) else ""
     doc = {"pages": out, "working": working, "said": said}
+    helps = catalog(root).get("support")
+    if helps:  # where questions and refunds go, for Help's and the Shop's lines; nothing shows without it
+        doc["support"] = helps
     if said and now_doc.get("repair") is True:  # the Shop draws Repair beside that line
         doc["repair"] = True
     return doc
@@ -904,7 +1054,9 @@ def state(root):
 def checkout(root, page, env=None):
     """"Get <Page>": the catalog in force's checkout address for that page, https only and never from the
     request, opened in the person's own browser with /usr/bin/open, so card details never sit in a pane Claude reads.
-    HYDRA_TEST_OPENED records it for a test instead. Returns the line to say."""
+    It opens only as browser.opened() opens anything, failing closed: HYDRA_TEST_OPENED records it for a test, and under
+    any other test switch, or from a home that isn't the person's own, nothing opens and it says so. Returns the line to
+    say."""
     env = os.environ if env is None else env
     want = next((p for p in catalog(root, env)["pages"] if p["id"] == page), None)
     if not want:
@@ -912,12 +1064,11 @@ def checkout(root, page, env=None):
     url = want.get("checkout") or ""
     if not url.startswith("https://"):
         raise Refused("%s isn't on sale yet." % want["title"])
-    if env.get("HYDRA_TEST_OPENED"):
-        with open(env["HYDRA_TEST_OPENED"], "a") as f:
-            f.write(url + "\n")
-    else:
-        subprocess.run(["/usr/bin/open", url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL, timeout=30)
+    from . import browser
+    if not browser.link(url):
+        raise Refused("%s isn't on sale yet." % want["title"])
+    if not browser.opened(url, env, "the checkout"):
+        raise Refused("The checkout didn't open. Try again.")
     return "The checkout opens in your browser."
 
 

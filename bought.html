@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Hydra-OS</title>
+<style>:root { color-scheme: light dark; --bg: #f6f6f4; --text: #1d1d1f; --soft: #5c5c60; --line: #dcdcd8; --well: #ffffff;
+  --accent: #2b59c3; --on-accent: #ffffff; --ring: #2b59c3; }
+@media (prefers-color-scheme: dark) { :root { --bg: #161618; --text: #f2f2f0; --soft: #a5a5aa; --line: #38383c;
+  --well: #222225; --accent: #8fb0ff; --on-accent: #10204a; --ring: #8fb0ff; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 -apple-system, BlinkMacSystemFont,
+  "Helvetica Neue", Helvetica, Arial, sans-serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 96px 16px 64px; }
+h1 { margin: 0 0 12px; font-size: 2.5rem; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em;
+  text-wrap: balance; }
+h2 { margin: 48px 0 8px; font-size: 1.0625rem; font-weight: 600; }
+p { margin: 0 0 16px; text-wrap: pretty; }
+.lede { font-size: 1.25rem; line-height: 1.4; color: var(--soft); margin-bottom: 12px; }
+.free { color: var(--soft); margin-bottom: 48px; }
+.tag { color: var(--soft); font-size: 0.875rem; margin: -4px 0 12px; }
+.line { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; padding: 16px; background: var(--well);
+  border: 1px solid var(--line); border-radius: 12px; }
+.line code { flex: 1; min-width: 0; font: 15px/1.5 ui-monospace, "SF Mono", Menlo, monospace; overflow-wrap: anywhere; }
+button { flex: none; min-width: 72px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px;
+  background: var(--accent); color: var(--on-accent); font: 600 15px/1 inherit; font-family: inherit; cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+button:active { transform: scale(0.97); }
+button:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+.note { color: var(--soft); font-size: 0.9375rem; }
+pre { margin: 0 0 16px; padding: 16px; overflow-x: auto; background: var(--well); border: 1px solid var(--line);
+  border-radius: 12px; font: 15px/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--soft);
+  font-size: 0.875rem; }
+footer p { margin: 0 0 4px; }
+footer code { overflow-wrap: anywhere; }
+.said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+::selection { background: var(--accent); color: var(--on-accent); }
+.pages { list-style: none; margin: 0 0 16px; padding: 0; }
+.pages li { margin: 0 0 12px; }
+.pages .price { font-variant-numeric: tabular-nums; color: var(--soft); }
+.pages .does { display: block; color: var(--soft); font-size: 0.9375rem; }
+#shop a, #contact a { color: inherit; text-underline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none; } }
+.go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 10px;
+  background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+.go:active { transform: scale(0.97); }
+.go:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+footer a { color: inherit; }
+.line { align-items: center; }
+.nb { white-space: nowrap; }
+#support, #nosupport { color: var(--soft); }
+@media (prefers-reduced-motion: reduce) { .go { transition: none; } .go:active { transform: none; } }</style>
+</head>
+<body>
+<main>
+<h1><span id="title">Thank you</span><span id="titled" hidden><span data-title></span> is yours</span><span id="wrong" hidden>That key doesn&#x27;t look right</span></h1>
+<p class="lede" id="wronglede" hidden>Email us with your receipt, and we&#x27;ll put it right or refund you in full.</p>
+<div id="has" hidden>
+<p class="lede">Add it to <span class="nb">Hydra-OS</span> on this Mac.</p>
+<p><a class="go" id="add" href="./" target="_blank" rel="noreferrer noopener">Add to Hydra-OS</a></p>
+<p class="note"><span class="nb">Hydra-OS</span> needs to be running on this Mac. If nothing opens, paste this in your <span class="nb">Hydra-OS</span> chat:</p>
+<div class="line"><code id="line"></code><button type="button" id="copy">Copy</button></div>
+<h2>Your key</h2>
+<div class="line"><code id="key"></code><button type="button" id="copykey">Copy</button></div>
+<p class="note" id="keep">Keep it. It adds <span data-title></span> again on another Mac, or after you set <span class="nb">Hydra-OS</span> up again.</p>
+</div>
+<div id="none" hidden><p class="lede">Your key comes in the address your checkout sent you to. Open this page from that link.</p></div>
+<noscript><p class="lede">This page needs JavaScript to show your key.</p></noscript>
+<p id="support" hidden>Questions and refunds: <a id="mail" href="./"></a></p>
+<p id="nosupport" hidden>Our address is on the <a href="./">download page</a>.</p>
+<p id="said" class="said" role="status" aria-live="polite"></p>
+<footer><p>Your records stay as files on your Mac. There&#x27;s no server of ours.</p><p><span class="nb">Hydra-OS</span> uses Claude, an AI. Its answers can be wrong.</p><p><span class="nb">Hydra-OS</span> isn&#x27;t affiliated with or endorsed by Anthropic.</p><p><a href="./">Hydra-OS</a></p></footer>
+</main>
+<script>function hydraSupport(done) {
+  var EMAIL = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24}$/;
+  fetch("catalog.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (doc) {
+    var s = doc && doc.support;
+    var ok = !!s && typeof s.email === "string" && EMAIL.test(s.email) && typeof s.refund_days === "number" &&
+      s.refund_days === Math.floor(s.refund_days) && s.refund_days >= 1 && s.refund_days <= 365;
+    done(doc, ok ? s : null);
+  }).catch(function () { done(null, null); });
+}
+function hydraMail(a, s) { a.textContent = s.email; a.href = "mailto:" + s.email; }
+
+(function () {
+  var TITLES = {"content": "Content", "finance": "Finance", "health": "Wellbeing", "inbox": "Inbox", "network": "People"}, LINE = ["Add ", " with the key "], $ = function (id) { return document.getElementById(id); };
+  // the key, strictly: right after #key=, then an optional &port=; anything after it, as a redirect's own codes, ignored
+  var m = /^#key=([a-z][a-z0-9]{0,23})-([A-Za-z0-9-]{8,128})(?:&port=([0-9]{4,5})(?![0-9]))?/.exec(location.hash);
+  var port = m && m[3] ? Number(m[3]) : 8792;
+  var wrong = !!location.hash && location.hash !== "#" &&
+    (!m || port < 1024 || port > 65535 || /(^|-)pending($|-)/.test(m[2]));
+  hydraSupport(function (doc, s) {
+    if (s) { hydraMail($("mail"), s); $("support").hidden = false; } else if (wrong) { $("nosupport").hidden = false; }
+  });
+  if (wrong) { $("title").hidden = true; $("wrong").hidden = false; $("wronglede").hidden = false; return; }
+  if (!m) { $("none").hidden = false; return; }
+  var key = m[1] + "-" + m[2], title = Object.prototype.hasOwnProperty.call(TITLES, m[1]) ? TITLES[m[1]] : m[1];
+  [].forEach.call(document.querySelectorAll("[data-title]"), function (e) { e.textContent = title; });
+  $("title").hidden = true;
+  $("titled").hidden = false;
+  $("add").href = "http://127.0.0.1:" + port + "/#add=" + key;
+  $("line").textContent = LINE[0] + title + LINE[1] + key;
+  $("key").textContent = key;
+  $("has").hidden = false;
+  [["copy", "line"], ["copykey", "key"]].forEach(function (pair) {
+    $(pair[0]).addEventListener("click", function () {
+      var b = this, text = $(pair[1]).textContent;
+      navigator.clipboard.writeText(text).then(function () {
+        b.textContent = "Copied"; $("said").textContent = "Copied.";
+        setTimeout(function () { b.textContent = "Copy"; $("said").textContent = ""; }, 2000);
+      }, function () { window.getSelection().selectAllChildren($(pair[1])); });
+    });
+  });
+})();</script>
+</body>
+</html>

@@ -25,11 +25,11 @@ BACK =("What's one thing you're working toward right now? Say it however it come
 NOTHING = ("No rush. People often start with something like \"Walk three times a week\" or \"Read 12 books this year\". "
            "Pick one, change one, or skip it for now.")
 # a goal they state is saved at once, with Undo on its page, and never asked "Save it?"
-SAVED = "Saved: \"{goal}\". It's on Home and Goals now, with Undo on Goals if it isn't right."
+SAVED = "Done. It's at the top of Home now."
 SAVED_COUNTS = (SAVED + " Wellbeing counts it once your iPhone's Health export is in. It takes about ten minutes with "
                 "your phone, and I'll walk you through it whenever you say.")
-SAVED_HAND = ("Saved: \"{goal}\", starting from {number} today. It's on Home and Goals now, with Undo on Goals if it "
-              "isn't right. No page counts it yet, so tell me when it moves and I'll keep it up to date.")
+SAVED_HAND = ("Done. It's at the top of Home now, and Research takes its first look tomorrow morning. You can ask me to "
+              "change anything on a page, any time.")
 CONNECTING = ("Wellbeing is open beside us, with the export's steps. First, on your iPhone: open the Health app, tap your "
               "picture or initials, then Export All Health Data.")
 STEP_TWO = "Next, AirDrop it to this Mac."
@@ -229,8 +229,9 @@ def step_now(root, env=None, session=""):
     if step == "goal":
         lines = ('You can\'t see Home, so go by their message. If they only say they\'re back: "%s" If nothing comes to '
                  'mind: "%s" Shape the goal with Goals\' steps and save it at once with Goals\' save, asking nothing, '
-                 '{goal} being Goals\' read-back. When the read-back says Wellbeing counts it, and only then: "%s" By '
-                 'hand, asking its number today first, as Goals\' skill does: "%s" and the close. If they skip it, run '
+                 '{goal} being Goals\' read-back. Say either line below only once Goals\' own line starts "Saved". '
+                 'When the read-back says Wellbeing counts it, and only then: "%s" By '
+                 'hand, asking its number today first, as Goals\' skill does, then: "%s" If they skip it, run '
                  'hydra first skip goal and say the close. The close: "%s"' % (BACK, NOTHING, SAVED_COUNTS, SAVED_HAND,
                                                                              CLOSE_NOW))
     elif step == "connect":
@@ -455,10 +456,32 @@ def _request_line(r, titles, root=None):
     return "- They tapped Repair on %s. Its request id is %s." % (app, r.get("id", ""))
 
 
+def _waiting(r):
+    """A page's add filed this, not a tap: it waits to be set up, and Claude offers it."""
+    return r.get("kind") == "setup" and r.get("by") == "add"
+
+
+def _and(words):
+    return words[0] if len(words) == 1 else "%s and %s" % (", ".join(words[:-1]), words[-1])
+
+
+def _waiting_line(waiting, titles):
+    """Every page added and waiting to be set up, newest first, in one line, with their request ids in that order."""
+    names = [q(titles.get(r.get("app"), r.get("app", ""))) for r in waiting]
+    ids = [str(r.get("id", "")) for r in waiting]
+    if len(waiting) == 1:
+        return "- A page added and waiting to be set up: %s. Its request id is %s." % (names[0], ids[0])
+    return "- Pages added and waiting to be set up: %s. Their request ids, in that order: %s." % (_and(names), _and(ids))
+
+
 TAPS = {  # what Claude does with each kind of tap, said outside the page context, only while one is open
     "repair": "Repair on Help is for Hydra-OS itself: hydra report says how each part stands; fix what's wrong after "
               "their yes, and say what you changed.",
-    "setup": "Set up: lead hydra setup <its page> and its steps, asking before each change.",
+    "setup": ("Set up: when they tapped it, or their message asks for it, lead hydra setup <its page> and its steps, "
+              "asking before each change. Pages added and waiting to be set up are named newest first: whatever their "
+              "message, answer it and any tap first, then offer the first one named, \"<its title> is added. Ready to "
+              "set it up? It takes about two minutes.\", and lead it on their yes. Offer the next one only once that "
+              "one is done or they've said no."),
     "update": "Update on Home: hydra update --check says what's new; run hydra update only after their yes.",
     "remove": "Remove Hydra-OS on Help: ask first, as hydra remove hydra does.",
 }
@@ -481,12 +504,19 @@ def taps(root, now=None):
 
 
 def focus(root, now=None):
-    """The block for one message, or "": where the person is when focus is under ten minutes old, each open request,
-    and each note not yet shown, within 600 characters. Notes that don't fit wait for the next message. It then moves
-    seen.json on for the notes shown and appends one `asked` line to log.jsonl."""
+    """The block for one message, or "": within 600 characters, in this order, each line that still fits: the person's
+    newest tap; every page added and waiting to be set up, in one line, newest first; where they are, when focus is
+    under ten minutes old; the page in front of them; their other taps, newest first; and each note not yet shown. So
+    what they just pressed always reaches Claude, and no waiting page drops out. A line that doesn't fit waits for
+    the next message. It then moves seen.json on for the notes shown and appends one `asked` line to log.jsonl."""
     now = now or datetime.datetime.now().astimezone()
     titles = _titles(root)
-    items = []
+    requests = panel.open_requests(root, now)  # oldest first
+    tapped = [r for r in reversed(requests) if not _waiting(r)]
+    waiting = [r for r in reversed(requests) if _waiting(r)]
+    items = [("request", _request_line(r, titles, root)) for r in tapped[:1]]
+    if waiting:
+        items.append(("waiting", _waiting_line(waiting, titles)))
     f = panel.read_focus(root, now)
     if f:
         doc = panel.summary(root, f.get("app"))
@@ -500,7 +530,7 @@ def focus(root, now=None):
     front = panel.read_front(root, now)
     if front:  # which page is in front of them
         items.append(("front", "- The page in front of them: %s." % q(titles.get(front, front))))
-    for r in panel.open_requests(root, now):
+    for r in tapped[1:]:
         items.append(("request", _request_line(r, titles, root)))
     for n in panel.unseen_notes(root):
         items.append((n, "- Their note: %s" % q(n.get("text", ""))))

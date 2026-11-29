@@ -19,6 +19,7 @@ and the few writes Home's own pages make.
   GET /api/shop                    each catalog page and where it stands, for Home's Shop page
   POST /api/shop/key               {"key"}: a page by its key, added in the background
   POST /api/shop/update            {"id"}: a bought page's newer version, in the background
+  POST /api/shop/undo              {"id"}: a key's add taken back by its Undo, while it's new, in the background
   POST /api/shop/checkout          {"id"}: the catalog's checkout, opened in their own browser
   POST /api/open                   {"link"}: a link that leaves a page, https only, in their own browser
   /help/, /privacy/                Home's Help and Privacy pages, as /shop/ is
@@ -546,7 +547,10 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
             if set(value) - {"kind", "app", "service"}:
                 return self.said(400, SENT_WRONG)
             panel.request(root, value.get("kind"), value.get("app"), clock(), service=value.get("service", ""))
-            return self.answer({"ok": True, "said": "Now say go to Claude."})
+            if value.get("kind") == "setup":
+                title = (registry.app(root, value.get("app")) or {}).get("title") or value.get("app")
+                return self.answer({"ok": True, "said": shop.SET_UP % title})
+            return self.answer({"ok": True, "said": "Claude sees it with your next message."})
 
         def note(self, value):
             if set(value) != {"text"}:
@@ -583,13 +587,8 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
             lead a page's own steps (its sources, its accounts). A page with nothing to set up, its column.json's home
             needing nothing, as Home draws no Set up for it, files none: its first read starts by itself."""
             line = shop.add(config, key)
-            needs = ((registry.app(root, page) or {}).get("home") or {}).get("needs")
-            if line == "%s is in your rail." % title and needs:
-                try:
-                    panel.request(root, "setup", page, clock())
-                except panel.Refused:
-                    return line
-                return "%s Now say go to Claude to set it up." % line
+            if line == "%s is added." % title and shop.setup_filed(config, page, clock()):
+                return "%s %s" % (line, shop.SET_UP % title)
             return line
 
         def shop_checkout(self, value):
@@ -676,6 +675,17 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
             if set(value) != {"id"} or not isinstance(page, str) or page not in shop.bought(root):
                 return self.said(400, SENT_WRONG)
             return self.shop_work(page, "Updating\u2026", lambda: " ".join(shop.update(config, page)))
+
+        def shop_undo(self, value):
+            """The Undo beside a key's add, as Home shows it when a page arrives from its checkout."""
+            page = value.get("id") if isinstance(value, dict) else None
+            if set(value) != {"id"} or not isinstance(page, str) or not shop.ID.fullmatch(page):
+                return self.said(400, SENT_WRONG)
+            try:
+                title = shop.undoable(root, page, clock())
+            except shop.Refused as e:
+                return self.answer({"ok": False, "said": str(e)})
+            return self.shop_work(page, "Removing %s\u2026" % title, lambda: shop.undo_add(config, page, now=clock()))
 
         def shop_work(self, page, said, work):
             """An add or an update in the background, one at a time, its line kept for the page's next ask."""
@@ -777,9 +787,7 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
             On asks Claude for the task, as only Claude can make the app's scheduled task."""
             if set(value) != {"on"} or not isinstance(value.get("on"), bool):
                 return self.said(400, SENT_WRONG)
-            new = settings.read(root)
-            new["review"] = value["on"]
-            settings.write(root, new)
+            settings.write(root, settings.review_set(settings.read(root), value["on"], clock()))
             if not value["on"]:
                 return self.answer({"ok": True, "said": "The morning review is off. Your pages still update from their files."})
             panel.request(root, "review", "", clock())
@@ -790,6 +798,7 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
              "/api/notes/remove": Handler.remove_note,
              "/api/walkthrough": Handler.walkthrough, "/api/widget/remove": Handler.widget_remove,
              "/api/shop/key": Handler.shop_key, "/api/shop/update": Handler.shop_update,
+             "/api/shop/undo": Handler.shop_undo,
              "/api/shop/checkout": Handler.shop_checkout, "/api/open": Handler.open_link, "/api/name": Handler.name_save,
              "/api/tips/seen": Handler.tip_seen, "/api/whats-new": Handler.whats_new,
              "/api/widget/add": Handler.widget_add, "/api/update": Handler.update_core, "/api/helpers": Handler.helpers_set,

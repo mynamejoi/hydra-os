@@ -54,7 +54,7 @@ Nothing in it uses `git`, Apple's developer tools or the Mac's own `python3`.
 
 - **Home:** your day and your goals on one page.
 - **Goals:** what you're working toward, and how it's going.
-- **Research:** it looks into your goals overnight, and its finds show on Home.
+- **Research:** it looks into your goals each week, starting the next morning, and its finds show on Home.
 
 More pages are on Home's Shop page, Wellbeing among them: your sleep, resting heart and workouts, from your iPhone's Health data. Nothing is for sale yet.
 
@@ -65,6 +65,8 @@ Your records stay as files on your Mac, in `~/Hydra-OS`. There's no server of ou
 ## Remove it
 
 Say "remove Hydra-OS" in a Hydra-OS chat. Claude asks first, then stops the helpers, takes the plugins out of Claude Code, and moves your Hydra-OS folder to the Trash whole, so you can take it back. Your Claude chats stay in Claude. TRANSPARENCY.md has the steps by hand.
+
+Questions and refunds: see the [download page](https://mynamejoi.github.io/hydra-os/).
 
 ---
 

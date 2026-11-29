@@ -34,7 +34,7 @@ KEY = [{"state": "no", "label": "Not answered yet"}, {"state": "one", "label": "
 NEVER = "Research never searches your name, your city or anything you typed."
 # Empty states, plain, one idea a line: what shows here, then when it fills or what to do. The first block's is the
 # next step.
-WEEK_EMPTY = "Each Monday's finds show here, with one move for each project."
+WEEK_EMPTY = "Each week's finds show here, with one move for each project."
 GOALS_NOTE = "Your goals are scouted too, each by its general topic. Don't scout takes one off."
 ROWS = 8
 PROJECT_ROWS = 20   # the kit's most for a table
@@ -127,7 +127,7 @@ def projects_block(rec, ps: list) -> dict:
             "label": (f"Your {len(ps)} project{'' if len(ps) == 1 else 's'} by the six questions: {known} of "
                       f"{6 * len(rows)} answered so far.") if rows else "No project yet.",
             "caption": caption,
-            "entry": {"label": "Add a project", "placeholder": "Its name, then Return", "fixed": {}},
+            "entry": {"label": "Add a project", "placeholder": "Type a name, then press Return", "fixed": {}},
             "empty": {"icon": "scope", "line": "Your goals and each project you name get a row here.",
                       "via": "Its cells fill in as the scout finds answers."}}
 
@@ -155,7 +155,7 @@ def sell_block(rec, ps: list) -> dict:
     return {"columns": [{"id": k, "label": n} for k, n in SELL], "rows": rows, "key": KEY,
             "label": "How the project closest to selling could sell, in five parts." if rows else "No project yet.",
             "empty": {"icon": "store", "line": "How your closest project could sell, in five parts.",
-                      "via": "It fills in from Monday's scout."}}
+                      "via": "It fills in as Research looks into your goals each week."}}
 
 
 def releases_block(rec, now) -> dict:
@@ -209,6 +209,9 @@ def connections(rec, now) -> dict:
 def datasets(rec, root, now) -> dict:
     ps = store.all_projects(rec, root)
     header = {"line": say_file.OFF} if common.review_off(root) else {}   # one plain line, with no button
+    step = say_file.STEP.get(say_file.state_line(rec, root, now, ps, []))
+    if step:   # the kit draws it as the page's next step, in the chip at its top
+        header["next"] = {"text": step}
     return {"header": header, "week": week_block(rec, root, now, ps), "projects": projects_block(rec, ps),
             "sell": sell_block(rec, ps), "releases": releases_block(rec, now), "notes": notes_block(rec, ps),
             "questions": {}, "connections": connections(rec, now)}

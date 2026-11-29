@@ -22,6 +22,99 @@
     });
   }
 
+  /* Arriving from the checkout: Home opened at /#add=<key>, from the thank-you page's Add to Hydra-OS. The key comes out
+     of the address at once, so a reload never adds twice, and goes to Home's server as a pasted key does, with no click,
+     since the person has paid; while it's being added, Home asks again each second. Its line shows at the top of the
+     page, and while it says the page is added, Undo beside it takes the add back (POST /api/shop/undo), saying that
+     answer and then the next. While the line says to set the page up in the chat, the page's own Set up on Home (its
+     next-step chip, its tile's Set up) steps aside, so one place says it. Any other fragment, and a key the core's key
+     shape refuses, are left alone. While the line carries the step, Home's next-step chip steps aside, so one step
+     is on screen; once it carries none (Undo's), the chip is back. The line is kept for this visit, so it stays when
+     Home opens again in place with the new page in its rail. When the add or its Undo ends before Home shows the page
+     in its place (its rail link,
+     its tile) or gone from it, Home opens again once first, so the line shows with the page where it says. While the
+     line is there, Home's tour waits for a later visit, so the line is said first. */
+  { const KEY = /^#add=(([a-z][a-z0-9]{0,23})-[A-Za-z0-9-]{8,128})$/, KEPT = 'hydra-add-line', FOR = 10 * 60 * 1000;
+    const ID = /^[a-z][a-z0-9]{0,23}$/;
+    let line = null, said = null, undo = null, page = '', again = false;  /* again: Home has opened again once for this line */
+    const aside = (at, on) => {  /* set aside while the line says it, and back after */
+      if (on && !at.hidden) { at.hidden = true; at.dataset.held = ''; }
+      else if (!on && 'held' in at.dataset) { at.hidden = false; delete at.dataset.held; }
+    };
+    const hold = chips => {  /* Home's own chips, set aside while the line carries the step, and back after */
+      for (const c of $$('main > .nstep')) if (c !== line) aside(c, chips);
+    };
+    const draw = (text, canUndo, busy, rest) => {  /* busy: an add or its Undo still under way ('add' or 'undo'), asked about again after a reload; rest: the line carries no step (Undo's) */
+      if (!line) {
+        const main = $('main'); if (!main) return;
+        line = document.createElement('p'); line.dataset.block = 'adding';
+        const mark = document.createElement('span'), art = $('#nsi-chat'); mark.className = 'nsi'; mark.setAttribute('aria-hidden', 'true');
+        if (art) mark.append(art.content.cloneNode(true));
+        said = document.createElement('span'); said.className = 'nst'; said.setAttribute('role', 'status');
+        undo = document.createElement('button'); undo.type = 'button'; undo.className = 'cta'; undo.textContent = 'Undo';
+        undo.addEventListener('click', back);
+        line.append(mark, said, undo); main.insertBefore(line, main.firstChild);
+      }
+      said.textContent = text; undo.hidden = !canUndo;
+      line.className = rest ? 't upd' : 't nstep'; $('.nsi', line).hidden = !!rest;  /* a lime chip while it carries Home's one step; Undo's, carrying none, a plain line */
+      hold(!rest);
+      kit.keep.set(KEPT, { text, undo: canUndo, page, busy: busy || '', again, rest: !!rest, at: Date.now() });
+    };
+    const wait = then => kit.send('GET', '/api/shop').then(d => {
+      if (d && d.working) { setTimeout(() => wait(then), 1000); return; }
+      then(d && typeof d === 'object' ? d : {});
+    });
+    const placed = () => !!$(`.rail a[href="/${page}/"]`) || !!$(`.card[data-app="${page}"]`);  /* the page in its place on Home */
+    const finish = kind => wait(d => {  /* how it went: an add's line has Undo while it says the page is added */
+      const p = (Array.isArray(d.pages) ? d.pages : []).find(x => x && x.id === page), text = typeof d.said === 'string' && d.said ? d.said : '';
+      const added = kind === 'add' && !!p && text.startsWith(`${p.title} is added.`), removed = kind === 'undo' && !!p && text.startsWith(`${p.title} is removed.`);
+      if (!again && page && ((added && !placed()) || (removed && placed()))) {  /* Home opens again once, so the line shows with the page where it says */
+        kit.keep.set(KEPT, { text: said ? said.textContent : '', undo: false, page, busy: kind, again: true, at: Date.now() });
+        location.reload();
+        return;
+      }
+      if (kind === 'undo') draw(text || 'Taken back.', false, '', true);
+      else draw(text || 'Added.', added);
+    });
+    function back() {
+      undo.disabled = true;
+      kit.send('POST', '/api/shop/undo', { id: page }).then(a => {
+        undo.disabled = false;
+        if (!a || !a.ok) { draw(a && typeof a.said === 'string' && a.said ? a.said : 'Not taken back. Try again in a moment.', false); return; }
+        again = false; draw(a.said, false, 'undo'); finish('undo');  /* the Undo gets its own once */
+      });
+    }
+    const m = KEY.exec(location.hash);
+    if (m) {
+      if (kit.holdTour) kit.holdTour();
+      history.replaceState(null, '', location.pathname + location.search);
+      page = m[2];
+      kit.send('POST', '/api/shop/key', { key: m[1] }).then(a => {
+        if (!a || !a.ok) { draw(a && typeof a.said === 'string' && a.said ? a.said : 'Not added. Paste the key in the chat beside this page.', false); return; }
+        draw(typeof a.said === 'string' && a.said ? a.said : 'Adding…', false, 'add'); finish('add');
+      });
+    } else {
+      const k = kit.keep.get(KEPT);
+      if (k && typeof k.text === 'string' && k.text && Date.now() - Number(k.at) < FOR) {
+        if (kit.holdTour) kit.holdTour();
+        page = typeof k.page === 'string' && ID.test(k.page) ? k.page : '';
+        again = k.again === true && (k.busy === 'add' || k.busy === 'undo');
+        draw(k.text, !!k.undo && !!page, k.busy === 'add' || k.busy === 'undo' ? k.busy : '', k.rest === true);
+        if (k.busy === 'add' || k.busy === 'undo') finish(k.busy);  /* Home opened again before it was said: ask again */
+      }
+    }
+  }
+
+  /* Getting started: See all opens its list in place, and Hide closes it; Help's Getting started opens Home with it shown,
+     even once it's done (/?start=1). */
+  { const chip = $('main > [data-block=start]'), all = chip && $('.gsall', chip), list = chip && $('.gsl', chip);
+    if (chip && all && list) {
+      const open = on => { list.hidden = !on; all.setAttribute('aria-expanded', String(on)); all.textContent = on ? 'Hide' : 'See all'; };
+      all.addEventListener('click', () => open(list.hidden));
+      if (/(?:^|[?&])start=1(?:&|$)/.test(location.search)) { chip.hidden = false; delete chip.dataset.held; open(true); }
+    }
+  }
+
   /* Not you?: the name Home greets with, from the Mac account, changed on the page. Save sends it to Home's server, and
      the greeting takes it at once, arriving with opacity and a scale from .98, 300 ms, or a fade with reduced motion; an
      empty one means no name. The name is theirs then, so Not you? goes. */

@@ -1,6 +1,6 @@
 ---
 name: research
-description: Use when the person talks about their Research page in Hydra-OS - a project they're working on, a project's general topic, a goal they don't want scouted, why the scout found something, what changed in Claude's tools, their dropped notes, or a sentence about the page ("set up Research", "I'm starting a pottery shop", "why did Research suggest pricing sets?"). Research is a weekly scout for what they're working on; its searches run only in the morning review.
+description: Use when the person talks about their Research page in Hydra-OS - a project they're working on, a project's general topic, a goal they don't want scouted, why the scout found something, what changed in Claude's tools, their dropped notes, or a sentence about the page ("set up Research", "I'm starting a pottery shop", "why did Research suggest pricing sets?"). Research looks into their goals each week, starting the next morning; its searches run only in the morning review.
 ---
 
 # Research, in the chat
@@ -16,7 +16,8 @@ Research's page sits beside this chat. It scouts the person's goals that no othe
 - **Change a topic:** on their word, the same `set-topic`, said with its Undo.
 - **A goal they don't want scouted:** `hydra act learning skip-goal --goal=<the goal's id> --yes`, as its row's Don't scout does, said in one line with its Undo, `hydra act learning unskip-goal --goal=<the goal's id> --yes`, which also scouts it again whenever they ask.
 - **Explain a find:** use the page's own words, its move and its source. A find rests on a public page; say where it came from.
-- **The morning review:** if it's off, say Research fills in once it's back on. Never run `hydra think` here.
+- **When it works:** say it as the page does, "Research looks into your goals each week, starting the next morning."
+- **The morning review:** if it's off, say Research fills in once it's back on, and that Help turns it on. Never run `hydra think` here.
 
 ## What you never do
 

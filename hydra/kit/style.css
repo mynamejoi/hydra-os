@@ -18,6 +18,10 @@
   --ca:400 .8125rem/1.3846 var(--font);--ca-k:-.006em;  /* Caption 13/18, secondary */
   /* Spacing, on an 8-point grid: 16 between and inside cards, 8 and 12 inside a card, 4 only between a mark and its label. */
   --gap:1rem;--pad:1rem;--r:1.25rem;
+  /* The next step's accent, lime, which only the next-step chip, the tour and empty states wear: --step for its words
+     and marks (5.3:1 on the glass at least), --stepfill for a disc with ink on it; the chip's own fill, --stepbg, with
+     its words 5.6:1 on it, and its disc, --stepdisc, with --stepglyph on it. */
+  --step:#4c6500;--stepfill:#b7e541;--stepbg:#e2f4b9;--stepdisc:#4c6500;--stepglyph:#fff;
   color-scheme:light;
 }
 :root[data-theme=dark]{
@@ -25,6 +29,7 @@
   --ink:#f5f5f7;--ink2:rgba(245,245,247,.72);--line:rgba(245,245,247,.14);--rule:rgba(245,245,247,.36);
   --tile:rgba(22,24,30,.8);--edge:rgba(255,255,255,.1);--well:rgba(255,255,255,.12);--key:#f5f5f7;--keyink:#10141f;
   --shade:rgba(0,0,0,.55);--gloss:rgba(255,255,255,.08);--dash:rgba(255,255,255,.42);--solid:#1c1e25;
+  --step:#c5e95c;--stepfill:#c5e95c;--stepbg:#2e3711;--stepdisc:#c5e95c;--stepglyph:#10141f;
   color-scheme:dark;
 }
 /* The page's own colour is the app's approved pair when the kit knows the app, else its accent number as a hue.
@@ -96,7 +101,7 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
 /* While nothing has run, Home says the one thing to do first, under the date. */
 .first{margin-top:.5rem;font:var(--hl);letter-spacing:var(--hl-k);text-wrap:balance}
 .cl0{display:flex;align-items:flex-start;gap:.5rem;margin-bottom:.75rem;font:var(--hl);letter-spacing:var(--hl-k);text-wrap:pretty}
-.cl0 .ic{margin-top:.125rem;color:var(--goals)}
+.cl0 .ic{margin-top:.125rem;color:var(--step)}
 .egs0{margin:-.375rem 0 0;padding-left:1.5rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);text-wrap:pretty}
 /* A tip: one line on its part, on a small solid bubble pointing at it, closed
    with x. It fades in over 150 ms, the same with reduced motion, since nothing moves. */
@@ -114,7 +119,44 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
 .tipx{position:absolute;right:0;top:0;display:grid;place-items:center;width:2.75rem;height:2.75rem;border:0;border-radius:999px;background:none;
   color:var(--ink2);font:600 1.125rem/1 var(--font);cursor:pointer}
 @media (hover:hover){.tipx:hover{color:var(--ink)}}
+.tipb:has(.tipdone){padding-right:.875rem}.tipb .tipdone{display:flex;margin:.75rem 0 0 auto}  /* a coach mark: its line, then Got it */
 .tipx:focus-visible{outline:2px solid var(--goals);outline-offset:-6px}
+/* The next step: one line at the top of a page that needs the person, on the glass, its lime disc and words the only
+   lime on the page but the tour's and empty states'. Its action is the one pressable thing in it. */
+.nstep{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin-bottom:var(--gap);padding:.625rem 1rem .625rem .625rem;
+  font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}
+.t.nstep{background:var(--stepbg)}  /* its own fill, over the glass's */
+.nsi{display:grid;place-items:center;flex:none;width:2rem;height:2rem;border-radius:50%;background:var(--stepdisc);color:var(--stepglyph)}
+.nsi .ic{width:1.125rem;height:1.125rem}
+.nst{flex:1 1 16rem;min-width:0}
+.nst b{font-weight:600;color:var(--step)}
+/* Getting started, Home's walkthrough, in its chip: its count and step, its action, and See all, which opens the list
+   in place under them, each item ticked or not, then Show me around. */
+.gs .gsall{flex:none;min-height:2.75rem}
+.gsl{flex:1 0 100%;display:grid;gap:.5rem;margin:.25rem 0 0;padding:.75rem 0 .25rem 2.625rem;border-top:1px solid var(--line);list-style:none}
+.gsl li{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.25rem .5rem;font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}
+.gsl .gsm{flex:none;display:grid;place-items:center;width:1.25rem;height:1.25rem;margin-top:.0625rem;border:1.5px solid var(--step);border-radius:50%}
+.gsl .done .gsm{border-color:var(--stepdisc);background:var(--stepdisc);color:var(--stepglyph)}.gsl .gsm .ic{width:.875rem;height:.875rem}
+.gsl li>span:not(.gsm){flex:1 1 12rem;min-width:0}.gsl .done>span:not(.gsm){color:var(--ink2)}
+.gsl .gsmore{padding-left:1.75rem}
+.nstep .cta{--c:var(--step);flex:none}
+/* The tour: a tip's bubble, wider, with its step in lime, its title and line, Skip and Next. It fades in over 200 ms
+   from a scale of .97, or only fades with reduced motion; the part it names wears a lime ring. */
+.tipb.tour-pop{z-index:40;width:min(21rem,calc(100vw - 2rem));max-width:none;padding:.875rem 1rem;transform:scale(.97);
+  transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.tipb.tour-pop.on{transform:none}
+.tipb.tour-pop.side{z-index:41}
+.tour-pop .tp-n{display:flex;align-items:center;gap:.5rem;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--step)}
+.tour-pop .tp-n i{display:grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--stepfill);color:#10141f;font-style:normal}
+.tour-pop h2{margin:.5rem 0 .25rem;font:var(--hl);letter-spacing:var(--hl-k)}
+.tour-pop p#tour-p{color:var(--ink2)}
+.tour-pop .tp-acts{display:flex;align-items:center;justify-content:flex-end;gap:.25rem;margin-top:.75rem}
+.tour-pop .tp-acts .cta{--c:var(--step)}
+.tp-skip{min-height:2.75rem;padding:0 .75rem;border:0;border-radius:999px;background:none;color:var(--ink2);font:var(--ca);font-weight:600;cursor:pointer}
+@media (hover:hover){.tp-skip:hover{color:var(--ink)}}
+.tp-skip:focus-visible,.tour-pop .tp-acts .cta:focus-visible{outline:2px solid var(--step);outline-offset:2px}
+.tour-on{outline:3px solid var(--stepfill);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.tipb.tour-pop{transform:none}}
 /* Home's greeting, arriving with a name changed on the page: opacity and a scale from .98, 300 ms, or a fade. */
 .head h1.arrive{animation:arrive .3s cubic-bezier(.23,1,.32,1)}
 @keyframes arrive{from{opacity:0;scale:.98}}
@@ -181,7 +223,7 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
 .gcards>.g .gb{margin:.5rem 0 .375rem}.gcards>.g .mv{margin-top:.25rem}
 .gby{display:flex;align-items:center;gap:.375rem;margin-top:.5rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}.gby .ic{width:1rem;height:1rem;color:var(--c,var(--ink2))}
 .gadd{display:grid;align-content:center;justify-items:start;gap:.25rem;padding:.875rem 1rem;border:1.5px dashed var(--rule);border-radius:.875rem;color:var(--ink2);text-wrap:pretty}
-.gadd .ic{width:1.25rem;height:1.25rem;margin-bottom:.25rem;color:var(--ink2)}.gadd b{font:var(--hl);letter-spacing:var(--hl-k);color:var(--ink)}
+.gadd .ic{width:1.25rem;height:1.25rem;margin-bottom:.25rem;color:var(--step)}.gadd b{font:var(--hl);letter-spacing:var(--hl-k);color:var(--ink)}
 /* Claude asks on a quiet day: what shows here, and how, beside the line. */
 .asks.quiet .qh{flex:1 1 18rem;margin:0;color:var(--ink2);text-align:right;text-wrap:pretty}
 .g{display:grid;align-content:start;min-width:0}
@@ -293,7 +335,7 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
 /* Home's add slot: where the next widget joins. */
 .add{display:grid;place-content:center;justify-items:center;gap:.25rem;padding:1rem;text-align:center;border:1.5px dashed var(--rule);box-shadow:none;cursor:pointer;-webkit-appearance:none;appearance:none}
 .add>*{transition:opacity .2s ease}
-.plus{display:grid;place-items:center;width:2rem;height:2rem;margin-bottom:.25rem;border-radius:50%;background:var(--key);color:var(--keyink)}
+.add>.ic{width:1.5rem;height:1.5rem;margin-bottom:.25rem;color:var(--step)}  /* nothing to add yet: an empty state, not a button */
 .add b,.nx{font:var(--hl);letter-spacing:var(--hl-k)}
 .nx{text-wrap:balance}
 .how{max-width:17rem;text-wrap:balance}
@@ -408,7 +450,7 @@ main.pg{padding-top:1rem;--c:var(--app);--dot:color-mix(in srgb,var(--ink) 54%,t
 
 /* Just installed: nothing is connected and no run has written anything. An empty section is its symbol, quiet; one line on what will appear there; and the one thing it needs, as a calm tinted action. */
 .es{display:grid;justify-items:center;gap:.5rem;padding:1rem 0 .25rem;text-align:center}
-.es>.ic{width:1.5rem;height:1.5rem;color:var(--ink2)}
+.es>.ic{width:1.5rem;height:1.5rem;color:var(--step)}
 .es>p{max-width:32rem;text-wrap:balance}
 .via{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
 .acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.25rem .75rem}
@@ -464,6 +506,7 @@ a.cta{text-decoration:none}
 /* Home, just installed. Each app's widget keeps its place and its size: its symbol and name; one line on what it will show; the 14 days as fourteen empty marks; and the one thing it needs. Nothing lights or dims yet. */
 .web.new .card,.web.new .sp{cursor:default}
 .say0{margin-top:.5rem;text-wrap:pretty}
+.card .es1{margin-top:.5rem;text-wrap:pretty}  /* a tile's own empty state, in place of the 14 empty marks */
 .ins0{align-self:end;margin-top:.5rem;--bar:color-mix(in srgb,var(--ink) 22%,transparent)}
 :root[data-theme=dark] .ins0{--bar:color-mix(in srgb,var(--ink) 30%,transparent)}
 .ins0 .pl{height:1.375rem}
@@ -669,18 +712,69 @@ button.gn:focus-visible::after{outline:2px solid var(--ink);outline-offset:-2px}
 .rows.ended .gn{font:var(--bo);letter-spacing:var(--bo-k)}
 .rows.ended .bb{grid-area:1/2;z-index:1}
 .detail .dsaid{margin:.5rem 0 .375rem;padding-left:.75rem;border-left:2px solid var(--line);color:var(--ink2);text-wrap:pretty}
-/* The Shop: a card per page you can add, in the tile's look. */
-section.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,36rem),1fr));gap:var(--gap);container:shop/inline-size}  /* the section, not the rail's a.shop */
-.sc{display:grid;align-content:start;padding:var(--pad)}
-.sc .via{margin-top:.375rem}
-/* The Shop's buying states: where a page stands at its header's end, what was said under it,
-   and the foot with its key. */
+/* The Shop: a store's grid of tiles, one a page: its picture across the top, its name and where it stands, its
+   promise, three highlights, what it connects and, at its foot, its price and See <Page>; the key as the last tile.
+   Two across where there's room for two, three where it's wide, one on a phone; a row's tiles share one height, their
+   buttons at the foot. On the 4px scale: 24 inside a tile and between tiles, 12 from the picture to the name, 4 from
+   the name to the promise. */
+section.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,24rem),1fr));gap:1.5rem}  /* the section, not the rail's a.shop */
+.sc{display:flex;flex-direction:column;min-width:0;padding:1.5rem}
 .sc .ch{gap:.5rem}.sc .st{margin-left:auto}
 .sc h2{display:flex;align-items:center;gap:.5rem;min-width:0;font:var(--ti);letter-spacing:var(--ti-k);color:var(--c)}.sc h2 .ic{flex:none;width:1.25rem;height:1.25rem}
-.sc .said{margin-top:.5rem}.sc .said:empty,.sf .said:empty{display:none}
-.sf{display:grid;gap:.5rem;margin-top:var(--gap);padding:var(--pad)}.sf .via+.via{margin-top:-.375rem}  /* the foot's lines together, quiet */.sf label{font:var(--ca);font-weight:600;letter-spacing:var(--ca-k)}
-.sf .fld{max-width:32rem}.sf input{min-width:0;min-height:44px;padding:0 .875rem;border:1px solid var(--line);border-radius:.75rem;background:var(--well);text-overflow:ellipsis}
-.sf input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}.sc[aria-busy=true] .st{color:var(--ink)}
+.sc .sw{display:flex;flex-direction:column;flex:1}
+.sc .say{margin-top:.25rem;font:var(--hl);letter-spacing:var(--hl-k);text-wrap:pretty}
+.shl{display:grid;gap:.25rem;margin:.75rem 0 0;padding-left:1.125rem;list-style:disc;font:var(--bo);letter-spacing:var(--bo-k)}.shl li::marker{color:var(--ink2)}
+.sc .via{margin-top:.75rem;text-wrap:pretty}
+.sc .act0{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin-top:auto;padding-top:1.5rem}
+.sc .price{font:var(--hl);letter-spacing:var(--hl-k)}.sc .act0 [data-see]{margin-left:auto}  /* See at the foot's end, with a price or without */
+.sc .said{margin-top:.5rem}.sc .said:empty,.skey .said:empty,.skin .said:empty{display:none}
+.sc[aria-busy=true] .st{color:var(--ink)}
+/* Its picture of the page, made-up, in the theme that's showing, across the tile's top. */
+.spic{display:block;margin:-1.5rem -1.5rem .75rem}
+.spic img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top left;border-radius:calc(var(--r) - 1px) calc(var(--r) - 1px) 0 0;background:var(--well);
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 3rem),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 3rem),transparent)}  /* its crop fades into the card */
+:root[data-theme=dark] .spic img[data-for=light],:root:not([data-theme=dark]) .spic img[data-for=dark]{display:none}
+/* The key: the grid's last tile, and in a page's hero while the page has no checkout. */
+.skey{display:grid;align-content:start;align-self:start;padding:1.5rem}  /* at its own height, at the top of its row */
+.skey h2{display:flex;align-items:center;gap:.5rem;margin:0;font:var(--ti);letter-spacing:var(--ti-k)}.skey h2 .ic{flex:none;width:1.25rem;height:1.25rem;color:var(--ink2)}
+.skey .via{margin-top:.25rem}.skey .fld{margin-top:.75rem}
+.skin{display:grid;gap:.5rem;margin-top:1.5rem}
+.skey label,.skin label{font:var(--hl);letter-spacing:var(--hl-k)}
+.skey .fld,.skin .fld{max-width:32rem}
+.skey input,.skin input{min-width:0;min-height:44px;padding:0 .875rem;border:1px solid var(--line);border-radius:.75rem;background:var(--well);text-overflow:ellipsis}
+.skey input:focus-visible,.skin input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+/* The foot: the catalog's line and the two about Claude, quiet, 48 under what's above. */
+.sf{display:grid;gap:.25rem;margin-top:3rem;padding:1.5rem}
+/* A page in the rail: one slim row across the grid, its name and "In your rail"; one with an update ready only its
+   Update. */
+section.shop .sc[data-state=in-rail],section.shop .sc[data-state=update]{grid-column:1/-1;padding:1rem 1.5rem}
+section.shop .sc[data-state=in-rail]>.spic,section.shop .sc[data-state=update]>.spic,section.shop .sc[data-state=in-rail]>.sw>:not(.said,.su),section.shop .sc[data-state=update]>.sw>:not(.act0,.said){display:none}
+section.shop .sc[data-state=in-rail] .act0,section.shop .sc[data-state=update] .act0{padding-top:.5rem}
+/* A page's own Shop page, /shop/?p=<id>. Its hero, one surface: the picture large on the left, its name, promise,
+   what it connects and Get on the right, and under the picture at a phone's width; 32 inside it. Its highlights in a
+   row, 64 under the hero; what it needs and your privacy side by side, 48 under them; 24 inside each tile. */
+.spg{container:spg/inline-size}
+.sp1{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;padding:2rem}
+.sp1>.spic{margin:0}
+.sp1 .spic img{border:1px solid var(--line);border-radius:.75rem}
+.sp1 .say{margin-top:.75rem;font:600 1.625rem/1.2 var(--font);letter-spacing:-.022em;text-wrap:balance}
+.sp1 .act0{margin-top:1.5rem;padding-top:0}
+/* Get <Page> for its price: the hero's strongest element, a solid fill in the page's own colour, its words white at
+   4.5:1 or better (in dark, a darker mix of the colour), 44px tall. */
+.sp1 [data-get]{min-height:2.75rem;padding:0 1.5rem;background:color-mix(in srgb,var(--c) 84%,#000);color:#fff;font:600 1rem/1.25 var(--font);letter-spacing:-.011em}
+:root[data-theme=dark] .sp1 [data-get]{background:color-mix(in srgb,var(--c) 60%,#000)}
+@media (hover:hover){.sp1 [data-get]:hover{background:color-mix(in srgb,var(--c) 72%,#000)}:root[data-theme=dark] .sp1 [data-get]:hover{background:color-mix(in srgb,var(--c) 52%,#000)}}
+.sp1 [data-refund]{margin-top:.5rem}
+@container spg (min-width:52rem){.sp1{grid-template-columns:minmax(0,30rem) minmax(0,1fr);gap:2rem;align-items:center}}
+.shl3{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;margin-top:4rem}
+@container spg (min-width:40rem){.shl3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.shi{padding:1.5rem}
+.shi h3{display:flex;align-items:center;gap:.5rem;margin:0;font:var(--hl);letter-spacing:var(--hl-k)}.shi h3 .ic{flex:none;width:1.25rem;height:1.25rem;color:var(--c)}
+.shi p{margin-top:.25rem;font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2);text-wrap:pretty}
+.snotes{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;margin-top:3rem}
+@container spg (min-width:40rem){.snotes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.snotes .t{padding:1.5rem}.snotes .h{--bar:var(--c);margin-bottom:.75rem}
+.snotes p{font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}.snotes p+p{margin-top:.5rem}
 /* While they said no to the morning review, the suggestion places say how to turn it on: quiet, in the
    secondary ink, where the suggestion would be. */
 .nrv{color:var(--ink2);text-wrap:pretty}[data-block]>.t.nrv{margin-top:var(--gap);padding:.75rem 1.25rem;font:var(--ca);letter-spacing:var(--ca-k)}  /* under the cards, on a tile, never on the sky */
@@ -688,20 +782,6 @@ section.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%
 /* Goals' one offer, under its goal in Home's band: the question in the band's own type, then its two picks. */
 .gband li .ask{margin-top:.5rem;gap:.25rem;cursor:auto}.gband .g0l li .ask,.gband .gl2 li .ask{margin-top:.375rem}.gband li .ask .q{font:var(--ca);font-weight:600;letter-spacing:var(--ca-k)}
 .gband li .ask .picks{margin-top:.125rem}.gband li .ask .sv,.gband li .ask .msg{font:var(--ca);letter-spacing:var(--ca-k)}
-/* The Shop's card: its picture of the page, made-up, in the theme that's showing, small; and its price. */
-.spic{display:block;margin:.625rem 0 .125rem}.spic img{display:block;width:100%;max-width:20rem;height:auto;aspect-ratio:450/312;border-radius:.75rem;border:1px solid var(--line);background:var(--well)}
-:root[data-theme=dark] .spic img[data-for=light],:root:not([data-theme=dark]) .spic img[data-for=dark]{display:none}
-.sc .price{margin-top:.625rem;font:var(--hl);letter-spacing:var(--hl-k)}
-/* Five pages, calm at 750: the card's buttons in a row; where the Shop is wide enough (750 beside the
-   chat, and up), the picture beside the words, their tops in line; a page in the rail one slim row at the end, its name
-   and "In your rail", and one with an update ready only its Update. */
-.sc .act0{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
-@container shop (min-width:34rem){
-  .sc:has(>.spic){grid-template-columns:16rem minmax(0,1fr);column-gap:1.25rem;align-items:start}
-  .sc>.ch{grid-column:1/-1}.sc>.spic{margin:.75rem 0 0}.sc:has(>.spic)>.sw{margin-top:.75rem}.sc:has(>.spic)>.sw>.say:first-child{margin-top:0}
-}
-section.shop .sc[data-state=in-rail],section.shop .sc[data-state=update]{grid-column:1/-1;grid-template-columns:minmax(0,1fr)}section.shop .sc[data-state=in-rail]>.sw,section.shop .sc[data-state=update]>.sw{margin-top:0}
-section.shop .sc[data-state=in-rail]>.spic,section.shop .sc[data-state=in-rail]>.sw>:not(.said,.su),section.shop .sc[data-state=update]>.spic,section.shop .sc[data-state=update]>.sw>:not(.act0,.said){display:none}
 /* The paid pages' shared blocks. A list: each row its title and a quiet tag, then
    its line, when and note in words, its move, its link and one button, rows apart by a hairline. A block's own lead and
    its why. An item's own buttons in a row, with a read-back's Confirm and Cancel in their place. */
@@ -761,7 +841,9 @@ ol.lst>.lr::before{content:counter(lr);grid-column:1;grid-row:1;font:var(--hl);l
 .tkey{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin-top:.5rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
 /* Help: plain answers at a reading width, the report shown whole before it's copied, and the two
    lines about Claude and Anthropic quiet under them. */
-.hp>section,.hp>.ai,.hp>.rm{max-width:46rem}.pg>.rm{grid-column:1/-1}.hq{margin-top:1.25rem;font:var(--ti);letter-spacing:var(--ti-k)}.hq:first-child{margin-top:0}
+.hp>section,.hp>.ai,.hp>.rm{width:100%;max-width:46rem;margin-inline:auto}
+.hph{width:100%;max-width:46rem;margin-inline:auto}  /* Help's and Privacy's title, over their centred column */
+main.hp+.foot{width:100%;max-width:46rem;margin-inline:auto}  /* and their foot, under it, the column's width */.pg>.rm{grid-column:1/-1}.hq{margin-top:1.25rem;font:var(--ti);letter-spacing:var(--ti-k)}.hq:first-child{margin-top:0}
 .ha{margin-top:.25rem;text-wrap:pretty}.rep{margin-top:.75rem}
 .rept{max-height:20rem;overflow:auto;padding:.75rem;border:1px solid var(--line);border-radius:.75rem;background:var(--well);font:var(--ca);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .rept:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.foot.ai{margin-top:var(--gap)}
@@ -790,7 +872,7 @@ section.shop .sc:not([data-state=in-rail]) .su{display:none}.sf .su{margin-top:0
 /* What's new, once, atop Home. */
 .t.upd.wn{display:block}
 /* Add a widget: a page's offers, each its own button, added on the page. */
-.t.add{cursor:default}.t.add .offs{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem .75rem;margin-top:.25rem}
+.t.add{cursor:default}.t.add.none{place-content:start;justify-items:start;text-align:left;border:1px solid var(--edge)}  /* More from your pages: an empty state */.t.add .offs{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem .75rem;margin-top:.25rem}
 .t.wn{margin-top:0;margin-bottom:var(--gap)}
 .hl{margin:.25rem 0 0;padding-left:1.25rem;display:grid;gap:.25rem;list-style:disc}.hl li{text-wrap:pretty}.hl li::marker{color:var(--ink2)}.hl .hl{list-style:circle}.hp a[data-open]{text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 /* Where this comes from, one list: a newer file's place sits under the list, with room above it. */
@@ -808,6 +890,9 @@ button:not(.cta):not(:disabled):active{scale:.97}
 .hrows b{font:var(--hl);letter-spacing:var(--hl-k)}
 .hrows p{margin-top:.125rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);text-wrap:pretty}
 .hrows .rep,.hrows .said{grid-column:1/-1}.hrows .said:empty{display:none}
+.hrows .hra{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.25rem 1rem}  /* a row's two actions: a quiet link, then its button */
+.hrows .hra a.alt{display:inline-flex;align-items:center;min-height:2.75rem}
+@media (max-width:40rem){.hrows .hr:has(.hra){grid-template-columns:minmax(0,1fr)}.hrows .hra{flex-direction:row-reverse;justify-content:flex-end}}  /* narrow: under its words, its button first */
 .hq0{margin:0 0 .25rem;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--ink2)}
 details.qa{border-top:1px solid var(--line)}details.qa:first-of-type{border-top:0}
 details.qa summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:2.75rem;padding:.5rem 0;font:var(--bo);

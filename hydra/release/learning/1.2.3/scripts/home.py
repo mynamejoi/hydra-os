@@ -1,7 +1,7 @@
 """Research's facts for Home: <record>/home.json, home/v3, and its one offer,
 shared/angles.json, angles/v1, which Content reads.
 
-Home draws Research's tile from these facts: a word, one line, the 14 days as what came in each day (the Monday scout's
+Home draws Research's tile from these facts: a word, one line, the 14 days as what came in each day (the weekly look's
 finds and the release notes' new lines) and Research's first move as its suggestion. Research asks nothing, so it
 gives no questions and no move.
 
@@ -59,7 +59,7 @@ def days(rec, now) -> dict:
     values = [finds[i] + lines[i] for i in range(14)]
     lit = [i for i in range(14) if finds[i]]
     return {"to": today.isoformat(), "values": [v if v else None for v in values], "lit": lit, "ref": None,
-            "label": (f"The last 14 days, {first:%b} {first.day} to today, as what came in each day: the Monday scout's "
+            "label": (f"The last 14 days, {first:%b} {first.day} to today, as what came in each day: the weekly look's "
                       "finds and the release notes' new lines."), "caption": ""}
 
 
@@ -68,7 +68,7 @@ def word_and_line(rec, root, now, doc) -> tuple:
     finds, _ = say_file.week_finds(rec, now)
     ok = [f for f in finds if say_file.strict_ok(" ".join([f["line"], f["move"], f["why"]]), rec, root, ps)]
     if common.review_off(root):
-        return "Scout off", say_file.OFF
+        return "Scout off", say_file.OFF_TILE
     if not ps:
         return "No projects yet", "Research scouts your goals and what you tell Claude."
     if not any(p.get("topics") for p in ps):
@@ -78,7 +78,7 @@ def word_and_line(rec, root, now, doc) -> tuple:
         line = ok[0]["line"] if len(ok[0]["line"]) <= LINE else "This week's finds are on the page."
         return f"{n} to read", line
     if not store.finds(rec) and not say_file.first_done(planner.this_week(rec, now)):
-        return "Scouting soon", say_file.FIRST
+        return "Starting soon", say_file.WHEN_TILE
     return "Quiet week", "Nothing new for your projects this week."
 
 
@@ -90,13 +90,18 @@ def compose(rec, root, now, doc) -> dict:
     if first and st != "stale" and not common.review_off(root) and isinstance(first.get("text"), str) \
             and isinstance(first.get("why"), str):
         sug = {"text": first["text"], "why": first["why"], "link": f"{common.ID}#week"}
-    nxt = say_file.next_scout(now)
     finds, _ = say_file.week_finds(rec, now)
     n = len(finds)
+    ps = store.all_projects(rec, root)
+    dates = []
+    if not common.review_off(root) and any(p.get("topics") for p in ps):   # Coming up: when Research next looks
+        first = not store.finds(rec) and not say_file.first_done(planner.this_week(rec, now))
+        nxt = now.astimezone().date() + dt.timedelta(days=1) if first else say_file.next_scout(now)
+        dates = [{"day": nxt.isoformat(), "label": "Research looks into your goals", "kind": "read"}]
     return {"contract": "home/v3", "id": common.ID, "state": st,
             "as_of": (doc or {}).get("as_of") or common.iso(now), "word": word, "line": line, "days": days(rec, now),
             "suggest": sug, "questions": [], "move": None,
-            "dates": [{"day": nxt.isoformat(), "label": "Monday scout", "kind": "read"}],
+            "dates": dates,
             "week": {"word": "quiet" if n == 0 else "steady" if n <= 3 else "busy"},
             "updated_at": common.iso(now)}
 

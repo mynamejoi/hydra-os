@@ -290,7 +290,7 @@ def settings_cmd(config, args):
     if key == "appearance":
         new["appearance"] = value
     elif key == "review":
-        new["review"] = value == "on"
+        new = settings.review_set(new, value == "on", now_local())
     else:
         new["suggestions"] = value == "on"
     settings.write(root, new)
@@ -384,9 +384,14 @@ def add_cmd(config, args):
     if not opts.get("key") or len(pos) > 1:
         raise Refused("Say it as: hydra add --key <the key on their receipt>, or hydra add <pack file> --key <key>")
     try:
-        return [shop.add(config, opts["key"], pos[0] if pos else None)]
+        line = shop.add(config, opts["key"], pos[0] if pos else None)
     except shop.Refused as e:
         raise from_shop(e)
+    page = opts["key"].split("-", 1)[0]
+    title = (registry.app(config["root"], page) or {}).get("title") or page
+    if line == "%s is added." % title and shop.setup_filed(config, page):  # its setup offered here, as anywhere
+        return [shop.OFFER % title]
+    return [line]
 
 
 def update_cmd(config, args):

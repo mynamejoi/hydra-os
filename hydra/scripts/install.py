@@ -81,18 +81,14 @@ CHAT_STEPS = ("Adding your pages…", "Starting them…")
 CHAT_DONE = "Hydra-OS is set up."
 # what Claude does next, carried by setup's own last lines: the plugin's skills load only in a chat in the Hydra-OS
 # folder, so the chat that runs setup has only these. Claude tells the person in its own words
-CHAT_NEXT = ("Next, tell them in a few plain sentences what's now set up: their pages in a Hydra-OS folder on this Mac"
-             " with its own copy of Python; two helpers that start at login to show their pages and keep them fresh; a"
-             " short morning review that uses a little of their Claude plan each day, and a bit more on Mondays, when "
-             "Research looks into their goals; nothing about them sent anywhere; and that Help turns any of it off or "
-             "removes Hydra-OS. Then tell them you'll move this chat into their Hydra-OS folder, so their pages and "
-             "you stay together. Then move this chat into %s with the Claude app's own folder change, which asks them "
-             "first, and open Home in the Browser pane from %s. Then walk them through it, in these words or close to "
-             "them: \"Here's what you have. Home, beside this chat, is your day on one page: your goals at the top, and"
-             " what your pages found below. Research looks into your goals overnight, and each day I'll ask how "
-             "they're going. There's nothing to learn: tell me what you want, in your own words. Ask me for a new "
-             "chart or new data on any page, and the Shop has more pages when you want them.\" Then ask: \"What's one "
-             "thing you're working toward?\" Their answer is their first goal.")
+CHAT_NEXT = ("Next, tell them in two short sentences what's now set up: their pages are in a Hydra-OS folder on this "
+             "Mac, and nothing about them leaves it; and Help turns any of it off. Then tell them you'll move this chat "
+             "into their Hydra-OS folder, so their pages and you stay together. Then move this chat into %s with the "
+             "Claude app's own folder change, which asks them first, and open Home in the Browser pane from %s. Then "
+             "say, in these words or close to them: \"Home is open beside this chat. What's one thing you're working "
+             "toward? Something like 'run a 10K by spring' is perfect.\" Their answer is their first goal. Save it with "
+             "Goals' add, and say the 'Done' line only once the add's own line starts 'Saved': \"Done. It's at the top of Home now, and Research takes its first look tomorrow morning. "
+             "You can ask me to change anything on a page, any time.\"")
 CHAT_FAILED = ("Tell them that this step didn't finish and that nothing was changed, then offer to try again from "
                "here. On their yes, run this same hydra-setup again.")
 CHAT_SAY_IT = ("Tell them that, in your own words. Once they've renamed it, offer to try again, and on their yes, run "

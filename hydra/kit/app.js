@@ -367,7 +367,8 @@
       c.disabled = true;
       const NOT = { connect: 'Not sent. Tell Claude what you use.', repair: 'Not sent. Try again in a moment.',
                     setup: 'Not sent. Ask Claude to set it up, in the chat beside this page.', about: 'Not sent. Ask Claude about it, in the chat beside this page.' };
-      send('POST', '/api/request', r).then(a => { c.disabled = false; tip(c, a && a.ok ? 'Now say go to Claude' : NOT[r.kind] || NOT.connect); });
+      send('POST', '/api/request', r).then(a => { c.disabled = false;  /* what the server answers: "Claude sees it with your next message." */
+        tip(c, a && a.ok ? (typeof a.said === 'string' && a.said ? a.said : 'Claude sees it with your next message.') : NOT[r.kind] || NOT.connect); });
     }
     pins.forEach(p => { if (p !== b) p.classList.remove('open'); });
     if (b) b.classList.toggle('open');
@@ -536,8 +537,89 @@
   const inWindow = () => { try { return LIVE && window.top === window; } catch (e) { return false; } };
   const atFoot = el => document.body.insertBefore(el, $('body > script'));  /* the kit's script stays the body's last element */
 
+  /* A bubble follows its part while it's up: when the window's size changes, and when main's does, as when a line goes
+     in at its top after it's drawn (the morning review's, an update's, an arrival's) and moves every part under it.
+     main, not the body: the body is at least the window's height, so on a short page it keeps its size. Its stop
+     function ends both. */
+  const follow = place => {
+    addEventListener('resize', place);
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;
+    if (ro) ro.observe($('main') || document.body);
+    return () => { removeEventListener('resize', place); if (ro) ro.disconnect(); };
+  };
+
+  /* A bubble pinned to a part of the page: under it, or over it when there's no room under, its point at the part; on
+     a part of the rail, beside it, to its right, as fixed as the rail is. */
+  const pin = (bubble, a) => {
+    const r = a.getBoundingClientRect(), w = bubble.offsetWidth, h = bubble.offsetHeight;
+    if (a.closest('.rail')) {
+      const top = Math.max(16, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 16));
+      bubble.classList.add('side'); bubble.classList.remove('up');
+      bubble.style.left = `${Math.round(r.right + 12)}px`; bubble.style.top = `${Math.round(top)}px`;
+      bubble.style.setProperty('--ay', `${Math.round(Math.max(12, Math.min(h - 24, r.top + r.height / 2 - top - 6)))}px`);
+      return;
+    }
+    bubble.classList.remove('side');
+    const left = Math.max(16, Math.min(r.left, innerWidth - w - 16)), below = r.bottom + 12 + h <= innerHeight || r.top - 12 - h < 0;
+    bubble.classList.toggle('up', !below);
+    bubble.style.left = `${Math.round(left + scrollX)}px`;
+    bubble.style.top = `${Math.round((below ? r.bottom + 12 : r.top - 12 - h) + scrollY)}px`;
+    bubble.style.setProperty('--ax', `${Math.round(Math.max(12, Math.min(w - 24, r.left + Math.min(r.width / 2, 20) - left - 6)))}px`);
+  };
+
+  /* The tour: a page's few steps on its first visit, or only when asked where the page draws it seen (Home's three,
+     Show me around), each a bubble on the part it names, with Next and Skip, Done on the last; Escape skips. Done or
+     skipped, Home's server keeps it seen (POST /api/walkthrough), and ?tour=1 shows it again, as Show me around opens
+     Home. While it's there, no tip shows. A step whose part
+     isn't on the page is left out. It starts once the page's own scripts have run, so one of them may hold it for this
+     visit (HydraKit.holdTour()), while the page says something first: it isn't marked seen then, and shows next time. */
+  const tourList = $('ol.tour[data-app]');
+  const touring = !!tourList && inWindow() && (tourList.dataset.seen !== '1' || /(?:^|[?&])tour=1(?:&|$)/.test(location.search));
+  let tourHeld = false;
+  const tour = () => {
+    if (tourHeld) return;
+    const seen = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const steps = $$('li[data-sel]', tourList).map(li => ({ a: li.dataset.sel.split('|').map(s => $$(s.trim()).find(seen)).find(Boolean),
+      title: li.dataset.title || '', line: li.textContent.trim() })).filter(s => s.a);
+    if (!steps.length) return;
+    const pop = document.createElement('div'), n = document.createElement('p'), h = document.createElement('h2'), p = document.createElement('p');
+    const acts = document.createElement('p'), skip = document.createElement('button'), next = document.createElement('button'), mark = document.createElement('i');
+    pop.className = 'tipb tour-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-labelledby', 'tour-h'); pop.setAttribute('aria-describedby', 'tour-p');
+    n.className = 'tp-n'; mark.setAttribute('aria-hidden', 'true'); h.id = 'tour-h'; p.id = 'tour-p'; acts.className = 'tp-acts';
+    skip.type = 'button'; skip.className = 'tp-skip'; skip.dataset.skip = ''; skip.textContent = 'Skip';
+    next.type = 'button'; next.className = 'cta'; next.dataset.next = '';
+    acts.append(skip, next); pop.append(n, h, p, acts); atFoot(pop);
+    let at = -1, lit = null, over = false;
+    const place = () => { if (lit && !over) pin(pop, lit); };
+    const show = i => {
+      at = i; if (lit) lit.classList.remove('tour-on'); lit = steps[i].a; lit.classList.add('tour-on');
+      pop.dataset.step = String(i + 1); mark.textContent = String(i + 1);
+      n.replaceChildren(mark, document.createTextNode(`${i + 1} of ${steps.length}`));
+      h.textContent = steps[i].title; p.textContent = steps[i].line; next.textContent = i === steps.length - 1 ? 'Done' : 'Next';
+      if (!lit.closest('.rail')) lit.scrollIntoView({ block: 'nearest' });
+      place(); requestAnimationFrame(() => pop.classList.add('on')); next.focus({ preventScroll: true });
+    };
+    const keys = e => { if (e.key === 'Escape') { e.preventDefault(); end(); } };
+    const end = () => {
+      if (over) return; over = true;
+      if (lit) lit.classList.remove('tour-on');
+      pop.classList.remove('on'); setTimeout(() => pop.remove(), 200);
+      unfollow(); document.removeEventListener('keydown', keys);
+      if (tourList.dataset.seen !== '1') { tourList.dataset.seen = '1'; send('POST', '/api/walkthrough', {}); }
+    };
+    next.addEventListener('click', () => (at < steps.length - 1 ? show(at + 1) : end()));
+    skip.addEventListener('click', end);
+    const unfollow = follow(place); document.addEventListener('keydown', keys);
+    show(0);
+  };
+  if (touring) document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', tour, { once: true }) : setTimeout(tour);
+
+  /* A page's tips: the next one not seen, once its part is in view, and one in any half hour. Like the tour, it waits
+     for the page's own scripts, so one of them may hold it for this visit (HydraKit.holdTour()): it isn't kept as seen
+     then, and shows next time. */
   const tipList = $('ol.tips[data-app]');
-  if (tipList && inWindow()) (() => {
+  let tipHeld = false;
+  if (tipList && inWindow() && !touring) (() => {
     const app = tipList.dataset.app, mine = `hydra-tips:${app}`, GAP = 30 * 60 * 1000;
     const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -555,47 +637,35 @@
     const next = $$('li[data-tip]', tipList).filter(t => !seen.includes(t.dataset.tip)).map(t => [t, part(t)]).find(([, a]) => a);
     if (!next) return;
     const [t, a] = next;
-    let bubble = null, told = false;
+    let bubble = null, told = false, unfollow = () => {};
     const tell = () => {  /* once: on close, or as the page goes, so it's heard even then */
       if (told) return; told = true;
       try { fetch('/api/tips/seen', { method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true, headers: { 'Content-Type': 'application/json' },
                                       body: JSON.stringify({ app, tip: t.dataset.tip }) }).catch(() => {}); } catch (e) {}
     };
-    const place = () => {
-      if (!bubble) return;
-      const r = a.getBoundingClientRect(), w = bubble.offsetWidth, h = bubble.offsetHeight;
-      if (a.closest('.rail')) {  /* a part of the rail: beside it, to its right, as fixed as the rail is */
-        const top = Math.max(16, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 16));
-        bubble.classList.add('side'); bubble.classList.remove('up');
-        bubble.style.left = `${Math.round(r.right + 12)}px`; bubble.style.top = `${Math.round(top)}px`;
-        bubble.style.setProperty('--ay', `${Math.round(Math.max(12, Math.min(h - 24, r.top + r.height / 2 - top - 6)))}px`);
-        return;
-      }
-      const left = Math.max(16, Math.min(r.left, innerWidth - w - 16)), below = r.bottom + 12 + h <= innerHeight || r.top - 12 - h < 0;
-      bubble.classList.toggle('up', !below);
-      bubble.style.left = `${Math.round(left + scrollX)}px`;
-      bubble.style.top = `${Math.round((below ? r.bottom + 12 : r.top - 12 - h) + scrollY)}px`;
-      bubble.style.setProperty('--ax', `${Math.round(Math.max(12, Math.min(w - 24, r.left + Math.min(r.width / 2, 20) - left - 6)))}px`);
-    };
+    const place = () => { if (bubble) pin(bubble, a); };
     const keys = e => { if (e.key === 'Escape' && bubble) { e.preventDefault(); close(); } };
     const close = () => {
       if (!bubble) return;
       const b = bubble; bubble = null; b.classList.remove('on'); setTimeout(() => b.remove(), 200); tell();
-      removeEventListener('resize', place); document.removeEventListener('keydown', keys);
+      unfollow(); document.removeEventListener('keydown', keys);
     };
     const show = () => {
-      if (bubble) return;
+      if (bubble || tipHeld) return;
       write('hydra-tip-at', Date.now()); write(mine, [...seen, t.dataset.tip]); addEventListener('pagehide', tell);
       bubble = document.createElement('div'); bubble.className = 'tipb'; bubble.dataset.tip = t.dataset.tip; bubble.setAttribute('role', 'status');
       const line = document.createElement('p'), x = document.createElement('button');
-      x.type = 'button'; x.className = 'tipx'; x.setAttribute('aria-label', 'Close tip'); x.textContent = '×'; x.addEventListener('click', close);
+      x.type = 'button'; x.addEventListener('click', close);
+      if (t.dataset.done) { x.className = 'cta tipdone'; x.textContent = t.dataset.done; }  /* a coach mark's own word, "Got it" */
+      else { x.className = 'tipx'; x.setAttribute('aria-label', 'Close tip'); x.textContent = '×'; }
       bubble.append(line, x); atFoot(bubble);
       line.textContent = t.textContent; place();  /* the line goes in once the bubble's there, so it's read out */
       requestAnimationFrame(() => { if (bubble) bubble.classList.add('on'); });
-      addEventListener('resize', place); document.addEventListener('keydown', keys);
+      unfollow = follow(place); document.addEventListener('keydown', keys);
     };
     const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); show(); } }, { threshold: 0.6 });
-    io.observe(a);
+    const watch = () => { if (!tipHeld) io.observe(a); };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', watch, { once: true }) : setTimeout(watch);
   })();
 
   /* A button Hydra-OS carries out itself, on the page, with no turn in the chat: data-do names Home's server's route and
@@ -682,5 +752,6 @@
     });
   });
 
-  window.HydraKit = { $, $$, ss, clamp, nowMin, today, paintSky, onPaint: fn => { painted.push(fn); paintSky(); }, onPanel: fn => heard.push(fn), send, act, tip, notSaved, mend, keep, live: LIVE };
+  window.HydraKit = { $, $$, ss, clamp, nowMin, today, paintSky, onPaint: fn => { painted.push(fn); paintSky(); }, onPanel: fn => heard.push(fn), send, act, tip, notSaved, mend, keep, live: LIVE,
+    holdTour: () => { tourHeld = tipHeld = true; } };
 })();

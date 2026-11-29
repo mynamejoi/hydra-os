@@ -141,7 +141,7 @@ def do_add_project(rec, root, f: dict, yes: bool, now) -> int:
     if len(store.projects(rec)) >= store.MOST_PROJECTS:
         raise Refused(f"{common.TITLE} scouts {store.MOST_PROJECTS} projects at most. Take one off first.")
     if not yes:
-        return answer_line(True, "Add it to your projects. Research scouts it each Monday.")
+        return answer_line(True, "Add it to your projects. Research looks into it each week, starting the next morning.")
     try:
         p = store.add_project(rec, name, now, by())
     except ValueError as e:

@@ -46,7 +46,25 @@ esc = kit.esc
 OWN = ("home.js", "shop.js", "help.js")  # Home's own file, copied beside the page so /home/<file> serves it
 BAND = ("goals",)                 # Goals is the band across the top, never a tile
 ENGINES = ("research", "dreams")  # they read across every app: a row each under the apps, never a tile
-ADD = ("Add a widget", "Your pages' other findings can go here, once they've run.")  # the grid's last tile; this build has no store
+ADD = ("Add a widget", "Shows here as your pages fill in.")  # the grid's last tile; this build has no store
+ADD_NONE = "More from your pages"  # the tile's name while there's nothing to add: an empty state, never a button's look
+FIRST_GOAL = "Tell Claude one thing you're working toward, in the chat beside this page."  # the first goal, Getting started's third item
+# Getting started, Home's walkthrough, in its chip: four items, each ticked from what Home reads here; while the morning
+# review is off, its item asks for it with Turn on. Done, it says so for a day, then goes for good; Help opens it again.
+START = ("Getting started (%d of %d):", "See all", "Hide")
+START_ITEMS = ("Hydra-OS is set up.", "Your morning review is on.", FIRST_GOAL + " Like 'Run a 10K by spring'.", "Tomorrow, see what Research found.")
+START_REVIEW_OFF = ("Turn on your morning review", "Turn on")
+START_DONE = "You're set up. From here, just tell Claude what you want."
+SHOW_AROUND = "Show me around"
+START_ROW = ("Getting started", "Your first steps, and a quick look around Home.", "See the list")  # Help's first row
+RESEARCH_EMPTY = "What Research finds about your goals shows here."  # under Research's tile before its first look
+RESEARCH_WHEN = "Research looks into your goals each week, starting the next morning."  # the one truth on its timing
+# Home's tour, Show me around, only when they ask, from Getting started or Help: each step's part (the first of "|"
+# that's shown), its title, its line, and what it needs on this Home: the Shop in the rail. A step whose part isn't
+# there is left out.
+TOUR = ((".gband", "Your goals", "Each goal you tell Claude in the chat shows here, with how it's going.", None),
+        (".grid[data-block=apps]", "Your pages", "Each page shows what it finds here.", None),  # and Research's timing, where it's installed
+        (".rail a.shop", "The Shop", "The Shop has more pages to add, when you want them.", "shop"))
 # While Wellbeing offers a widget that isn't on Home, the tile names its findings.
 ADD_OFFERS = "Choose one to add:"  # then each offer still off Home, its own button
 ADD_ALL = "Every finding your pages offer is on Home."
@@ -57,7 +75,7 @@ LINES = os.path.join(HERE, "lines.json")  # about ninety short public-domain lin
 # its part by a selector of its own: the goals band once the first goal lands, Claude asks at its first question, the
 # morning review's first morning, the sky on day two while no city is set, and Add a widget on day three.
 TIPS = (
-    {"id": "home-goals", "block": "goals", "sel": ".gband li", "text": "Your goal lives here. Open it to see how it's going.", "when": "data"},
+    {"id": "home-goals", "block": "goals", "sel": ".gband li.g", "text": "Your goal is here. Claude keeps it up to date.", "when": "first-visit", "done": "Got it"},
     {"id": "home-asks", "block": "questions", "sel": "[data-block=questions] .qs > *", "text": "Answer here. It saves on the page, no chat needed.", "when": "data"},
     {"id": "home-review", "block": "", "sel": ".web .sg", "text": "This came from this morning's review.", "when": "after-review"},
     {"id": "home-grow", "block": "", "sel": ".web .card", "text": "Want a new chart or new data on any page? Ask Claude, in the chat beside this page.", "when": "day-2"},
@@ -293,7 +311,51 @@ def read(root, now=None):
         "place": kit.place_of(root), "root": root,
         "ready": core_ready(root, apps), "whats_new": whats_new(root, apps),  # a newer Hydra-OS, and what's new after an update
         "sourced": sourced,
+        "start": started(root, apps, goals, tiles, settings),
     }
+
+
+def first_day(root, apps, app_id):
+    """The day a page first ran, from its own runs.jsonl's first line, or None."""
+    try:
+        with open(os.path.join(kit.record_of(root, app_id, apps), "runs.jsonl"), encoding="utf-8") as f:
+            for line in f:
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                d = kit.day(str(row.get("started_at") or "")[:10]) if isinstance(row, dict) else None
+                if d:
+                    return d
+    except (OSError, TypeError):
+        pass
+    return None
+
+
+def started(root, apps, goals, tiles, settings):
+    """Getting started's four items, [(words, done, its action)], and the day all four were first done, or None. Hydra-OS
+    is set up from the start; the morning review while it's on, else "Turn on your morning review" with Turn on; the
+    first goal once any goal is kept, in hand or done; and Research's first look once it has landed, its tile drawn
+    from its own run, or at once where Research isn't installed. Each from what Home reads here, so once all are done
+    they stay done."""
+    review = settings.get("review") is True
+    kept = kit.read_json(os.path.join(root, "yours", "goals.json"), {}) if root else {}
+    rows = [g for g in (kept.get("goals") if isinstance(kept, dict) else None) or [] if isinstance(g, dict)]
+    goal_days = sorted(d for d in (kit.day(str((g.get("set") or {}).get("at") or "")[:10]) for g in rows if isinstance(g.get("set"), dict)) if d)
+    goal = bool(rows or goals["goals"] or goals.get("record"))
+    research = next((t for t in tiles if t["id"] == "learning"), None)
+    looked = research is None or bool(research["home"])
+    look_day = None
+    if research is not None and looked:
+        look_day = first_day(root, apps, "learning") or kit.day(str(research["home"].get("updated_at") or research["home"].get("as_of") or "")[:10])
+    turn = ('<button type="button" class="cta" data-do="review" data-fields=\'{"on": true}\' data-then="reload">%s</button>' % esc(START_REVIEW_OFF[1])
+            if not review else "")
+    items = [(START_ITEMS[0], True, ""), (START_ITEMS[1] if review else START_REVIEW_OFF[0], review, turn), (START_ITEMS[2], goal, "")]
+    if research is not None:  # Research's first look, where Research is installed
+        items.append((START_ITEMS[3], looked, ""))
+    days = [d for d in ((goal_days[0] if goal_days else None), look_day if research is not None else None) if d]
+    done_on = max(days) if all(done for _, done, _ in items) and days else None
+    return items, done_on
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -314,18 +376,78 @@ def greeting(model):
 
 
 def first_step(model):
-    """While nothing has run, the one thing to do first, in plain words. With no goal,
-    nothing here: the band's line points to Claude, in the chat. Then whatever the app that will measure a goal needs,
-    by its tile's own button below (Set up for a page from the Shop); then nothing, since the app's own tile says when
-    it fills in."""
-    if not model["new"] or not model["goals"]["goals"]:
-        return ""
+    """Home's next step ahead of Getting started (kit.next_step's {"text"}, and the page it's for), or (None, ""): a page
+    from the Shop that hasn't run, finished in the chat, "Finish setting up Finance: type 'set up Finance' in the chat
+    beside this page."; its add filed the request already, and the same step shows nowhere else."""
+    for t in model["tiles"]:
+        if t["id"] in model.get("sold", ()) and t["setup"] and not t["home"] and not t["reading"] and t["id"] not in model["sourced"]:
+            return {"text": kit.NEXT_FINISH % (t["title"], t["title"])}, t["id"]
+    return None, ""
+
+
+def later_step(model):
+    """Home's next step once Getting started has gone: while nothing has run, what the page that will count a goal
+    needs, with its button: its page's drop place for a file, else what it needs, which hands Claude the request. Else
+    none, since each tile says when it fills in."""
+    if not model["goals"]["goals"] or not model["new"]:
+        return None, ""
     for t in model["tiles"]:
         needs = (t["about"].get("needs") or "").strip()
         if needs and t["feeds"] and t["id"] not in model["sourced"] and not t["reading"]:
-            what = "set up %s" % t["title"] if t["id"] in model.get("sold", ()) and t["setup"] else needs[:1].lower() + needs[1:]
-            return "Next: %s below." % what  # its tile has the button
-    return ""
+            words = " ".join(w.rstrip(".") + "." for w in (needs, (t["about"].get("via") or "").strip()) if w)
+            if t["id"] in model.get("sold", ()) and t["setup"]:
+                do = {"label": "Set up %s" % t["title"], "kind": "setup"}
+            elif t["drop"]:
+                do = {"label": "Open %s" % t["title"], "link": "%s#drop" % t["id"]}
+            else:
+                do = {"label": needs, "kind": "connect"}
+            return {"text": words, "do": do}, t["id"]
+    return None, ""
+
+
+def start_chip(model, aside=False):
+    """Getting started, Home's walkthrough, in its chip: "Getting started (2 of 4): <its first item not done>", with that
+    item's action and See all, which opens the four items in place, each ticked or not, then Show me around. All done,
+    it says so for the day, then stays in the page hidden, for Help's Getting started (/?start=1) to open again; so it
+    does while a page ahead of it is being set up (`aside`)."""
+    items, done_on = model["start"]
+    n, total = sum(1 for _, done, _ in items if done), len(items)
+    gone = n == total and (done_on is None or model["today"] > done_on)
+    if n == total:
+        mark, words, act = "check", '<span class="nst">%s</span>' % esc(START_DONE), ""
+    else:
+        text, _, act = next(i for i in items if not i[1])
+        mark, words = "flag", '<span class="nst"><b>%s</b> %s</span>' % (esc(START[0] % (n, total)), esc(text))
+    rows = "".join('<li%s><span class="gsm" aria-hidden="true">%s</span><span>%s</span>%s</li>' % (
+        ' class="done"' if done else "", kit.icon("check") if done else "", esc(text), (" " + a) if a and not done else "") for text, done, a in items)
+    rows += '<li class="gsmore"><a href="/?tour=1" target="_top">%s</a></li>' % esc(SHOW_AROUND)
+    return ('<div class="t nstep gs" data-block="start"%s><span class="nsi" aria-hidden="true">%s</span>%s%s'
+            '<button type="button" class="alt gsall" aria-expanded="false" aria-controls="gs-list">%s</button>'
+            '<ol class="gsl" id="gs-list" hidden>%s</ol></div>') % (
+        " hidden" + (" data-gone" if gone else "") if gone or aside else "", kit.icon(mark), words, act, esc(START[1]), rows)
+
+
+def next_step(model):
+    """Home's one step at the top of the page: a page from the Shop to finish setting up, else Getting started while it's
+    there, else what a page counting a goal needs; "" while Home doesn't need the person. Getting started stays in the
+    page, hidden, for Help to open again."""
+    step, app_id = first_step(model)
+    if step:
+        return kit.next_step(step, app_id, here="home") + start_chip(model, aside=True)
+    chip = start_chip(model)
+    if ' data-gone' not in chip:
+        return chip
+    step, app_id = later_step(model)
+    return (kit.next_step(step, app_id, here="home") if step else "") + chip
+
+
+def tour(model):
+    """Home's tour, Show me around, for the kit's script: never on its own, only when they ask, from Getting started or
+    Help (/?tour=1). Each step whose part is on this Home: the Shop's while the rail shows it."""
+    has = {"shop": kit.shop_open(model["apps"], model.get("root"))}
+    steps = [(sel, title, line + (" " + RESEARCH_WHEN if sel == ".grid[data-block=apps]" and "learning" in model["apps"] else ""))
+             for sel, title, line, need in TOUR if need is None or has[need]]
+    return kit.tour_html("home", steps, seen=True)
 
 
 def minutes_said(m):
@@ -364,7 +486,7 @@ def head(model):
             '<blockquote class="quote"><p>“%s”</p>%s</blockquote></div></header>') % (
         esc(model["name"]), model["out"] or "", esc(greeting(model)), *not_you(model), DAYS[today.weekday()], MONTHS[today.month - 1], today.day,
         date_more(model),  # lights out, and sunset once their place is set: home.js, from the kit's sun
-        '<p class="first">%s</p>' % esc(first_step(model)) if first_step(model) else "", esc(quote["text"].strip()), cite)
+        "", esc(quote["text"].strip()), cite)
 
 
 def shown_goals(model):
@@ -396,10 +518,18 @@ def goal_slot():
     return '<li class="gadd">%s<b>%s?</b> <span>%s</span></li>' % (kit.icon("message"), esc(lead), esc(rest))
 
 
+def asks_first_goal(model):
+    """Whether Home's one step on screen is Getting started at the first goal, whose chip gives its own example."""
+    items, _ = model["start"]
+    now = next((i for i in items if not i[1]), None)
+    return now is not None and now[0] == START_ITEMS[2] and not first_step(model)[0]
+
+
 def band(model):
     """Toward your goals: every goal in hand, read as Goals reads them. Until one is measured, each row says who will
-    measure it, over the line that invites the next goal, as under goals in hand everywhere. With no goal at all, it's
-    the line that points a first goal to Claude, in the chat, with a few goals in plain words."""
+    measure it, over the line that invites the next goal, as under goals in hand everywhere. With no goal at all, it says
+    what shows here, with a few goals in plain words, unless Getting started's step on screen is the first goal: its
+    chip gives the one example, so the band says only what shows here."""
     readings = model["goals"]["goals"]
     title = '<a href="/goals/" target="_top">Goals</a>' if model["has_goals_app"] else "Goals"
     rows, tally = shown_goals(model)  # the tally shows only from three goals
@@ -417,7 +547,8 @@ def band(model):
     else:
         rows = "".join('<li%s><span class="gn">%s</span>%s%s</li>' % (kit._attrs(*kit._goal_style(r)), esc(r["text"]), kit.goal_bar(r), kit.goal_status(r))
                        for r in readings)
-        body = '<div class="g0"><ul class="g0l">%s</ul>%s</div>' % (rows, kit._something_else() if readings else kit.goal_field(first=True, examples=True))
+        one = asks_first_goal(model)  # the chip above gives the example: one, not two
+        body = '<div class="g0"><ul class="g0l">%s</ul>%s</div>' % (rows, kit._something_else() if readings else kit.goal_field(first=True, examples=not one, quiet=one))
     return '<article class="t gband" data-block="goals" aria-labelledby="h-goals">%s%s</article>' % (top, body)
 
 
@@ -500,12 +631,14 @@ def tile(t, model):
                        data_item=t["id"], data_name=t["title"], data_feeds=" ".join(t["feeds"]))
     if not home:  # just installed: its name, its line, the 14 days as empty marks, and the one thing it needs, if any
         needs, via = (about.get("needs") or "").strip(), (about.get("via") or "").strip()
-        body = '<header class="ch"><h2>%s</h2></header><p class="say0">%s</p>%s' % (name, esc(READING if t["reading"] else kit.capital(about.get("line") or "")), kit.empty_marks())
+        body = '<header class="ch"><h2>%s</h2></header><p class="say0">%s</p>%s' % (
+            name, esc(READING if t["reading"] else kit.capital(about.get("line") or "")),
+            # Research draws no days, filled or not: what will show there, in its own words
+            '<p class="via es1">%s</p>' % esc(RESEARCH_EMPTY) if t["id"] == "learning" else kit.empty_marks())
         if t["reading"]:  # the file is in: nothing to do but wait for its read
             pass
-        elif t["id"] in model.get("sold", ()) and t["setup"]:  # a page from the Shop: Set up is its one way in, as on its own page
-            body += '<p class="act0">%s%s</p>' % (kit.connect(t["id"], "Set up %s" % t["title"], kind="setup"),
-                                                  '<span class="via">%s</span>' % esc(via) if via else "")
+        elif t["id"] in model.get("sold", ()) and t["setup"]:  # a page from the Shop: its line; its one step is Home's chip and its own page's
+            body += '<p class="act0"><span class="via">%s</span></p>' % esc(via) if via else ""
         elif needs and t["drop"]:  # its one way in is a file: the tap opens its page at the drop place, and files nothing
             body += '<p class="act0"><a class="cta" href="/%s/#drop" target="_top">%s</a><span class="via">%s</span></p>' % (
                 esc(t["id"]), esc(needs), esc("The %s page shows you how." % t["title"]))
@@ -546,10 +679,13 @@ def add_tile(model):
     button, which adds it on the page (POST /api/widget/add), with no turn in the chat. With none, the tile says where
     they'll come from, or that every one is on Home already."""
     offers = model["offers_left"]
-    how = ('<span class="how">%s</span><span class="offs">%s</span>' % (esc(ADD_OFFERS), "".join(
+    if not offers:  # nothing to add: a quiet empty state, with no button's look and no mark
+        return '<div class="t add none" data-block="add"><b>%s</b><span class="how">%s</span></div>' % (
+            esc(ADD_NONE), esc(ADD_ALL if model.get("offers_any") else ADD[1]))
+    how = '<span class="how">%s</span><span class="offs">%s</span>' % (esc(ADD_OFFERS), "".join(
         '<button type="button" class="alt" data-do="widget/add" data-fields=\'{"id": "%s"}\' data-then="hide">%s</button>' % (esc(o["id"]), esc(o["title"]))
-        for o in offers)) if offers else '<span class="how">%s</span>' % esc(ADD_ALL if model.get("offers_any") else ADD[1]))
-    return '<div class="t add" data-block="add"><span class="plus" aria-hidden="true">%s</span><b>%s</b>%s</div>' % (kit.icon("plus"), esc(ADD[0]), how)
+        for o in offers))
+    return '<div class="t add" data-block="add"><b>%s</b>%s</div>' % (esc(ADD[0]), how)
 
 
 def engine(t, model):
@@ -559,7 +695,7 @@ def engine(t, model):
     if t["home"] and t["home"].get("line"):
         words = "%s: <span>%s</span>" % (link, esc(t["home"]["line"]))
     elif t["id"] == "research":
-        words = "%s %s" % (link, "starts on your goals tonight" if model["goals"]["goals"] else "starts once you set a goal or name a project")
+        words = "%s %s" % (link, RESEARCH_WHEN.split(" ", 1)[1].rstrip("."))  # the one truth on its timing
     else:
         at = None
         try:
@@ -606,14 +742,11 @@ def ask_tag(title, goal, text):
 
 
 def asks(model):
-    """Claude asks: before any goal its empty state says when
-    questions come; then the questions under one note, or a quiet day's line."""
-    if not model["goals"]["goals"]:
-        return kit.asks([], note=ASKS_EMPTY, own=False)
+    """Claude asks: its questions under one note, and nothing at all until there's a question."""
     texts = {r["id"]: r["text"] for r in model["goals"]["goals"]}
     items = [kit.question(q, app_id, tag=ask_tag(title, texts.get(q.get("goal"), ""), q.get("text") or ""), accent=accent)
-             for app_id, title, accent, q in model["asked"]]
-    return kit.asks(items, note=ASKS_NOTE if items else "Nothing to ask today.", own=False, hint="" if items else ASKS_HINT)
+             for app_id, title, accent, q in model["asked"]] if model["goals"]["goals"] else []
+    return kit.asks(items, note=ASKS_NOTE, own=False) if items else ""
 
 
 def summary(model, built_at):
@@ -627,7 +760,7 @@ def summary(model, built_at):
                "figures": [{"label": t["title"], "value": ((t["home"].get("move") or {}).get("text") or t["home"].get("line") or "") if t["home"] else t["about"].get("line") or ""} for t in model["tiles"]]
                           + [{"label": w["offer"]["title"].strip(), "value": w["offer"].get("line") or ""} for kind, w in model["grid"] if kind == "widget"],
                "items": [{"id": t["id"], "label": t["title"]} for t in model["tiles"]]}]
-    if model["goals"]["goals"]:  # Claude asks, as the page draws it: not before any goal
+    if model["goals"]["goals"] and model["asked"]:  # Claude asks, as the page draws it: only with a question
         blocks.append({"id": "questions", "title": "Claude asks", "says": "", "figures": [], "items": [{"id": q["id"], "label": q["text"]} for _, _, _, q in model["asked"]]})
     return {"contract": "summary/v1", "app": "home", "built_at": built_at, "as_of": built_at, "headline": tally, "blocks": blocks,
             "suggestions": [], "open_questions": [q["id"] for _, _, _, q in model["asked"] if not isinstance(q.get("answer"), dict)]}
@@ -657,8 +790,8 @@ HELP = (
     ("repair", "A page says it hasn't updated. What do I do?",
      "Choose Repair above. Hydra-OS checks itself, fixes what it can and says what it changed."),
     ("shop", "How do I add a page from the Shop?",
-     "Open the Shop at the foot of the rail. Choose Get, or paste the key you were given at the Shop's foot, and the page joins "
-     "your rail. Then say go to Claude, in the chat beside this page, and it sets the page up with you."),
+     "Open the Shop at the foot of the rail. Choose Get, or paste the key you were given in the Shop, and the page joins "
+     "your rail. Then type 'set up' and its name in the chat beside this page, like 'set up Finance', and Claude sets it up with you."),
     ("update", "How do I update Hydra-OS?",
      "When a newer Hydra-OS is ready, Home says so at the top. Choose Update there, and Hydra-OS updates itself, then shows "
      "what's new. Your goals, your pages' records and your own changes stay."),
@@ -782,7 +915,9 @@ def help_page(model):
     turn = {"on": "off", "off": "on"}.get(helpers)  # the button turns the helpers the other way
     row = lambda name, said, end="", more="", ident="": '<li class="hr"%s><div><b>%s</b><p>%s</p></div>%s%s</li>' % (
         ' id="%s"' % ident if ident else "", esc(name), esc(said), end, more)
-    rows = [row("Morning review: %s" % ("On." if on else "Off."), HELP_ROWS["review"],
+    rows = [row(START_ROW[0], START_ROW[1], '<span class="hra"><a class="alt" href="/?tour=1" target="_top">%s</a><a class="cta" href="/?start=1" target="_top">%s</a></span>' % (
+                esc(SHOW_AROUND), esc(START_ROW[2])), ident="start"),  # its two actions in the row's one action cell
+            row("Morning review: %s" % ("On." if on else "Off."), HELP_ROWS["review"],
                 '<button type="button" class="cta" id="do-review" data-do="review" data-fields=\'{"on": %s}\' data-then="reload">Turn %s</button>'
                 % ("false" if on else "true", "off" if on else "on"))]
     if turn:
@@ -795,10 +930,13 @@ def help_page(model):
                 '<p class="said" id="rep-said" role="status" aria-live="polite"></p>', ident="report"),
             row("Repair", HELP_ROWS["repair"], '<button type="button" class="cta" data-do="repair" data-fields=\'{"app": ""}\'>Repair</button>'),
             row("Privacy", HELP_ROWS["privacy"], '<a class="cta" href="/privacy/" target="_top">Read it</a>')]
-    if contact:  # no address drawn until one is set
+    support = kit.shop_support(model.get("root"))
+    if support:  # the catalog's support block: questions to its address
+        rows.append(row(kit.SHOP_QUESTIONS[0], kit.SHOP_QUESTIONS[1] % support["email"], ident="support"))
+    elif contact:  # no address drawn until one is set
         rows.append('<li class="hr"><div><b>Write to us</b><p>%s</p></div></li>' % esc(contact))
     items = "".join('<details class="qa" id="q-%s"><summary>%s</summary><p class="ha">%s</p></details>' % (i, esc(t), esc(a)) for i, t, a in HELP)
-    body = ('<section data-block="header"><h1 class="crumb"><a href="/" target="_top">Home</a><i aria-hidden="true">/</i><span>Help</span></h1>'
+    body = ('<section data-block="header" class="hph"><h1 class="crumb"><a href="/" target="_top">Home</a><i aria-hidden="true">/</i><span>Help</span></h1>'
             '<p class="sub">%s</p></section>\n<main class="pg hp">\n'
             '<section class="t sec" data-block="help" aria-label="Help"><ul class="hrows">%s</ul></section>\n'
             '<section class="t sec" data-block="answers" aria-labelledby="h-questions"><h2 class="hq0" id="h-questions">Questions</h2>%s</section>\n'
@@ -832,6 +970,18 @@ PRIVACY_PAGES = (
                  "Your notes stay on your Mac."),
     ("Content", "the YouTube Studio export you drop in, read on your Mac."),
 )
+def shop_privacy():
+    """Each page's privacy lines, as Privacy says them, for its own Shop page: {page id: [lines]}, by the catalog's
+    titles, the first line's first letter a capital."""
+    titles = {p.get("title"): p.get("id") for p in kit.shop_doc().get("pages") or [] if isinstance(p, dict)}
+    out = {}
+    for row in PRIVACY_PAGES:
+        if row[0] in titles:
+            first = row[1][:1].upper() + row[1][1:]
+            out[titles[row[0]]] = [first] + list(row[2] if len(row) > 2 else ())
+    return out
+
+
 PRIVACY_LEAVES = (
     "What Claude reads goes to Anthropic under your account.",
     "Once a day, Hydra-OS checks our public list of pages for updates. That request sends nothing about you. Like any web request, "
@@ -848,7 +998,7 @@ def privacy_page(model):
         return None
     sec = lambda title, inner: '<h2 class="hq">%s</h2>%s' % (esc(title), inner)
     para = lambda text: '<p class="ha">%s</p>' % esc(text)
-    body = ('<section data-block="header"><h1 class="crumb"><a href="/" target="_top">Home</a><i aria-hidden="true">/</i><span>Privacy</span></h1>'
+    body = ('<section data-block="header" class="hph"><h1 class="crumb"><a href="/" target="_top">Home</a><i aria-hidden="true">/</i><span>Privacy</span></h1>'
             '<p class="sub">Your records stay as files on your Mac. There\'s no server of ours.</p></section>\n<main class="pg hp">\n'
             '<section class="t sec" data-block="privacy" aria-label="Privacy">%s</section>\n<div class="t foot ai">%s</div>\n</main>\n%s') % (
         sec("What stays on your Mac", para("Your goals, notes, answers and every page's records stay in Hydra-OS, in your home folder "
@@ -872,8 +1022,9 @@ def privacy_page(model):
 
 def home_page(model):
     built = model["now"].isoformat(timespec="seconds")
-    body = "%s\n<main>\n%s%s\n%s\n</main>\n%s\n%s" % (head(model), updates(model), web(model), asks(model), kit.footer(model["now"]),
-                                              kit.tips_html("home", tips(model)))
+    body = "%s\n<main>\n%s%s%s\n%s\n</main>\n%s\n%s%s%s" % (head(model), updates(model), next_step(model), web(model), asks(model), kit.footer(model["now"]),
+                                                    kit.tips_html("home", tips(model)), tour(model),
+                                                    '<template id="nsi-chat">%s</template>' % kit.icon("message"))  # the arrival chip's mark, for home.js
     return kit.document("home", "Home", body, accent=205, built_at=built, run="by-hand", as_of=built, appearance=model["settings"]["appearance"],
                         contract="home/v3", scripts=("/home/home.js",), place=model["place"], rail=kit.rail(model["apps"], "home", model.get("root")))
 
@@ -931,7 +1082,7 @@ def build(root, now=None):
     home = home_page(model)  # / shows Home itself, in the Claude app's Browser pane
     # the Shop, served at /shop/, from the catalog in force, with what was added from it
     head, cards = kit.shop_body(kit.catalog(model["apps"], root, every=True), model["goals"]["goals"], installed=model["apps"],
-                                have=kit.bought(root), foot=kit.shop_doc(root).get("foot"),
+                                have=kit.bought(root), foot=kit.shop_doc(root).get("foot"), privacy=shop_privacy(), support=kit.shop_support(root),
                                 pending={a for a in just_installed(root, model["apps"])  # Set up, while its column can't say it has none
                                          if a not in model["apps"] or kit.needs_setup(column_of(model["apps"][a]))})
     shop = kit.document("shop", "Shop", "%s\n<main class=\"pg\">\n%s\n</main>\n%s" % (head, cards, kit.footer(model["now"])), accent=205,

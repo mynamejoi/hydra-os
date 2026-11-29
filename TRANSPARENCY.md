@@ -1,6 +1,6 @@
 # What Hydra-OS installs
 
-Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.2.1.
+Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.2.2.
 
 ## The folder
 
@@ -59,7 +59,9 @@ Hydra-OS's own code reaches only these:
 
 Nothing Hydra-OS runs uses `git`, Apple's developer tools or the Mac's own `python3`: a Mac with the Claude app alone is enough.
 
-**The .pack files.** Each is a paid page, sealed. Hydra-OS opens one only when you add that page from Home's Shop, with the key on your receipt, and only once its sha256 matches the signed catalog. Until then, nothing reads it.
+**The .pack files.** Each is a paid page, sealed. Hydra-OS opens one only when you add that page, with its key, and only once its sha256 matches the signed catalog. Until then, nothing reads it.
+
+**Buying a page, once pages are on sale.** Its checkout is Stripe's, in your own browser, from the page's Get button on Home's Shop. After you pay, Stripe sends you to this site's `bought.html`, with the page's key after a `#` in the address, the part your browser never sends anywhere. Its Add to Hydra-OS opens Home on your own Mac, at `127.0.0.1`, which adds the page, with Undo. Or paste its line in your Hydra-OS chat. Hydra-OS itself never reaches Stripe.
 
 Claude reaches your own services only in your chats and in the morning review: the reads each page lists, through the Claude connectors you connected, and the web searches a page lists, in general words.
 

@@ -185,12 +185,13 @@ def via_names(via):
     return [n.strip() for n in re.split(r",|\bor\b|\band\b", str(via or "")) if n.strip()]
 
 
-def request(root, kind, app, now, service=""):
+def request(root, kind, app, now, service="", by=""):
     """POST /api/request: an open request, or the open one for the same kind, app and service with its `at`
     refreshed. `connect` and `repair` are for an installed app, `add-app` for one from the store; `repair` naming
     none, Help's Repair, is for Hydra-OS itself. `needs` comes from the app's `home.needs` in the registry, and a
     `service` must be one of its `home.via` names, in any case: a row drawn "A file" from "a file" is taken, and the
-    request keeps the name as `home.via` spells it."""
+    request keeps the name as `home.via` spells it. by="add": a `setup` filed by a page's add, not a tap, which the
+    chat offers; a tap on the same page's Set up makes it theirs, a tap."""
     if kind not in KINDS or not (_id(app) or (kind in MAY_NAME_NONE + NO_APP and app == "")) or \
             (kind in NO_APP and app != ""):
         raise Refused("That isn't a request Claude takes.")
@@ -214,10 +215,14 @@ def request(root, kind, app, now, service=""):
     for r in open_requests(root, now):
         if r["kind"] == kind and r["app"] == app and r.get("service", "") == service:
             line = dict(r, at=_iso(now))
+            if by != "add":  # the person's own tap now, not only the add's
+                line.pop("by", None)
             files.append_line(_p(root, "requests.jsonl"), line)
             return line
     line = {"id": "r-" + secrets.token_hex(6), "at": _iso(now), "kind": kind, "app": app, "needs": needs,
             "service": service}
+    if by == "add" and kind == "setup":
+        line["by"] = "add"
     files.append_line(_p(root, "requests.jsonl"), line)
     return line
 
@@ -342,8 +347,10 @@ LATE = "This morning's review hasn't run yet. It runs while the Claude app is op
 def review(root, now):
     """The morning review's state for Home, or None while it's off or not asked yet (Help's row says those):
     {"state": "ran", "at"} once hydra think ran today; {"state": "late", "said": LATE} once it's past 09:30 with no run
-    today, since the task runs while the Claude app is open; else {"state": "due"}. Hydra-OS says it "didn't run" only
-    with a reason it knows, and it knows none yet."""
+    today, since the task runs while the Claude app is open, but only from its first morning on; else {"state": "due"}.
+    Its first morning is the first 07:40 after it was turned on (settings' review_since), so the day it's turned on
+    after 07:40 says nothing: its first review is the next morning. Hydra-OS says it "didn't run" only with a reason it
+    knows, and it knows none yet."""
     doc = files.read_json(os.path.join(root, "yours", "settings.json"), {})
     if not isinstance(doc, dict) or doc.get("review") is not True:
         return None
@@ -354,9 +361,21 @@ def review(root, now):
         at = None
     if at is not None and at.tzinfo and at.astimezone(now.tzinfo).date() == now.date():
         return {"state": "ran", "at": at.isoformat(timespec="seconds")}
-    if (now.hour, now.minute) >= LATE_AFTER:
+    if (now.hour, now.minute) >= LATE_AFTER and _first_morning_come(doc, now):
         return {"state": "late", "said": LATE}
     return {"state": "due"}
+
+
+def _first_morning_come(doc, now):
+    """Whether this morning's review time came with the review already on, by settings' review_since. A review on
+    with none, as an older Hydra-OS turned it on, or with one that isn't a time or is ahead of the clock, has been on
+    since long before."""
+    from . import think
+    since = _when(doc.get("review_since")) if isinstance(doc.get("review_since"), str) else None
+    if since is None or since > now + SKEW:
+        return True
+    hour, minute = (int(x) for x in think.AT.split(":"))
+    return since <= now.replace(hour=hour, minute=minute, second=0, microsecond=0)
 
 
 def answer(root, now):

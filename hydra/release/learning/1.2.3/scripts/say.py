@@ -28,16 +28,24 @@ QN = {"learn": "Learn", "sell": "Sell", "new": "What's new", "opportunities": "O
 STALE_HOURS = 26
 # The plain states (plain, one idea a line, no exclamation marks, no "please", "just" or "simply"), and the line
 # each shows under it on the page
-FIRST = "Your first scout runs at the next morning review."   # any day: the first review after a project has a topic
+# One truth on when Research works, said the same way wherever it says when; Home's tile takes one sentence of 60
+WHEN = "Research looks into your goals each week, starting the next morning."
+WHEN_TILE = "Looks into your goals each week, starting the next morning."
+FIRST = WHEN   # any day: the first review after a project has a topic
 NAME_ONE = "No projects yet."
-OFF = "Research fills in once the morning review is back on."
+OFF = "Research fills in once the morning review is back on. Help turns it on."
+OFF_TILE = "Research fills in once the morning review is back on."   # Home's tile takes one sentence of 60 at most
 NOTHING = "Nothing new for your projects this week."
 COULDNT = "This week's scout couldn't search."
 NO_TOPIC = "No general topic matches your projects yet."
 NEXT = {FIRST: "One move for each project lands here.",
         NAME_ONE: "Your goals and the projects you tell Claude about show here.",
-        NOTHING: "The next scout is Monday morning.", COULDNT: "It tries again tomorrow morning.",
-        NO_TOPIC: "Tell Claude what one is about, and it picks the closest topic."}
+        NOTHING: "Research looks into your goals each week.", COULDNT: "It tries again tomorrow morning.",
+        NO_TOPIC: "Finds show here once a project has a general topic."}
+# The one thing the person does when Research can't start without them, said once, in the kit's next-step chip at the
+# page's top; This week's empty line then says only what shows there
+STEP = {NAME_ONE: "Add a project you're working on in the box below, or tell Claude in the chat.",
+        NO_TOPIC: "Tell Claude in the chat what one of your projects is about, and it picks the closest topic."}
 
 
 def next_scout(now) -> dt.date:
@@ -133,7 +141,7 @@ def compose(rec, root, now) -> dict:
                             "kind": "model"})
     return {"contract": "say/v1", "as_of": common.iso(now),
             "stale_after": common.iso(now + dt.timedelta(hours=STALE_HOURS)), "headline": headline,
-            "measure": {"label": "Next scout", "value": f"{nxt:%a %b} {nxt.day}", "note": "every Monday morning"},
+            "measure": {"label": "Research looks into your goals", "value": f"{nxt:%a %b} {nxt.day}", "note": "each week"},
             "insights": insights, "suggestions": [] if common.review_off(root) else suggestions,
             "questions": [], "goals": []}
 

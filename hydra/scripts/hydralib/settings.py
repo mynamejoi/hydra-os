@@ -2,6 +2,7 @@
 one writer never drops another's: appearance, phone and suggestions (`hydra settings set`), and walkthrough, which Home's
 first-open walkthrough sets to "seen" once it's skipped or done; and the first run's
 tips, welcome and whats_new, which Home's server sets. Python 3.9 standard library only."""
+import datetime
 import os
 import re
 
@@ -19,8 +20,18 @@ def path(root):
 
 
 CONTRACT = "settings/v1"
-KNOWN = ("contract", "appearance", "phone", "suggestions", "walkthrough", "review", "walkthroughs", "tips", "welcome",
-         "whats_new")
+KNOWN = ("contract", "appearance", "phone", "suggestions", "walkthrough", "review", "review_since", "walkthroughs",
+         "tips", "welcome", "whats_new")
+
+
+def _aware(value):
+    """Whether value is an ISO time with its offset, as review_since keeps it."""
+    if not isinstance(value, str):
+        return False
+    try:
+        return datetime.datetime.fromisoformat(value).tzinfo is not None
+    except ValueError:
+        return False
 
 
 def normal(doc):
@@ -33,6 +44,8 @@ def normal(doc):
         out["walkthrough"] = "seen"
     if isinstance(doc.get("review"), bool):  # the morning review, asked once in the first session
         out["review"] = doc["review"]
+        if doc["review"] is True and _aware(doc.get("review_since")):  # when it was last turned on
+            out["review_since"] = doc["review_since"]
     pages = doc.get("walkthroughs")
     if isinstance(pages, list) and all(isinstance(p, str) for p in pages) and pages:
         out["walkthroughs"] = sorted(set(pages))[:40]
@@ -58,6 +71,18 @@ def read(root):
 def write(root, doc):
     files.refuse_newer(path(root), CONTRACT)
     files.write_json(path(root), normal(doc))
+
+
+def review_set(doc, on, now):
+    """doc with the morning review turned on or off. Turned on, it keeps when, review_since, so the review isn't said
+    to be late before its first morning; already on, it keeps the time it had, or none; off, it has none."""
+    doc = dict(doc)
+    if on and doc.get("review") is not True:
+        doc["review_since"] = now.replace(microsecond=0).isoformat()
+    elif not on:
+        doc.pop("review_since", None)
+    doc["review"] = on is True
+    return doc
 
 
 def mark_walkthrough(root, page=None):

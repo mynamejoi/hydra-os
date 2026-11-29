@@ -196,6 +196,30 @@ def one_day(d: dt.date, today: dt.date) -> str:
     return f"{MONTHS[d.month - 1]} {d.day}" + ("" if d.year == today.year else f", {d.year}")
 
 
+NOT_SAVED = "Not saved yet."  # a check's first words: it writes nothing
+TO_SAVE = "To save it, run the same command with --yes once they've said yes."  # a check's last words
+
+
+SAID_MAX = 200  # a said's most characters, as Hydra-OS's server and `hydra act` take one
+
+
+def fit(line: str, most: int = SAID_MAX) -> str:
+    """A line within `most` characters: its last sentences dropped first, then, if it's still over, cut with an
+    ellipsis, so a said is never too long to be shown."""
+    line = line.strip()
+    while len(line) > most and ". " in line:
+        line = line.rsplit(". ", 1)[0] + "."
+    return line if len(line) <= most else line[:most - 1].rstrip() + "\u2026"
+
+
+def unsaved(line: str) -> str:
+    """A check's line: what the save would do, said plainly as not done yet, and how to do it, within SAID_MAX."""
+    line = line.strip()
+    if not line.endswith((".", "!", "?", "\u2026")):
+        line += "."
+    return f"{NOT_SAVED} {fit(line, SAID_MAX - len(NOT_SAVED) - len(TO_SAVE) - 2)} {TO_SAVE}"
+
+
 def number(x) -> bool:
     return isinstance(x, (int, float)) and not isinstance(x, bool) and x == x and abs(x) != float("inf")
 

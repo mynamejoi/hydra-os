@@ -15,7 +15,9 @@ reaches it through Home's server (POST /api/act/goals/<verb>), and Claude throug
   other target. Its saved line says so, and its date changes on the goal like any other.
 - Goals asks one thing only: the day's check-in, "How's '{goal}' going?", answered through the answer path every
   page declares, `answer` and its Undo `unanswer` (scripts/checkin.py).
-- The check writes nothing. The save writes goals.json whole or not at all, then one line in the record's own
+- The check writes nothing, and says so: its line starts "Not saved yet." and ends with how to save it. Every save's
+  line starts "Saved", but Undo's "Put back." and "Nothing to change.".
+- The save writes goals.json whole or not at all, then one line in the record's own
   journal, store/changes.jsonl, so `undo` puts goals.json back byte for byte.
 - The last line on stdout is one JSON object: {"ok": true, "said": ...}, with "undo": {"change": ...} from a
   save. A refusal is {"ok": false, "said": why} and exit 2, never a traceback.
@@ -534,7 +536,7 @@ def plan(verb: str, f: dict, doc: dict, root, record, now, by: str) -> dict:
         counts = who_counts(root, g, who)
         check = f"{short(text)}: {line or how(g, today).lower()}. {counts}{note}"
         return {"goal": g["id"], "before": None, "after": g, "index": len(doc["goals"]), "check": check,
-                "saved": f"Saved. {how(g, today)}. {counts}{note}"}
+                "saved": common.fit(f"Saved: {check}")}
     if verb == "undo":
         e = next((e for e in undoable(doc, journal(record), told_lines(record)) if e["id"] == f["change"]), None)
         if e is None:
@@ -599,7 +601,8 @@ def plan(verb: str, f: dict, doc: dict, root, record, now, by: str) -> dict:
             raise Refused("That goal is already out of your goals in hand.")
         g.update(status=verb, ended=today.isoformat())
         check = f"{name}: {'set aside' if verb == 'aside' else 'marked done'}, from today."
-        saved = "Set aside. It stays in your list of past goals." if verb == "aside" else "Marked done."
+        saved = ("Saved. It's set aside, and stays in your list of past goals." if verb == "aside" else
+                 "Saved. It's marked done.")
     elif verb == "back":
         if old["status"] == "active":
             raise Refused("That goal is already among your goals in hand.")
@@ -607,10 +610,10 @@ def plan(verb: str, f: dict, doc: dict, root, record, now, by: str) -> dict:
             raise Refused("That's 12 goals in hand. Set one aside first.")
         g["status"] = "active"
         g.pop("ended", None)
-        check, saved = f"{name}: back among your goals in hand.", "It's back among your goals."
+        check, saved = f"{name}: back among your goals in hand.", "Saved. It's back among your goals."
     elif verb == "drop":
         return {"goal": old["id"], "before": old, "after": None, "index": index,
-                "check": f"{name}: taken out of your goals for good.", "saved": "Taken out of your goals."}
+                "check": f"{name}: taken out of your goals for good.", "saved": "Saved. It's taken out of your goals."}
     elif verb == "progress":  # where a goal kept by hand stands, as they told Claude: Goals' own line, never goals.json
         if not by_hand(old) or old["status"] != "active":
             raise Refused("A page counts that goal, so its number comes from that page.")
@@ -842,7 +845,7 @@ def run(argv: list) -> dict:
     f = checked(verb, given, root, record, now.date())
     p = plan(verb, f, doc, root, record, now, by)
     if not yes:
-        return {"ok": True, "said": p["check"]}
+        return {"ok": True, "said": common.unsaved(p["check"])}
     with locked(record):
         cid = keep(root, record, doc, raw, p, verb, common.iso(now))
     if verb in COUNT_VERBS and isinstance(p.get("goal"), str):

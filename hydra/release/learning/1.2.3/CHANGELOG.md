@@ -1,5 +1,16 @@
 # Research: what changed
 
+## 1.2.3
+
+- With no project yet, the next step points to the box on the page as well as the chat: add a project you're working on there, or tell Claude.
+- The box says "Type a name, then press Return".
+- Research says when it works the same way everywhere: it looks into your goals each week, starting the next morning.
+
+## 1.2.2
+
+- When Research is waiting on you, the top of its page says your one next step: tell Claude a goal or a project in the chat, or what one of your projects is about.
+- With the morning review off, Research's page says Help turns it back on.
+
 ## 1.2.1
 
 - Each Monday scouts three of your projects, two searches each, the ones scouted longest ago first. Every project gets its turn, and the Monday's use of your Claude plan stays about the same however many goals you have.

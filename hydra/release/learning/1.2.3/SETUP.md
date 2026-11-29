@@ -4,10 +4,10 @@ Research comes with Hydra-OS, free, and is set up by Hydra-OS, not by itself. Hy
 
 There's nothing to buy, connect or answer, and no password or key to give. From the start, it works with what the person already has:
 
-- **Their goals.** Every active goal that no other page counts is scouted, from the next morning review. A goal's row in Your projects has Don't scout, with its Undo.
+- **Their goals.** Every active goal that no other page counts is looked into each week, starting the next morning. A goal's row in Your projects has Don't scout, with its Undo.
 - **What they tell Claude.** When they say what they're working on, Claude adds it with `hydra act learning add-project --words="<its name>" --yes` and says so in one line with its Undo. They can also type a project's name in Your projects on Research's page.
 - **Each project's general topic,** from Research's own fixed list, such as "handmade ceramics" or "indie game marketing". It's matched from the project's own words on this Mac. When none matches, Claude picks the closest when the person talks about it, and they can change it by telling Claude. Research searches only these topics, never a project's name.
-- **The morning review,** which Hydra-OS turns on at install. Research's scout runs there, on Monday morning, and its first scout at the first morning review after it has a project with a topic. Its Monday review uses some of your Claude plan. With the review off, Research shows release notes and notes only, and its page says it fills in once the review is back on.
+- **The morning review,** which Hydra-OS turns on at install. Research looks into the person's goals there each week, starting the next morning after it has a goal or project with a topic. Its Monday review uses some of your Claude plan. With the review off, Research shows release notes and notes only, and its page says it fills in once the review is back on.
 - **Optionally, their own notes,** dropped on Research's page as .md or .txt files. They stay on this Mac and are never sent anywhere.
 
 ## What it reads, and what it never does
