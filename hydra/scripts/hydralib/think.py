@@ -33,6 +33,7 @@ import subprocess
 from . import config as cfg
 from . import applog, files, registry, review_fence, search_guard, settings, stages
 from .session import MARK as CHAT_MARK  # the chat-start hook's own mark, which inside reads
+from .session import recorded as chat_recorded  # the folder's own chats, by session id, as its hooks record them
 
 INPUT_MOST = 32 * 1024
 ANSWER_MOST = 256 * 1024  # on a command line, --answer: the review's one way to save, under
@@ -171,15 +172,25 @@ def take_answer(root, page, part=None, most=STDIN_MOST):
     return data.decode("utf-8", "replace")
 
 
-OFF = ("The morning review is off. Delete this scheduled task, \"%s\", with your scheduled-task tool, then stop."
-       % "Hydra-OS morning review")
-GONE = "If there's no hydra command here, delete this scheduled task with your scheduled-task tool, then stop."
+OFF = "The morning review is off, so there's nothing to do. Stop."  # never told to delete itself
+REVIEW_LEAD = "Run hydra think and follow what it prints."  # the prompt's first sentence, every core's alike
+DESCRIPTION = "Looks over your Hydra-OS pages each morning and leaves one suggestion on Home."
+TASK_ID = "hydra-os-morning-review-"  # and a few letters of the install's own (task_id)
 
 
 def task_prompt(root=None):
-    """The scheduled task's whole prompt. The task deletes itself once the review is off (hydra think says so) or
-    Hydra-OS is gone (GONE), so neither leaves a run on their plan each morning."""
-    return "Run hydra think and follow what it prints. " + GONE
+    """The scheduled task's whole prompt. It never deletes anything: removing Hydra-OS deletes the task, and with no
+    hydra command there the run just stops."""
+    return REVIEW_LEAD + " If there's no hydra command here, stop."
+
+
+def task_id(root):
+    """The scheduled task's id, the install's own: TASK_ID and six letters from where and when this folder was set
+    up, so a folder an earlier install's task left never clashes."""
+    import hashlib
+    doc = files.read_json(cfg.path(root), {})
+    seed = "%s\0%s" % (os.path.realpath(root), doc.get("installed_at", "") if isinstance(doc, dict) else "")
+    return TASK_ID + hashlib.sha256(seed.encode("utf-8")).hexdigest()[:6]
 
 
 def _spec(entry):
@@ -212,17 +223,26 @@ def _run(config, entry, cmd, stdin=None, practice=False):
     return r.returncode, r.stdout.decode("utf-8", "replace")
 
 
-def inside(root, folder=None, env=None):
-    """Whether this chat is in the Hydra-OS folder <root>, so the folder's hooks act in it: the chat-start hook's own
-    mark (CHAT_MARK, in env, else this process's environment) names <root>, or, from a caller that knows it, the
-    chat's own folder is <root>. Only a chat whose own folder is the Hydra-OS folder gets that hook, which writes the mark
-    through Claude Code's session env file beside its PATH line, so each command of that chat carries it wherever its
-    shell has moved, and a command in a chat anywhere else has none, a `cd` into the folder notwithstanding: never the
-    working folder. Told by the folders themselves (files.within), so an accented home spelled one way by the app and
-    stored the other is still inside."""
-    if folder is None:
-        folder = (os.environ if env is None else env).get(CHAT_MARK)
+def marked(root, env=None):
+    """Whether the chat-start hook's own mark (CHAT_MARK, in env, else this process's environment) names <root>: it
+    writes the mark through Claude Code's session env file beside its PATH line, so plain hydra is on this chat's PATH
+    exactly where the mark is."""
+    folder = (os.environ if env is None else env).get(CHAT_MARK)
     return bool(folder) and files.within(folder, root) and files.within(root, folder)
+
+
+def inside(root, folder=None, env=None):
+    """Whether this chat is in the Hydra-OS folder <root>, so the folder's hooks act in it: the mark names <root>
+    (marked), or this chat's session (CLAUDE_CODE_SESSION_ID) is one the folder's own hooks recorded
+    (hydralib/session.py), as a chat the Claude app moved into the folder is, which gets no chat start and so no mark;
+    or, from a caller that knows it, the chat's own folder is <root>. Only chats that loaded the folder's own settings
+    have its hooks, so a command in a chat anywhere else counts in neither way, a `cd` into the folder
+    notwithstanding: never the working folder. Told by the folders themselves (files.within), so an accented home
+    spelled one way by the app and stored the other is still inside."""
+    if folder is not None:
+        return files.within(folder, root) and files.within(root, folder)
+    env = os.environ if env is None else env
+    return marked(root, env) or chat_recorded(root, str(env.get("CLAUDE_CODE_SESSION_ID") or ""))
 
 
 def prompt(config, now=None, cwd=None, session=None, practice=False):

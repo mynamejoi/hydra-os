@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4
+
+- When you change a goal's target or date, Claude says "Saved." with the new date, the way your pages show it straight away.
+- On your first day, Claude asks once by when you'd like to have done your first goal, and saves your answer as its date.
+- Goals' instructions for Claude are shorter, so they fit better beside many skills of your own.
+
 ## 0.4.3
 
 - A goal Claude checks in on with you shows the date you gave it, "By June 30. Claude checks in on this with you.", on Home, on Goals' page and on the page that counts it. Once that date has passed, it says so.

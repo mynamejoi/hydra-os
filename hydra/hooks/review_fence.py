@@ -14,7 +14,7 @@ REFUSED = "During the morning review, Claude uses only hydra think and the reads
 
 def _in_force():
     """Whether a fence is in force in the folder this session works in, read without the plugin's library."""
-    for start in (os.environ.get("HYDRA_ROOT"), os.environ.get("CLAUDE_PROJECT_DIR"), os.getcwd()):
+    for start in (os.environ.get("HYDRA_ROOT"), os.getcwd()):  # the hook's own folder, never the project's
         here = os.path.abspath(os.path.expanduser(start)) if start else None
         while here:
             if os.path.isfile(os.path.join(here, "hydra", "config.json")):

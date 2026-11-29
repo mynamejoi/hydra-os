@@ -70,7 +70,7 @@ JOBS_ON = "Hydra-OS's helpers are on, and start again each time you log in to th
 MAC_MOST_OLD = (13, 0)
 NOT_A_MAC = "Hydra-OS needs a Mac with macOS 13 Ventura or later. Nothing was set up."
 NO_CLAUDE = "Setup couldn't find the Claude Code this chat runs on, so nothing was changed."
-OLD_CLAUDE = ("The Claude Code this chat runs on is older than Hydra-OS needs, version 2.1.310 or newer, so nothing was "
+OLD_CLAUDE = ("The Claude Code this chat runs on is older than Hydra-OS needs, 2.1.310 or newer, so nothing was "
               "changed. Once Claude is up to date, run this same hydra-setup again.")
 BROKEN_RELEASE = "This copy of Hydra-OS is damaged, so nothing was set up. Install Hydra-OS again."
 # the catalog of pages, and its mirror on another host of the same account, for a raw-host outage or rate limit
@@ -87,11 +87,15 @@ CHAT_DONE = "Hydra-OS is set up."
 CHAT_NEXT = ("Next: they read everything you write here, as you work too, so write all of it in everyday words they "
              "know, such as \"the download\", \"your Hydra-OS folder\" or \"the morning review\", rather than words "
              "such as checksum, signature, key, fingerprint, path, version, hook, task, plugin, scope, repo or "
-             "projects, which are for when they ask. If you haven't yet said what was checked, say, in these words: "
-             "\"I checked the download, and it's the real Hydra-OS.\" Then say, in these words: \"Installed. Now I'm moving this chat into your new Hydra-OS folder, so I can save things for you. If the app asks, click Allow.\" Then move this chat into %s with the Claude app's own "
+             "projects, which are for when they ask. Start your reply with this line, on its own, in these words: "
+             "\"I checked the download, and it's the real Hydra-OS.\" Keep the check to that line; more is for when "
+             "they ask. Then write this line in the chat before you call the folder change, so they read it before "
+             "the app's cards: \"Installed. Now I'm moving this chat into your new Hydra-OS folder, so I can save "
+             "things for you, and opening Home beside it. If the app asks, click Allow.\" Then move this chat into %s "
+             "with the Claude app's own "
              "folder change. Then open Home in the Browser pane by its address, %s, in one tab: this chat hasn't "
              "moved yet in this turn, so open it by that address, never by a launch file. Then say, in these words: "
-             "\"Hydra-OS is open beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done.\" From their next message until the first day is done, this chat leads it, moved or not: at "
+             "\"Hydra-OS is open beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done.\" If the app says the Browser pane is hidden, say instead, in these words: \"Home is ready. Press Cmd+Shift+B to show it beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done.\" From their next message until the first day is done, this chat leads it, moved or not: at "
              "each of their messages, whatever it says, \"OK.\" included, that comes with no Hydra-OS first-session "
              "guidance of its own, run `%s first` "
              "and follow what it prints. Never tell them to open a new chat. Whenever they ask about anything you "
@@ -103,6 +107,8 @@ CHAT_SAY_IT = ("Tell them that, in your own words. Once they've renamed it, offe
 CHAT_UNFINISHED = (' After that, tell them about each line above that starts "Something didn\'t finish setting up", and '
                    'offer to finish it: on their yes, run this same hydra-setup again.')
 CHAT_BROKE = "Hydra-OS's setup stopped on something it didn't expect."
+TICK_FAILED = "Hydra-OS couldn't check what's due on this Mac yet. Running this same setup again finishes it."
+TICK_WAIT = 20  # seconds for the tick's own job, started by setup, to write what's due
 # the folder's own rules: Hydra-OS's command, and the Write tool to the morning review's answers alone, which in the
 # scheduled task's don't-ask mode is all it may write (Edit rules cover Write; "/" is the folder itself)
 ALLOW = ("Bash(hydra:*)", "Edit(/hydra/think/answers/**)")
@@ -240,6 +246,11 @@ class Setup:
         finally:
             shutil.rmtree(os.path.join(self.root, "hydra", ".setup"), ignore_errors=True)
         self.self_test()
+        try:  # the chat setup ran in, whose own words asked for the morning review
+            from hydralib import session
+            session.set_install(self.root, str(self.env.get("CLAUDE_CODE_SESSION_ID") or ""))
+        except OSError:
+            pass
         unfinished = False
         for name in ("server", "save", "plugins", "tick", "jobs", "list"):
             ok, said = self.checks.get(name, (True, ""))
@@ -279,7 +290,7 @@ class Setup:
         if ver < cfg.TESTED_CLAUDE:
             raise Stop(OLD_CLAUDE)
         self.claude, self.version = found, text
-        self.checks["claude"] = (True, "Claude is on this Mac, version %s." % text)
+        self.checks["claude"] = (True, "Claude Code %s is on this Mac." % text)
         applog.note("install", "macOS %s, Claude Code %s" % (mac, text))
 
     def release_plugins(self):
@@ -646,11 +657,14 @@ class Setup:
 
         before = written()
         try:
-            tick.Tick(self.config, env=self.env, how="terminal", start_runs=False)()
+            how = tick.Tick(self.config, env=self.env, how="terminal", start_runs=False)()
         except Exception:
-            return False, "Hydra-OS couldn't check what's due on this Mac."
-        ok = bool(health.read(self.root)) and written() not in (None, before)
-        return (True, "Hydra-OS checked what's due on this Mac.") if ok else (False, "Hydra-OS couldn't check what's due on this Mac.")
+            how = None
+        end = time.monotonic() + TICK_WAIT  # held: the tick's own job, just started, is ticking, and writes it itself
+        while how == "held" and written() in (None, before) and time.monotonic() < end:
+            time.sleep(0.2)
+        ok = how is not None and bool(health.read(self.root)) and written() not in (None, before)
+        return (True, "Hydra-OS checked what's due on this Mac.") if ok else (False, TICK_FAILED)
 
     # ---- the folder, the release and leaving the first list ---------------------------------------------------------
 
@@ -749,13 +763,13 @@ class Setup:
         except ValueError:
             names = None
         if code == 0 and names is not None and PUBLIC_LIST not in names:
-            self.checks["list"] = (True, "Hydra-OS updates only through its own signed list.")
+            self.checks["list"] = (True, "Hydra-OS updates only from its own list.")
             return
         cl.run(self.claude, ["plugin", "uninstall", "%s@%s" % (registry.MAIN, PUBLIC_LIST), "--scope", "local"],
                env=self.env, timeout=120, cwd=self.root)
         code, _ = cl.run(self.claude, ["plugin", "marketplace", "remove", PUBLIC_LIST], env=self.env, timeout=120,
                          cwd=self.root)
-        self.checks["list"] = ((True, "Hydra-OS updates only through its own signed list.") if code == 0 else
+        self.checks["list"] = ((True, "Hydra-OS updates only from its own list.") if code == 0 else
                                (False, "Hydra-OS's first list is still in Claude, so updates could come from it."))
 
 

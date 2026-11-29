@@ -74,9 +74,15 @@ def write(root, doc):
 
 
 def review_set(doc, on, now):
-    """doc with the morning review turned on or off. Turned on, it keeps when, review_since, so the review isn't said
-    to be late before its first morning; already on, it keeps the time it had, or none; off, it has none."""
+    """doc with the morning review turned on or off, or, with on None, not on: neither, as when the app wouldn't make
+    its task, so it's never off for good and Help can turn it on. Turned on, it keeps when, review_since, so the
+    review isn't said to be late before its first morning; already on, it keeps the time it had, or none; off, it has
+    none."""
     doc = dict(doc)
+    if on is None:
+        doc.pop("review", None)
+        doc.pop("review_since", None)
+        return doc
     if on and doc.get("review") is not True:
         doc["review_since"] = now.replace(microsecond=0).isoformat()
     elif not on:

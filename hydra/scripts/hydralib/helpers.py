@@ -83,7 +83,8 @@ def ps(pid, field):
     try:
         out = subprocess.run(["/bin/ps", "-ww", "-o", field + "=", "-p", str(int(pid))], capture_output=True,
                              encoding="utf-8", errors="surrogateescape", timeout=5,
-                             env={"PATH": "/usr/bin:/bin", "LC_ALL": "en_US.UTF-8"}).stdout.strip()
+                             env={"PATH": "/usr/bin:/bin", "LC_ALL": "en_US.UTF-8",
+                                  "HOME": os.path.expanduser("~")}).stdout.strip()
     except (OSError, ValueError, subprocess.SubprocessError):
         return ""
     return unicodedata.normalize("NFC", out)

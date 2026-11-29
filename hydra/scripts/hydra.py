@@ -48,7 +48,7 @@ from hydralib import config as cfg  # noqa: E402
 
 USAGE = __doc__.split("\n\n")[1]
 SETTINGS = {"appearance": ("sun", "light", "dark", "system"), "suggestions": ("on", "off"), "phone": ("on", "off"),
-            "review": ("on", "off")}
+            "review": ("on", "off", "not-on")}
 NOTES_MOST = 8 * 1024
 NOTE_MOST = 280
 SECRET = re.compile(r"[A-Za-z0-9_\-.=+/]{24,}")
@@ -219,11 +219,12 @@ def relay_lines(r, hydra):
 
 
 def own(config):
-    """The hydra command as this chat can run it: plain hydra in a chat in the Hydra-OS folder, whose start hook put it
-    on PATH with the mark think.inside reads, and its own path in any other chat, wherever its shell has moved."""
+    """The hydra command as this chat can run it: plain hydra only where the chat-start hook's mark is, as that hook
+    put it on PATH with the mark, and its own path in any other chat, a chat the app moved into the folder included,
+    wherever its shell has moved."""
     import shlex
     path = os.path.join(config["root"], "hydra", "bin", "hydra")
-    if think.inside(config["root"]):
+    if think.marked(config["root"]):
         return "hydra"
     return files.tilde(path) if files.tilde(path).startswith("~/") else shlex.quote(path)
 
@@ -318,8 +319,8 @@ def settings_cmd(config, args):
     new = settings.read(root)  # every other key kept as it is, the walkthrough's "seen" with them
     if key == "appearance":
         new["appearance"] = value
-    elif key == "review":
-        new = settings.review_set(new, value == "on", now_local())
+    elif key == "review":  # not-on: the app wouldn't make its task, and they never said no
+        new = settings.review_set(new, {"on": True, "off": False}.get(value), now_local())
     else:
         new["suggestions"] = value == "on"
     settings.write(root, new)
@@ -332,7 +333,8 @@ def settings_cmd(config, args):
     if key == "appearance":
         return ["Appearance is now %s." % {"sun": "following the sun"}.get(value, value)]
     if key == "review":
-        return ["The morning review is on." if value == "on" else "The morning review is off, and it won't be asked again."]
+        return [{"on": "The morning review is on.", "off": "The morning review is off, and it won't be asked again.",
+                 "not-on": "The morning review isn't on, and Help can turn it on any time."}[value]]
     return ["Suggestions are %s." % ("shown" if value == "on" else "hidden, on every page and on Home")]
 
 
@@ -555,7 +557,8 @@ def first_cmd(config, args):
     path only for a chat in the folder (think.inside), never for a shell that has moved there."""
     if args == []:
         from hydralib import context
-        said = context.step_now(config["root"], hydra=own(config), here=think.inside(config["root"]))
+        said = context.step_now(config["root"], session=os.environ.get("CLAUDE_CODE_SESSION_ID", ""), hydra=own(config),
+                                here=think.inside(config["root"]))
         return [said or "The first day is done: nothing more to lead."]
     if args == ["done"]:  # as the close's own hand-out records it (hydralib/context.py's day_done)
         from hydralib import context

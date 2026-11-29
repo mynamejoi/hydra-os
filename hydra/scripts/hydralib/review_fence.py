@@ -52,7 +52,8 @@ WRITE_MOST = 8 * 1024 * 1024  # think.STDIN_MOST: a large read's answer
 SEARCH = "WebSearch"
 SEARCH_FIELDS = ("query", "mode")
 FREE = ("ToolSearch",)
-DELETE_TASK = "mcp__scheduled-tasks__delete_scheduled_task"  # the Claude app's own tool
+DELETE_TASK = "mcp__scheduled-tasks__delete_scheduled_task"  # the Claude app's own tool, never the review's own:
+# Claude deletes the task only at their word in a chat, or at removal
 TOOL = re.compile(r"^mcp__(.+?)__(.+)$")
 # lock.py's _ID: the Claude app names a claude.ai connector's server by its id, a UUID, with underscores allowed for
 # the dashes, should a later version turn them into underscores as it does other characters.
@@ -75,18 +76,18 @@ def listed_path(root):
 
 def root_for(cwd=None, env=None):
     """The Hydra-OS folder a session works in, as the hooks find it: $HYDRA_ROOT, else the nearest folder above the
-    working folder, then above the session's project folder, that holds hydra/config.json; else None."""
+    hook's own working folder, its input's cwd, that holds hydra/config.json; else None. Never the session's project
+    folder: the Claude app moves a running chat into the Hydra-OS folder without changing that."""
     env = os.environ if env is None else env
     if env.get("HYDRA_ROOT"):
         root = os.path.abspath(os.path.expanduser(env["HYDRA_ROOT"]))
         return root if os.path.isfile(os.path.join(root, "hydra", "config.json")) else None
-    for start in (cwd, env.get("CLAUDE_PROJECT_DIR")):
-        here = os.path.abspath(start) if start else None
-        while here:
-            if os.path.isfile(os.path.join(here, "hydra", "config.json")):
-                return here
-            up = os.path.dirname(here)
-            here = None if up == here else up
+    here = os.path.abspath(cwd) if cwd else None
+    while here:
+        if os.path.isfile(os.path.join(here, "hydra", "config.json")):
+            return here
+        up = os.path.dirname(here)
+        here = None if up == here else up
     return None
 
 
@@ -306,8 +307,6 @@ def decide(root, event, now=None):
         if ok:
             touch(root, session, now)
         return (True, "") if ok else (False, WRITE_REFUSED)
-    if name == DELETE_TASK and settings.read(root).get("review") is False:
-        return True, ""  # with the review off, its own task may delete itself (think.OFF), and nothing else
     if name.startswith("mcp__") and at is not None and at >= since:
         for read in doc.get("reads") or []:
             if isinstance(read, dict) and same_tool(name, str(read.get("tool") or "")) and args == read.get("input"):

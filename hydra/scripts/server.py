@@ -803,7 +803,7 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
             return self.start_step("remove-page", app)
 
         def review_set(self, value):
-            """Help's morning review row. Off stops it at once: hydra think ends the run, and the task deletes itself.
+            """Help's morning review row. Off stops it at once: hydra think ends each run, with nothing done.
             On asks Claude for the task, as only Claude can make the app's scheduled task."""
             if set(value) != {"on"} or not isinstance(value.get("on"), bool):
                 return self.said(400, SENT_WRONG)

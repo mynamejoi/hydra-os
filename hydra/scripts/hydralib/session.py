@@ -13,6 +13,8 @@ The Claude Code running this chat is the hook's own parent process, when it's a 
 looks anywhere else for one. Neither says a word to Claude, and a chat outside the Hydra-OS folder never gets here.
 Under any HYDRA_TEST_ switch, no parent is read and nothing is started, unless the test names its own
 (HYDRA_TEST_CHAT_CLAUDE, HYDRA_TEST_CHAT_START=1). Python 3.9 standard library only."""
+import contextlib
+import fcntl
 import os
 import shlex
 
@@ -23,6 +25,82 @@ EXPORTED = ("TMPDIR", "HYDRA_PYTHON", "CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS")
 # this chat's own folder is the Hydra-OS folder named: only such a chat's start hook writes it, beside the PATH line, so
 # it rides every command of that chat wherever its shell has moved, and no command anywhere else has it
 MARK = "HYDRA_CHAT_FOLDER"
+CHATS = ("hydra", "folder-chats.json")  # the folder's own chats by session id, {"contract", "chats": {id: {"at",
+# "primed"}}}: never helpers' chats.json, the chats open now
+CHATS_MOST = 200  # the newest kept
+
+
+def chats_path(root):
+    return os.path.join(root, *CHATS)
+
+
+@contextlib.contextmanager
+def _chats_locked(root):
+    fd = os.open(os.path.join(root, "hydra", ".folder-chats.lock"), os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def _chats(root):
+    doc = files.read_json(chats_path(root), {})
+    got = doc.get("chats") if isinstance(doc, dict) else None
+    return {k: v for k, v in got.items() if isinstance(k, str) and k and isinstance(v, dict)} \
+        if isinstance(got, dict) else {}
+
+
+def record(root, session, now, primed=False, started=False):
+    """This chat is the folder's own: one of the folder's hooks acted in it, its start, or its message hook for a chat
+    the Claude app moved into the folder, which gets no start. primed: its primer given. started: its chat start ran,
+    so its env file put hydra on its PATH. Kept by session id only, the newest CHATS_MOST, and written only when it's
+    new, newly primed or newly started."""
+    if not session:
+        return
+    with _chats_locked(root):
+        chats = _chats(root)
+        mine = chats.get(session)
+        had = mine or {}
+        if mine is not None and (had.get("primed") is True or not primed) and (had.get("started") is True or not started):
+            return
+        chats[session] = {"at": had.get("at") or now.replace(microsecond=0).isoformat(),
+                          "primed": bool(primed or had.get("primed") is True),
+                          "started": bool(started or had.get("started") is True)}
+        newest = sorted(chats.items(), key=lambda kv: str(kv[1].get("at", "")))[-CHATS_MOST:]
+        files.write_json(chats_path(root), {"contract": "folder-chats/v1", "install": install_chat(root),
+                                            "chats": dict(newest)})
+
+
+def set_install(root, session):
+    """The chat setup ran in, by its session id, kept apart from the folder's own chats: its own words asked for the
+    morning review, so that's where the review is announced rather than asked. Never counted as in the folder."""
+    if not session:
+        return
+    with _chats_locked(root):
+        files.write_json(chats_path(root), {"contract": "folder-chats/v1", "install": session, "chats": _chats(root)})
+
+
+def install_chat(root):
+    """The session id of the chat setup ran in, or ""."""
+    doc = files.read_json(chats_path(root), {})
+    got = doc.get("install") if isinstance(doc, dict) else ""
+    return got if isinstance(got, str) else ""
+
+
+def recorded(root, session):
+    """Whether one of the folder's own hooks acted in this chat."""
+    return bool(session) and session in _chats(root)
+
+
+def started(root, session):
+    """Whether this chat's start ran in the folder, so plain hydra is on its PATH: never for a chat the app moved in."""
+    return bool(session) and _chats(root).get(session, {}).get("started") is True
+
+
+def primed(root, session):
+    """Whether this chat has had its primer, from its start or with a first message's guidance."""
+    return bool(session) and _chats(root).get(session, {}).get("primed") is True
 
 
 def env_lines(config, environ):

@@ -30,6 +30,14 @@ def main():
                           str(event.get("session_id") or "") if isinstance(event, dict) else "")
         except Exception:
             pass
+    if root:
+        try:  # this chat is the folder's own, its primer given
+            import datetime
+            from hydralib import session
+            session.record(root, str(event.get("session_id") or "") if isinstance(event, dict) else "",
+                           datetime.datetime.now().astimezone(), primed=bool(text), started=True)
+        except Exception:
+            pass
     if text:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
     return 0

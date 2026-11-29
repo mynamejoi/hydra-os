@@ -44,7 +44,7 @@ import time
 import urllib.parse
 import zipfile
 
-from . import applog, backup, files, jobs, registry, review_fence, runs, shop, space, tools
+from . import applog, backup, files, jobs, pages, registry, review_fence, runs, shop, space, tools
 from . import claude as cl
 from . import config as cfg
 from . import release as builds
@@ -457,6 +457,13 @@ class Update:
                 shop.vt(want["version"]) <= shop.vt(self.old["version"]):
             return [UP_TO_DATE % self.old["version"]]
         staged = self.fetch(want)
+        with pages.build_lock(self.root, wait=_wait(self.env)) as held:  # a page build under way finishes first, and
+            # none starts until the update and its putting back are done
+            if not held:
+                raise Stop(BUSY)
+            return self.built_held(want, staged)
+
+    def built_held(self, want, staged):
         try:
             self.made = backup.take(self.root, "an update to %s" % want["version"], self.now, extra=EXTRA)
             self.planted("backup")
@@ -511,14 +518,22 @@ class _Quiet:
     then BUSY."""
 
     def __init__(self, root, env):
-        self.root, self.env, self.lock = root, env, None
+        self.root, self.env, self.lock, self.builds = root, env, None, None
 
     def __enter__(self):
         self.lock = quiet(self.root, self.env, shop.Refused)
+        self.builds = pages.build_lock(self.root, wait=_wait(self.env))  # and no page build while it's under way
+        if not self.builds.__enter__():
+            self.builds.__exit__(None, None, None)
+            self.lock.__exit__(None, None, None)
+            raise shop.Refused(BUSY)
         return self
 
     def __exit__(self, *exc):
-        self.lock.__exit__(*exc)
+        try:
+            self.builds.__exit__(*exc)
+        finally:
+            self.lock.__exit__(*exc)
 
 
 def page(config, page_id, version, staged, title, env=None, now=None):

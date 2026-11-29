@@ -1,6 +1,6 @@
 ---
 name: set
-description: Use whenever the person says what they're working toward - in the conversation beside their Hydra-OS pages, or in answer to "What are you working toward?" - such as "Swim twice a week", "Read 12 books by December" or "save $5,000 for a trip by June". Also use it when they say where a goal they keep by hand stands now ("I'm on my fifth book"), and when they want any change to a goal - its target, its date, the page that counts it, its words, why it matters, setting it aside, marking it done, bringing it back, removing it, or undoing a change. It saves what they say at once, says which installed app counts it, and every save has its Undo.
+description: Use whenever the person says a goal or what they're working toward, such as "Swim twice a week" or "Read 12 books by December", says where a goal stands ("I'm on my fifth book"), or wants a goal changed - its target, date, words, why it matters, the page that counts it, set aside, done, back, removed or undone. It saves at once, with its Undo.
 ---
 
 # Goals, through the conversation
@@ -11,13 +11,15 @@ What they tell you is their choice, so you save it at once. You never save a goa
 
 Everything goes through one command, `hydra goals`, which runs Goals' own save path. Every save is one step: run the command with `--yes`. It prints what was saved, then `undo fields: --change=<id>`. Say that line in your own words, and that they can undo it. Run the command without `--yes` only when you want to see the line first: that saves nothing, and its line starts "Not saved yet." Only a line that starts "Saved" means it's saved.
 
+On their first day, Hydra-OS gives guidance for that day. Where it says what to ask or say, it comes first.
+
 ## A new goal
 
 ### 1. Take it as they say it
 
 A goal Goals can count has what's counted, how many, a date and, for a habit, how often ("3 a week"). Take every part their words already give.
 - **Ask only for a number, and only when their words have none:** "How many?", or "How many a week?". One short question, once. If they'd rather not say, save it as they said it: Goals shows their date, once they've given one, with "Claude checks in on this with you.", since the day's check-in asks about it.
-- **Never ask by when.** With no date in their words, Goals gives it one: 12 weeks for a habit said as a rate, a year for any other target. The saved line says so, and the date changes on the goal any time.
+- **Never ask by when,** except the once on their first day: Hydra-OS's guidance asks it after their first goal is saved. With no date in their words, Goals gives it one: 12 weeks for a habit said as a rate, a year for any other target. The saved line says so, and the date changes on the goal any time.
 - **Never ask where it stands today.** It starts at nothing today unless they've said where it stands. They can tell you later.
 
 ### 2. Who counts it

@@ -175,12 +175,13 @@ def rate_target(start_value, start_on, by, rate: dict):
     return start_value + max(1, count)
 
 
-def target_line(goal: dict, today) -> str:
-    """The goal's target in a line, as a caption says it: "17 swims by Aug 1, at 2 a week". "" until it's read."""
+def target_line(goal: dict, today, day=None) -> str:
+    """The goal's target in a line, as a caption says it: "17 swims by Aug 1, at 2 a week". "" until it's read. day:
+    the date's words, common.day_words unless given (common.full_day says it as a goal's own date on every page)."""
     if not read(goal):
         return ""
     by = common.day(goal["by"])
-    line = f"{common.with_unit(goal['target'], goal.get('unit'))} by {common.day_words(by, today)}"
+    line = f"{common.with_unit(goal['target'], goal.get('unit'))} by {(day or common.day_words)(by, today)}"
     rate = goal.get("rate")
     return f"{line}, at {common.figure(rate['n'])} a {rate['per']}" if rate else line
 

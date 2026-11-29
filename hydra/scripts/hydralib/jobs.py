@@ -39,7 +39,8 @@ def real_python(python):
         return python
     try:
         found = subprocess.run([python, "-I", "-c", "import sys; print(sys.executable)"], capture_output=True, text=True,
-                               timeout=60, stdin=subprocess.DEVNULL, env={"PATH": PATH}).stdout.strip()
+                               timeout=60, stdin=subprocess.DEVNULL,
+                               env={"PATH": PATH, "HOME": os.path.expanduser("~")}).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return python
     if os.path.isabs(found) and os.path.isfile(found) and os.path.dirname(os.path.realpath(found)) != "/usr/bin":

@@ -4,7 +4,9 @@
 1. The secret guard. A message holding what looks like a password or a key is blocked: it never reaches Claude, the
    person is told why and where it goes instead, and nothing else happens, no focus and no log.
 2. The focus hook (hydralib/context.py): one block of page context, given as data, and one `asked` log line; then,
-   after the data, what to do with each tap still open there (context.taps).
+   after the data, what to do with each tap still open there (context.taps). The chat is recorded as the folder's own
+   (hydralib/session.py), and a chat whose primer never came, as one the Claude app moved into the folder with no
+   start of its own, gets it once, first.
 
 It runs before anything is imported from the plugin's library, so the guard stands even when the rest can't load.
 The message's words are never written anywhere. Python 3.9 standard library only, run as python3 -I.
@@ -51,11 +53,25 @@ def main():
         block = "" if review or not root else context.focus(root)
     except Exception:  # a broken panel file never stops a message
         return 0
+    sid = str(event.get("session_id") or "")
+    primer, hydra, note = "", "hydra", ""
+    if root:
+        try:
+            import datetime
+            from hydralib import session
+            first = bool(sid) and not review and not session.primed(root, sid)  # once: only a chat it can tell
+            primer = context.primer(root) if first else ""
+            session.record(root, sid, datetime.datetime.now().astimezone(), primed=bool(primer))
+            if sid and not review and not session.started(root, sid):  # moved in: no start, so no hydra on its PATH
+                hydra = context.full_hydra(root)
+                note = context.HYDRA_HERE % hydra
+        except Exception:  # its record or its primer never stops a message
+            primer, hydra, note = "", "hydra", ""
     if review:  # the morning review's own session, with nobody there: one line, and nothing of theirs changed
         block = context.REVIEW_ONLY
     else:
         try:  # the first session's current step, as guidance before the data
-            step = context.step_now(root, session=str(event.get("session_id") or "")) if root else ""
+            step = context.step_now(root, session=sid, hydra=hydra) if root else ""
         except Exception:
             step = ""
         try:  # the day's check-in, once the first session is done (Goals' open question for today)
@@ -67,10 +83,10 @@ def main():
         except Exception:
             news = ""
         try:  # what to do with each open tap, as guidance after the data
-            taps = context.taps(root) if root and block else ""
+            taps = context.taps(root, session=sid, hydra=hydra) if root and block else ""
         except Exception:
             taps = ""
-        block = "\n".join(t for t in (step, check, news, block, taps) if t)
+        block = "\n".join(t for t in (primer, note, step, check, news, block, taps) if t)
     if block:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": block}}))
     return 0

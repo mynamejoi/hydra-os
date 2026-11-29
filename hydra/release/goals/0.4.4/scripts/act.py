@@ -562,11 +562,13 @@ def plan(verb: str, f: dict, doc: dict, root, record, now, by: str) -> dict:
         if "words" in f and not any(k in read for k in ("by", "target", "rate")):
             raise Refused("That line has no number or date to read. Try '12 swims by Sep 1'.")
         g = distance_by_hand(root, measured(g, f, read, today))
-        line = goalsfile.target_line(g, today)
+        line = goalsfile.target_line(g, today, common.full_day)  # its date as the pages say it
         by = common.day(g.get("by") or "")  # with no target yet, a date said alone is said back
         lead = f"{name}, by {common.full_day(by, today)}" if by else name  # the date as the pages say it
         check = f"{name}: {line}." if line else f"{lead}. {how(g, today)}."
-        saved = f"Saved for tonight's run. Now {line}." if line else f"Saved: {lead}. {how(g, today)}."
+        # the pages show the change at once (the save redraws them, and a page that counts it and has read already
+        # counts it again first), so nothing waits for a run
+        saved = f"Saved. Now {line}." if line else f"Saved: {lead}. {how(g, today)}."
     elif verb == "reword":
         goalsfile.locked(f["words"])
         g["text"] = f["words"]

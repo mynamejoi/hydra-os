@@ -300,8 +300,8 @@ def signed(data, sig, env=None):
                 with open(path, "wb") as f:
                     f.write(value)
             r = subprocess.run([OPENSSL, "dgst", "-sha256", "-verify", key, "-signature", mark, body],
-                               env={"PATH": "/usr/bin:/bin"}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                               stderr=subprocess.DEVNULL, timeout=30)
+                               env={"PATH": "/usr/bin:/bin", "HOME": os.path.expanduser("~")}, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
     except (OSError, subprocess.SubprocessError):
         return False
     return r.returncode == 0 and r.stdout.strip() == b"Verified OK"
@@ -514,8 +514,8 @@ def _unseal(pack, key, out):
     if not os.access(OPENSSL, os.X_OK):
         raise Refused("This Mac's own openssl isn't there, so the page couldn't be opened.")
     r = subprocess.run([OPENSSL, "enc", "-d"] + CIPHER + ["-in", pack, "-out", out, "-pass", "env:HYDRA_SHOP_KEY"],
-                       env={"PATH": "/usr/bin:/bin", "HYDRA_SHOP_KEY": key}, stdin=subprocess.DEVNULL,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+                       env={"PATH": "/usr/bin:/bin", "HOME": os.path.expanduser("~"), "HYDRA_SHOP_KEY": key},
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
     if r.returncode != 0:
         raise WrongKey()
 

@@ -50,7 +50,7 @@ case "$claude" in
   /*/claude) [ -f "$claude" ] && [ -x "$claude" ] || claude="" ;;
   *) claude="" ;;
 esac
-[ -n "$claude" ] || stop "hydra-setup needs --claude with the full path of the Claude Code running this chat."
+[ -n "$claude" ] || stop "hydra-setup needs --claude with the Claude Code running this chat, named in full."
 
 here=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd -P) || stop "Hydra-OS's setup can't find its own files."
 [ -f "$here/scripts/install.py" ] || stop "Hydra-OS's setup can't find its own files."
@@ -79,7 +79,7 @@ else
   /usr/bin/curl -fsSL --proto '=https,file' --retry 2 -o "$stage/python.tar.gz" "$url" ||
     stop "Hydra-OS couldn't download its Python. Check that this Mac is online."
   got=$(/usr/bin/openssl dgst -sha256 "$stage/python.tar.gz" 2>/dev/null)
-  [ "${got##* }" = "$sum" ] || stop "Hydra-OS's Python download didn't match its published checksum, so it wasn't used."
+  [ "${got##* }" = "$sum" ] || stop "Hydra-OS's Python download didn't match what its makers published, so it wasn't used."
   /bin/mkdir "$stage/$name" && /usr/bin/tar -xzf "$stage/python.tar.gz" -C "$stage/$name" --strip-components 1 ||
     stop "Hydra-OS couldn't unpack its Python."
   /bin/rm -f "$stage/python.tar.gz"

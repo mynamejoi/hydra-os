@@ -18,7 +18,9 @@ nothing they start finds claude.
 An open page learns of a new build from `GET /api/panel`'s `built`, so the same check also runs from that poll, in the
 background (Freshener): each app's page when it's stale, and Home's fresh(root) when anything Home reads is newer
 than at its last run, and at least once a minute for its time-of-day lines."""
+import contextlib
 import datetime
+import fcntl
 import os
 import signal
 import subprocess
@@ -37,6 +39,8 @@ YOURS = ("goals.json", "sources.json", "settings.json")
 SHARED = (("hydra", "registry.json"), ("hydra", "home", "you.json"))  # what every page's rail, sky and words take
 
 _BUILD = threading.Lock()
+BUILD_LOCK = (".build.lock",)  # <root>/hydra/.build.lock: held by each page build, and by an update from before its
+# backup to its end, so no build writes a folder an update is backing up or putting back
 _LAST = {}
 _SAW = {}  # per page: the newest time, in nanoseconds, of what Home reads, as its last build started
 
@@ -165,6 +169,33 @@ def _run(config, argv, cwd):
         return False
 
 
+@contextlib.contextmanager
+def build_lock(root, wait=0.0):
+    """The lock every page build holds, across processes. A build takes it at once or not at all (wait 0) and then
+    skips, as an update holds it; an update waits up to `wait` seconds for a build under way. Yields whether it's
+    held."""
+    try:
+        fd = os.open(os.path.join(root, "hydra", *BUILD_LOCK), os.O_RDWR | os.O_CREAT, 0o600)
+    except OSError:
+        yield False
+        return
+    try:
+        end = time.monotonic() + wait
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                held = True
+                break
+            except OSError:
+                if time.monotonic() >= end:
+                    held = False
+                    break
+                time.sleep(0.1)
+        yield held
+    finally:
+        os.close(fd)
+
+
 def _due(key):
     """True, and the time noted, when this page wasn't built in the last second."""
     now = time.monotonic()
@@ -189,9 +220,12 @@ def home(config):
             if newest <= _SAW.get(key, -1):
                 return False
             _LAST[key] = time.monotonic()  # this build is the second's own
-        _SAW[key] = newest
-        code = "import sys; sys.path.insert(0, sys.argv[1]); import page; page.fresh(sys.argv[2])"
-        return _run(config, ["-c", code, folder, config["root"]], folder)
+        with build_lock(config["root"]) as held:
+            if not held:  # an update is putting files in place: the last page stands until it's done
+                return False
+            _SAW[key] = newest
+            code = "import sys; sys.path.insert(0, sys.argv[1]); import page; page.fresh(sys.argv[2])"
+            return _run(config, ["-c", code, folder, config["root"]], folder)
 
 
 def app(config, app_id, force=False):
@@ -209,7 +243,10 @@ def app(config, app_id, force=False):
             return False
         if not _due((config["root"], app_id)):
             return False
-        return _run(config, ["scripts/page.py", "--record", entry["record"]], entry["root"])
+        with build_lock(config["root"]) as held:
+            if not held:  # an update is putting files in place: the last page stands until it's done
+                return False
+            return _run(config, ["scripts/page.py", "--record", entry["record"]], entry["root"])
 
 
 def home_newest(root, ns=False):
