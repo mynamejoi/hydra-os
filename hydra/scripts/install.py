@@ -84,12 +84,17 @@ CHAT_STEPS = ("Adding your pages…", "Starting them…")
 CHAT_DONE = "Hydra-OS is set up."
 # what Claude does next, carried by setup's own last lines: the plugin's skills load only in a chat in the Hydra-OS
 # folder, so the chat that runs setup has only these. Claude tells the person in its own words
-CHAT_NEXT = ("Next, in plain words, never saying checksum, signature, path, version, hook, task, plugin, repo or "
-             "projects to them: say, in these words: \"Installed. Now I'm moving this chat into your new Hydra-OS folder, so I can save things for you. If the app asks, click Allow.\" Then move this chat into %s with the Claude app's own "
-             "folder change. Then open Home in the Browser pane from %s, in one tab, and say, in these words: "
+CHAT_NEXT = ("Next, in everyday words they know, such as \"the download\", \"your Hydra-OS folder\" or \"the "
+             "morning review\", rather than checksum, signature, path, version, hook, task, plugin, repo or projects: "
+             "if you haven't yet said what was checked, say it in one plain line, such as \"I checked the download, "
+             "and it's the real Hydra-OS.\" Then say, in these words: \"Installed. Now I'm moving this chat into your new Hydra-OS folder, so I can save things for you. If the app asks, click Allow.\" Then move this chat into %s with the Claude app's own "
+             "folder change. Then open Home in the Browser pane by its address, %s, in one tab: this chat hasn't "
+             "moved yet in this turn, so open it by that address, never by a launch file. Then say, in these words: "
              "\"Hydra-OS is open beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done.\" From their next message until the first day is done, this chat leads it, moved or not: at "
-             "each of their messages that comes with no Hydra-OS first-session guidance of its own, run %s first "
-             "and follow what it prints. Never tell them to open a new chat.")
+             "each of their messages, whatever it says, \"OK.\" included, that comes with no Hydra-OS first-session "
+             "guidance of its own, run `%s first` "
+             "and follow what it prints. Never tell them to open a new chat. Whenever they ask about anything you "
+             "checked or did, answer fully and plainly.")
 CHAT_FAILED = ("Tell them that this step didn't finish and that nothing was changed, then offer to try again from "
                "here. On their yes, run this same hydra-setup again.")
 CHAT_SAY_IT = ("Tell them that, in your own words. Once they've renamed it, offer to try again, and on their yes, run "
@@ -241,7 +246,7 @@ class Setup:
                 unfinished = True
                 print("Something didn't finish setting up: %s." % mid(said))
         print(CHAT_DONE, flush=True)
-        print(CHAT_NEXT % (tilde(self.root), tilde(os.path.join(self.root, ".claude", "launch.json")),
+        print(CHAT_NEXT % (tilde(self.root), "http://localhost:%d" % self.config["home"]["port"],
                            tilde(os.path.join(self.root, "hydra", "bin", "hydra"))) +
               (CHAT_UNFINISHED if unfinished else ""), flush=True)
         return 0

@@ -228,7 +228,6 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
 .gb::before{right:0;background:var(--well)}
 .gb i{width:var(--at);background:var(--c)}
 .gb b{position:absolute;left:var(--due);top:0;width:2px;height:100%;margin-left:-1px;border-radius:1px;background:var(--ink);box-shadow:0 0 0 1.5px var(--solid)}
-.gb.no i,.gb.no b{display:none}
 .gs{text-wrap:pretty}
 .g.off .gs b{font-weight:600;color:var(--ink)}
 .gs b{font-weight:400}
@@ -592,7 +591,8 @@ button.gn:focus-visible::after{outline:2px solid var(--ink);outline-offset:-2px}
 .edit input{flex:0 1 18rem;min-width:0;min-height:2.25rem;padding:0 .75rem;border:1px solid var(--line);border-radius:.625rem;background:var(--well)}
 .edit .fld{flex:0 1 18rem}
 /* Goals, just installed. On the left the list is empty: what will line up there, the field that adds a goal, and three examples that fill it. On the right, the one plot every goal gets, explained: a faint drawing of its three lines with no dates and no figures. */
-.list.new{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.list.new{grid-template-rows:auto auto auto minmax(0,1fr)}  /* its head, its line, a few goals in plain words, what shows here */
+.list.new>.via{align-self:start;margin-top:.5rem;padding-left:1.5rem}
 .list.new .rows:empty{margin-top:0}
 .list .es{align-self:center}
 .detail.new{grid-template-rows:minmax(0,1fr)}
@@ -686,10 +686,8 @@ button.gn:focus-visible::after{outline:2px solid var(--ink);outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media (prefers-reduced-transparency:reduce){.t,.plate,.sp{-webkit-backdrop-filter:none;backdrop-filter:none}:root{--tile:#f5f6f8}:root[data-theme=dark]{--tile:#1c1e25}}
 @media (prefers-contrast:more){:root{--tile:#fff;--ink2:var(--ink);--edge:var(--rule)}:root[data-theme=dark]{--tile:#101116}}
-/* Goals' page built out: day zero's faint rows, What counts your
-   goals a row a line, the quiet actions, the goals done and set aside, and what got in the way. */
-.rows.faint{opacity:.4}
-.rows.faint .gr{min-height:2.75rem}
+/* Goals' page built out: What counts your goals a row a line, the quiet actions, the goals done and set aside, and
+   what got in the way. */
 .conn>.cn{margin-top:.5rem;grid-template-columns:minmax(0,1fr)}
 .conn>.cn .cta{grid-column:2;justify-self:start;margin-top:.25rem}
 .cn a.cta{color:color-mix(in srgb,var(--c,var(--goals)) 82%,var(--ink))}

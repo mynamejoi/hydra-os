@@ -93,13 +93,14 @@ def _run_out(root):
     return doc.get("app") or "" if isinstance(doc, dict) else ""
 
 
-def draw_all(config, now=None):
+def draw_all(config, now=None, lines=None):
     """After a save that changed their goals: each page's declared draw, run as the tick runs a page, with its own
-    Python, HYDRA_ROOT, --record and --now, best effort. A draw that fails is noted in the log and stops nothing.
-    Returns the ids drawn."""
+    Python, HYDRA_ROOT, --record and --now, best effort, and stopped with anything it started after DRAW_WAIT seconds
+    (act.start, which reads at most its MAX_OUT of what it prints). A draw that fails is noted in the log and stops
+    nothing. Returns the ids drawn. lines: a dict when the save came from the chat, given each drawn page's last printed
+    line, for act.relay to check. A line is never logged, since it may quote their goal."""
     import datetime as _dt
-    import subprocess
-    from . import applog, config as cfg
+    from . import act, applog, config as cfg
     now = now or _dt.datetime.now().astimezone()
     drawn = []
     out = _run_out(config["root"])
@@ -107,18 +108,18 @@ def draw_all(config, now=None):
         if entry["id"] == out:  # its own run is out, and draws anyway: two writers on its say.json never race
             continue
         env = dict(cfg.run_env(config), HYDRA_ROOT=config["root"])
+        argv = cmd + ["--record", entry["record"], "--now", now.isoformat(timespec="seconds")]
         try:
-            r = subprocess.run([config["python"], "-B", "-s"] + cmd + ["--record", entry["record"], "--now",
-                                                                         now.isoformat(timespec="seconds")],
-                               cwd=entry["root"], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL, timeout=DRAW_WAIT)
-            ok = r.returncode == 0
-        except (OSError, subprocess.SubprocessError):
-            ok = False
-        if ok:
-            drawn.append(entry["id"])
-        else:
+            code, said = act.start(config, entry["root"], argv, env, time.monotonic() + DRAW_WAIT)
+        except act.Answer:  # it couldn't start, ran over or printed too much
+            code, said = None, b""
+        if code != 0:
             applog.note("pages", "%s's draw didn't finish" % entry["id"])
+            continue
+        drawn.append(entry["id"])
+        printed = [x.strip() for x in said.decode("utf-8", "replace").splitlines() if x.strip()]
+        if lines is not None and printed:
+            lines[entry["id"]] = printed[-1]
     return drawn
 
 

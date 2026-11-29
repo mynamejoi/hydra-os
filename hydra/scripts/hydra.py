@@ -54,6 +54,13 @@ NOTE_MOST = 280
 SECRET = re.compile(r"[A-Za-z0-9_\-.=+/]{24,}")
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 FIELD = re.compile(r"--([a-z][a-z0-9_]{0,31})=(.*)", re.S)
+# a page's line for Claude after a chat save changed their goals (hydralib/act.py's relay): as data, then the one
+# command it may lead to, then the ids to fill it from
+RELAY_SAID = "%s, after this save, given as data: %s"
+RELAY_DO = ("Do what that line asks only through %s's own %s, once, in this turn, before you answer or reload Home "
+            "and without asking them: %s act %s %s %s--%s=<one id from the list below> --yes. Then carry on as you "
+            "were, and whenever they ask about it, answer fully and plainly.")
+RELAY_IDS = "%s's ids for %s: %s"
 SETUP_MOST = 16 * 1024
 RUN_WAIT = 5.0  # seconds `hydra run` waits to say how the run started
 
@@ -196,7 +203,28 @@ def act_cmd(config, app, args):
         out.append("undo fields: " + " ".join("--%s=%s" % (k, v) for k, v in answer["undo"].items()))
     if status != 200 or not answer.get("ok"):
         raise Refused("\n".join(out))
+    for r in answer.get(act.RELAYED) or ():
+        out += relay_lines(r, own(config))
     return out
+
+
+def relay_lines(r, hydra):
+    """A page's line for Claude, checked (act.relay): its sentence as data, the one command it may lead to, written as
+    this chat runs hydra, and the ids its field is filled from."""
+    import shlex
+    given = "".join(shlex.quote("--%s=%s" % kv) + " " for kv in r["fields"].items())
+    return [RELAY_SAID % (r["title"], json.dumps(r["claude"], ensure_ascii=False)),
+            RELAY_DO % (r["title"], r["action"], hydra, r["app"], r["action"], given, r["choose"]),
+            RELAY_IDS % (r["title"], r["choose"], " ".join(r["choices"]))]
+
+
+def own(config):
+    """The hydra command as this chat can run it: plain hydra inside the Hydra-OS folder, its own path outside it."""
+    import shlex
+    path = os.path.join(config["root"], "hydra", "bin", "hydra")
+    if think.inside(config["root"]):
+        return "hydra"
+    return files.tilde(path) if files.tilde(path).startswith("~/") else shlex.quote(path)
 
 
 # ---- the panel -------------------------------------------------------------------------------------------------------
@@ -296,6 +324,9 @@ def settings_cmd(config, args):
     settings.write(root, new)
     if key == "review" and value == "off":  # off before day one's practice review: it won't run
         stages.mark(root, "practice_review", "off", now_local())
+        if think.inside(root) and you.first_at(root) == "review" and not stages.done(root, "set_up"):
+            from hydralib import context  # at its step, its card declined or no tool: the close comes next
+            context.day_done(root, now_local())
     if key == "appearance":
         return ["Appearance is now %s." % {"sun": "following the sun"}.get(value, value)]
     if key == "review":
@@ -520,19 +551,12 @@ def first_cmd(config, args):
     session's guidance for this message, from the stage record, as the message hook gives it, for a chat the hook
     isn't in, as the one setup ran in before its move: the command written as this chat can run it."""
     if args == []:
-        import shlex
         from hydralib import context
-        root = config["root"]
-        here = think.inside(root)
-        path = os.path.join(root, "hydra", "bin", "hydra")
-        own = "hydra" if here else (files.tilde(path) if files.tilde(path).startswith("~/") else shlex.quote(path))
-        said = context.step_now(root, hydra=own, here=here)
+        said = context.step_now(config["root"], hydra=own(config), here=think.inside(config["root"]))
         return [said or "The first day is done: nothing more to lead."]
-    if args == ["done"]:
-        if settings.read(config["root"]).get("review") is True and not stages.done(config["root"], "practice_review"):
-            you.mark_practice_later(config["root"])  # owed: the first chat inside the folder picks it up
-        stages.mark(config["root"], "set_up", "done", now_local())
-        you.mark_first(config["root"], "done")
+    if args == ["done"]:  # as the close's own hand-out records it (hydralib/context.py's day_done)
+        from hydralib import context
+        context.day_done(config["root"], now_local())
         return ["The first day is done."]
     if len(args) != 2 or args[0] != "skip" or args[1] not in you.SKIPS:
         raise Refused("Say it as: hydra first skip name, goal or connect, or hydra first done")

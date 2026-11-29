@@ -449,8 +449,9 @@ def answer_of(ran, needs_token, saving):
     return line.encode("utf-8"), a
 
 
-def _ids(ran):
-    """The ids a list prints: its last line, a JSON list of ids in their shape, or a refusal."""
+def _id_list(ran):
+    """The ids a list prints, in its order and each once: its last line, a JSON list of ids in their shape, or a
+    refusal."""
     lines = [x for x in ran[1].decode("utf-8", "replace").splitlines() if x.strip()] if ran[0] == 0 else []
     try:
         ids = json.loads(lines[-1]) if lines else None
@@ -458,7 +459,12 @@ def _ids(ran):
         ids = None
     if not isinstance(ids, list) or len(ids) > MAX_IDS or not all(isinstance(i, str) and ID.fullmatch(i) for i in ids):
         raise Answer(502, "This app's choices couldn't be read, so nothing ran.")
-    return set(ids)
+    return list(dict.fromkeys(ids))
+
+
+def _ids(ran):
+    """The ids a list prints, as a set, or a refusal."""
+    return set(_id_list(ran))
 
 
 _LOCKS = {}
@@ -510,7 +516,9 @@ class _Held:
 
 
 def _run(config, app, action, fields, token, decide, by, today, deadline):
-    """(the answer's bytes, its object) for one action. decide(declaration) says whether this is the save, or refuses."""
+    """(the answer's bytes, its object, the pages' lines for Claude) for one action. decide(declaration) says whether
+    this is the save, or refuses. The lines come only after a chat save that changed their goals (relayed): a page's
+    save, and a check, have none."""
     plugin, record = where(config, app)
     decl = declared(manifest(plugin, app), app, entries(plugin)).get(action) if isinstance(action, str) else None
     if decl is None:
@@ -530,13 +538,16 @@ def _run(config, app, action, fields, token, decide, by, today, deadline):
         vals = values(decl, fields, today, ids_of)
         argv = list(decl["script"]) + ["--record", record] + ["--%s=%s" % (n, s) for n, s in vals]
         if not save:  # the check: its said, its token when the script gives one, and nothing written
-            return answer_of(start(config, plugin, argv, env, deadline), decl["confirm"] == "read-back", False)
+            return answer_of(start(config, plugin, argv, env, deadline), decl["confirm"] == "read-back", False) + ([],)
         argv += ["--yes"] + (["--token=" + token] if token is not None else [])
         before = _goals_bytes(config["root"]) if app == GOALS else None
         got = answer_of(start(config, plugin, argv, env, deadline, saving=True), False, True)
+    relays = []
     if app == GOALS and _goals_bytes(config["root"]) != before:  # written, and Goals' own lock let go
-        _goals_changed(config)
-    return got
+        lines = {} if by == "chat" else None  # a page's save never hears a page's line for Claude
+        _goals_changed(config, lines)
+        relays = relayed(config, lines or {}, today)
+    return got + (relays,)
 
 
 def _goals_bytes(root):
@@ -547,17 +558,112 @@ def _goals_bytes(root):
         return b""
 
 
-def _goals_changed(config):
+def _goals_changed(config, lines=None):
     """After a save of Goals' that changed yours/goals.json, whoever asked: the stage record has a first goal at once,
     and each page that declares a draw redraws from what it holds, best effort, so Research's tile shows the goal
-    now. Neither ever undoes or holds back the save."""
+    now. Neither ever undoes or holds back the save. lines: a dict for a chat save, given each drawn page's last
+    printed line (pages.draw_all)."""
     from . import pages, stages
     try:
         stages.read(config["root"])
-        pages.draw_all(config)
+        pages.draw_all(config, lines=lines)
     except Exception as e:  # noqa: BLE001  (a draw is best effort; the save already stands)
         from . import applog
         applog.note("pages", "a draw after a goals save broke: %s" % type(e).__name__)
+
+
+# ---- a page's line for Claude, after a chat save changed their goals ---------------------------------------------
+
+RELAYED = "relayed"  # the key a chat save's answer carries them under, the core's alone
+RELAY = {"claude", "action", "fields", "choose"}  # a page's line for Claude holds exactly these
+RELAY_MOST = 240  # characters of its sentence
+CHOICES_MOST = 1000  # ids it may offer, in at most CHOICES_CHARS characters with the spaces between them
+CHOICES_CHARS = 16000
+RELAY_WAIT = 10  # seconds for the lists its check runs, under the page's own lock
+QUOTED = re.compile(r'"[^"]*"')
+
+
+class _Dropped(Exception):
+    """A page's line for Claude that doesn't hold."""
+
+
+def relayed(config, lines, today):
+    """[each page's line for Claude that holds (relay)], by page id, from the last line each draw printed."""
+    out = []
+    for app in sorted(lines):
+        r = relay(config, app, lines[app], today)
+        if r:
+            out.append(r)
+    return out
+
+
+def relay(config, app, line, today):
+    """A page's line for Claude: the last line its draw printed after a chat save changed their goals, one JSON
+    object {"claude", "action", "fields", "choose"} asking Claude to run one of the
+    page's own actions, with the one field "choose" names filled from that field's own list. Checked as a chat save
+    checks its fields, and given back as {"app", "title", "claude", "action", "fields", "choose", "choices"}. None for
+    a plain line, the draw's own as before, and for a line that doesn't hold, noted in the log by the page's id alone:
+    never the line, which may quote their goal. Whatever goes wrong checking it, the save's answer stands."""
+    from . import applog
+    if not isinstance(line, str) or not line.startswith("{"):
+        return None
+    try:
+        return _relay(config, app, json.loads(line, parse_constant=_no_constant), today)
+    except (_Dropped, Answer, ValueError, RecursionError):
+        applog.note("pages", "%s's line for Claude was dropped" % app)
+    except Exception as e:  # noqa: BLE001  (the save already stands; only the error's type is kept)
+        applog.note("pages", "%s's line for Claude was dropped: %s" % (app, type(e).__name__))
+    return None
+
+
+def _relay(config, app, doc, today):
+    from . import context  # its nine words; lazily, as context reads far more than act needs
+    if not isinstance(doc, dict) or set(doc) != RELAY:
+        raise _Dropped
+    said, action, given, choose = doc["claude"], doc["action"], doc["fields"], doc["choose"]
+    if not (isinstance(said, str) and 1 <= len(said) <= RELAY_MOST and said == said.strip()
+            and not CONTROL.search(said) and "<" not in said and ">" not in said and not LINK.search(said)
+            and clean_said(said)):
+        raise _Dropped
+    outside = QUOTED.sub(" ", said).lower()  # the words it quotes are their goal's; its own hold none of the nine
+    if any(re.search(r"\b%s\b" % re.escape(w), outside) for w in context.BANNED):
+        raise _Dropped
+    plugin, record = where(config, app)
+    decl = declared(manifest(plugin, app), app, entries(plugin)).get(action) if isinstance(action, str) else None
+    if decl is None or decl["confirm"] != "undo":  # only an action of its own that Undo takes back
+        raise _Dropped
+    want = decl.get("fields", {})
+    if not (isinstance(given, dict) and len(given) <= MAX_FIELDS and all(isinstance(v, str) for v in given.values())
+            and isinstance(choose, str) and choose in want and choose not in given and set(given) <= set(want)
+            and want[choose]["kind"] == "id"
+            and all(f["kind"] != "words" for f in want.values())  # Claude types nothing into it
+            and all(n in given or n == choose or f.get("optional") for n, f in want.items())
+            and not any(_of(f) and f["of"] == choose for f in want.values())):
+        raise _Dropped
+    env = environment(config, "chat")
+    deadline = time.monotonic() + RELAY_WAIT
+    lists = {}
+
+    def listed(command, of=None):
+        argv = list(command) + ["--record", record] + (["--%s=%s" % of] if of else [])
+        key = tuple(argv)
+        if key not in lists:
+            lists[key] = _id_list(start(config, plugin, argv, env, deadline))
+        return lists[key]
+
+    with _Held(app, lock_path(config["root"], app), deadline):
+        vals = dict(values(dict(decl, fields={n: f for n, f in want.items() if n != choose}), given, today,
+                           lambda command, of=None: set(listed(command, of))))
+        f = want[choose]
+        if _of(f) and f["of"] not in vals:
+            raise _Dropped
+        choices = listed(f["list"], (f["of"], vals[f["of"]]) if _of(f) else None)
+    if not 1 <= len(choices) <= CHOICES_MOST or len(" ".join(choices)) > CHOICES_CHARS:
+        raise _Dropped
+    title = " ".join(str((registry.app(config["root"], app) or {}).get("title") or "").split())
+    title = title if title and not CONTROL.search(title) and len(title) <= 40 else app  # on one line, as Claude reads it
+    return {"app": app, "title": title, "claude": said, "action": action,
+            "fields": {n: vals[n] for n in want if n in vals}, "choose": choose, "choices": choices}
 
 
 def refusal(said, repair=False):
@@ -586,7 +692,9 @@ def handle(config, app, action, value, today=None, budget=BUDGET):
 def chat(config, app, action, fields, yes=False, token=None, today=None, budget=BUDGET):
     """(status, the answer as an object) for `hydra act <app> <action> --<field>=<value> ... [--yes [--token=<t>]]`.
     Without --yes it runs the check, for any action, and the answer carries the script's token when it gives one;
-    nothing is written. With --yes it runs the save, passing the token when given. A read-back's save needs one."""
+    nothing is written. With --yes it runs the save, passing the token when given. A read-back's save needs one.
+    After a save that changed their goals, the answer's "relayed" holds each page's line for Claude that holds
+    (relay); only the core puts that key there."""
     deadline = time.monotonic() + budget
 
     def decide(decl):
@@ -599,6 +707,9 @@ def chat(config, app, action, fields, yes=False, token=None, today=None, budget=
             raise Answer(400, SENT_WRONG)
         if token is not None and (not yes or not isinstance(token, str) or not TOKEN.fullmatch(token)):
             raise Answer(400, "A token goes with --yes, as the check printed it.")
-        return 200, _run(config, app, action, fields, token, decide, "chat", today or datetime.date.today(), deadline)[1]
+        _, a, relays = _run(config, app, action, fields, token, decide, "chat", today or datetime.date.today(),
+                            deadline)
+        a = {k: v for k, v in a.items() if k != RELAYED}  # a script's own never passes as the core's
+        return 200, dict(a, **({RELAYED: relays} if relays else {}))
     except Answer as a:
         return a.status, dict({"ok": False, "said": a.said}, **({"repair": True} if a.repair else {}))

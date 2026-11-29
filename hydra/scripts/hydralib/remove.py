@@ -29,9 +29,9 @@ ASK = ('Ask them, in these words: "Remove Hydra-OS? Your folder goes to the Tras
        'their yes, run hydra remove hydra --yes.')
 BUSY = "Hydra-OS is busy for a moment. Say 'remove Hydra-OS' again in a minute."
 DONE = "Hydra-OS is in the Trash, whole, so you can take it back. Your Claude chats stay in Claude."
-NEXT = ('Next, if the Claude app has a scheduled task named "Hydra-OS morning review", delete it with the app\'s own '
-        'scheduled-task tool and say so in one line; with none, say nothing of it. Then say "You can close this chat '
-        'now."')
+NEXT = ('Next, load the Claude app\'s scheduled-task tool with ToolSearch, searching for "scheduled task". If it lists '
+        'one named "Hydra-OS morning review", delete it, and say in one line that the morning review is off too. Then '
+        'say "You can close this chat now."')
 LEFT = "Hydra-OS couldn't be removed whole: %s. Your Hydra-OS folder is where it was."
 PAGE_DONE = "Removed. %s's records are in the Trash."
 PAGE_NOT = "That page can't be removed here."

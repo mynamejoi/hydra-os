@@ -143,21 +143,22 @@ def touch(root, session, now=None):
         files.write_json(fence_path(root), {"sessions": sessions})
 
 
-def listed(root, pages, reads=(), steps=(), now=None, session=None, searches=(), search_ids=()):
+def listed(root, pages, reads=(), steps=(), now=None, session=None, searches=(), search_ids=(), practice=False):
     """What hydra think gave: the pages it asked an answer of, the connector reads it listed ({"tool", "input"}), the
-    tools its steps name and the queries the search guard passed. A session hydra think knows is put under the fence.
-    With no page to save, the review is over, so the fence lifts."""
+    tools its steps name and the queries the search guard passed, and whether it's day one's practice review. A session
+    hydra think knows is put under the fence. With no page to save, the review is over, so the fence lifts."""
     now = _now(now)
     if session:
         bind(root, session, now)
     if not pages:
         lift(root)
         return
-    files.write_json(listed_path(root), {"at": now.isoformat(timespec="seconds"), "pages": list(pages), "saved": [],
-                                         "reads": list(reads), "steps": sorted(set(steps)),
-                                         "searches": [q for q in searches if isinstance(q, str)],
-                                         # each search's page and id, so its answer is kept for its page
-                                         "search_ids": [dict(s) for s in search_ids if isinstance(s, dict)]})
+    files.write_json(listed_path(root), dict({"at": now.isoformat(timespec="seconds"), "pages": list(pages), "saved": [],
+                                              "reads": list(reads), "steps": sorted(set(steps)),
+                                              "searches": [q for q in searches if isinstance(q, str)],
+                                              # each search's page and id, so its answer is kept for its page
+                                              "search_ids": [dict(s) for s in search_ids if isinstance(s, dict)]},
+                                             **({"practice": True} if practice else {})))
 
 
 def listed_search(doc, args):
@@ -171,17 +172,18 @@ def listed_search(doc, args):
 
 def saved(root, page):
     """A page's answer saved whole (hydra think save without --part, or hydra think done). With every page given
-    saved, the review is over and the fence lifts."""
+    saved, the review is over and the fence lifts. True when that ends day one's practice review."""
     doc = files.read_json(listed_path(root), None)
     if not isinstance(doc, dict) or not isinstance(doc.get("pages"), list):
-        return
+        return False
     done = [p for p in doc.get("saved") or [] if isinstance(p, str)]
     if page in doc["pages"] and page not in done:
         done.append(page)
     if all(p in done for p in doc["pages"]):
         lift(root)
-    else:
-        files.write_json(listed_path(root), dict(doc, saved=done))
+        return doc.get("practice") is True
+    files.write_json(listed_path(root), dict(doc, saved=done))
+    return False
 
 
 def under(root, session, now=None):

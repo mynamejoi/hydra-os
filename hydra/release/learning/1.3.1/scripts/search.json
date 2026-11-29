@@ -1,0 +1,6032 @@
+{
+ "contract": "search/v1",
+ "about": "Research's shipped public words: the phrases for each question, the closed list of general topics, and the everyday goals, each with the words that match it and its own general phrases. A query is a phrase with {topic} filled, or an everyday phrase as it is, then the month in words and the year. Lowercase letters and single spaces only: no digit, apostrophe, punctuation or brand.",
+ "phrases": {
+  "learn": [
+   "{topic} for beginners",
+   "how to get better at {topic}"
+  ],
+  "sell": [
+   "how to price {topic}",
+   "where to sell {topic}",
+   "who buys {topic}"
+  ],
+  "new": [
+   "{topic} news",
+   "{topic} trends this month"
+  ],
+  "opportunities": [
+   "{topic} grants",
+   "{topic} competitions",
+   "{topic} partnerships"
+  ],
+  "gaps": [
+   "{topic} common mistakes",
+   "what beginners miss about {topic}"
+  ],
+  "skills": [
+   "claude for {topic}",
+   "ai tools for {topic}"
+  ],
+  "everyday": [
+   "sourdough for beginners",
+   "sourdough starter tips",
+   "common sourdough mistakes",
+   "baking for beginners",
+   "easy bread recipes for beginners",
+   "common baking mistakes",
+   "easy cooking for beginners",
+   "weekly meal prep ideas",
+   "common cooking mistakes",
+   "beginner running plan",
+   "running tips for beginners",
+   "common running mistakes",
+   "triathlon training for beginners",
+   "how to train for a first triathlon",
+   "common triathlon mistakes",
+   "cycling tips for beginners",
+   "how to build cycling endurance",
+   "common cycling mistakes",
+   "swimming tips for beginners",
+   "how to swim longer",
+   "common swimming mistakes",
+   "beginner strength training routine",
+   "home workout for beginners",
+   "common gym mistakes",
+   "how to start exercising regularly",
+   "simple home workouts for beginners",
+   "common mistakes when starting to exercise",
+   "yoga for beginners at home",
+   "daily stretching routine",
+   "common yoga mistakes",
+   "pilates for beginners at home",
+   "how to get better at pilates",
+   "common pilates mistakes",
+   "walking habit tips",
+   "hiking for beginners",
+   "what beginners miss about hiking",
+   "how to reach a healthy weight",
+   "simple healthy eating habits",
+   "common weight loss mistakes",
+   "how to eat less sugar",
+   "healthy snack ideas",
+   "common mistakes when cutting sugar",
+   "how to drink less alcohol",
+   "alcohol free drink ideas",
+   "common mistakes when cutting back on drinking",
+   "healthy eating for beginners",
+   "easy healthy meal ideas",
+   "common healthy eating mistakes",
+   "how to drink more water",
+   "simple hydration habits",
+   "common hydration mistakes",
+   "how to sleep better",
+   "simple bedtime routine ideas",
+   "common sleep habit mistakes",
+   "how to quit smoking",
+   "tips to stay smoke free",
+   "common mistakes when quitting smoking",
+   "simple ways to reduce stress",
+   "daily relaxation habits",
+   "habits that make stress worse",
+   "how to reduce screen time",
+   "phone free habits that stick",
+   "common screen time mistakes",
+   "how to build a morning routine",
+   "how to wake up earlier",
+   "common morning routine mistakes",
+   "how to have more energy",
+   "daily habits for more energy",
+   "common habits that drain energy",
+   "meditation for beginners",
+   "how to build a meditation habit",
+   "common meditation mistakes",
+   "simple habits for a happier life",
+   "daily gratitude practice",
+   "habits that hold back happiness",
+   "how to build self confidence",
+   "simple ways to feel more confident",
+   "habits that hurt confidence",
+   "how to be more patient",
+   "how to stay calm under pressure",
+   "common triggers of impatience",
+   "journaling for beginners",
+   "daily journaling prompts",
+   "common journaling mistakes",
+   "how to stop procrastinating",
+   "how to focus better",
+   "common productivity mistakes",
+   "how to stay in touch with family",
+   "simple ways to keep in touch with friends",
+   "how to make time for family calls",
+   "how to spend quality time with family",
+   "family activity ideas at home",
+   "how to make more time for family",
+   "how to be a more patient parent",
+   "calm parenting tips",
+   "how to stay calm with kids",
+   "positive parenting tips",
+   "how to connect with your kids",
+   "common parenting mistakes",
+   "wedding planning checklist",
+   "how to plan a wedding on a budget",
+   "common wedding planning mistakes",
+   "date night ideas at home",
+   "how to make more time for your partner",
+   "simple ways to show appreciation",
+   "dating tips for beginners",
+   "how to meet someone new",
+   "first date ideas",
+   "how to start volunteering",
+   "volunteer ideas for beginners",
+   "what new volunteers should know",
+   "how to make friends as an adult",
+   "ways to meet new people",
+   "how to keep friendships strong",
+   "how to train a puppy",
+   "dog training tips for beginners",
+   "common dog training mistakes",
+   "new pet owner tips",
+   "how to care for a new pet",
+   "common new pet owner mistakes",
+   "how to get promoted at work",
+   "how to ask for a promotion",
+   "common career mistakes",
+   "how to ask for a raise",
+   "salary negotiation tips",
+   "common salary negotiation mistakes",
+   "how to change careers",
+   "how to plan a career change",
+   "common career change mistakes",
+   "job search tips",
+   "how to prepare for a job interview",
+   "common job search mistakes",
+   "career growth tips",
+   "how to set career goals",
+   "how to be a better manager",
+   "leadership skills for new managers",
+   "common new manager mistakes",
+   "time management tips",
+   "how to plan your week",
+   "common time management mistakes",
+   "professional networking tips",
+   "how to find a mentor",
+   "common networking mistakes",
+   "how to start freelancing",
+   "how to find freelance clients",
+   "common freelancing mistakes",
+   "side hustle ideas for beginners",
+   "how to start a side hustle",
+   "common side hustle mistakes",
+   "how to sell handmade crafts online",
+   "craft fair tips for sellers",
+   "how to price handmade items",
+   "how to start an online shop",
+   "online shop tips for beginners",
+   "common online shop mistakes",
+   "how to start a small business",
+   "small business tips for beginners",
+   "common small business mistakes",
+   "how to finish a side project",
+   "side project launch checklist",
+   "why side projects stall",
+   "how to build a simple website",
+   "website design tips for beginners",
+   "common website mistakes",
+   "how to build a first app",
+   "app development for beginners",
+   "common first app mistakes",
+   "how to self publish a book",
+   "book publishing for beginners",
+   "common self publishing mistakes",
+   "how to pay off debt",
+   "debt payoff plan for beginners",
+   "common debt payoff mistakes",
+   "saving money for travel",
+   "budget travel tips",
+   "common travel budget mistakes",
+   "saving for a house deposit",
+   "first home buying basics",
+   "common first home buyer mistakes",
+   "how to get ready to buy a home",
+   "how to save money each month",
+   "how to build an emergency fund",
+   "common saving mistakes",
+   "simple budgeting for beginners",
+   "how to track your spending",
+   "common budgeting mistakes",
+   "decluttering tips for beginners",
+   "simple home organizing ideas",
+   "common decluttering mistakes",
+   "simple cleaning routine",
+   "how to keep a clean home",
+   "common cleaning mistakes",
+   "basic home repair skills",
+   "home maintenance checklist",
+   "common diy home repair mistakes",
+   "moving checklist",
+   "how to pack for a move",
+   "common moving mistakes",
+   "vegetable gardening for beginners",
+   "small garden ideas",
+   "common gardening mistakes",
+   "public speaking tips for beginners",
+   "how to practice a speech",
+   "common public speaking mistakes",
+   "chess tips for beginners",
+   "how to improve at chess",
+   "common chess mistakes",
+   "knitting for beginners",
+   "easy knitting patterns for beginners",
+   "common knitting mistakes",
+   "crochet for beginners",
+   "easy crochet patterns for beginners",
+   "common crochet mistakes",
+   "sewing for beginners",
+   "easy sewing patterns for beginners",
+   "common sewing mistakes",
+   "woodworking for beginners",
+   "beginner woodworking plans",
+   "common woodworking mistakes",
+   "pottery for beginners",
+   "beginner pottery techniques",
+   "common pottery mistakes",
+   "dance for beginners at home",
+   "how to get better at dancing",
+   "common beginner dance mistakes",
+   "singing tips for beginners",
+   "how to practice singing at home",
+   "common beginner singing mistakes",
+   "songwriting tips for beginners",
+   "how to write a first song",
+   "common songwriting mistakes",
+   "how to practice an instrument daily",
+   "beginner music practice routine",
+   "common beginner music mistakes",
+   "golf tips for beginners",
+   "how to practice golf at home",
+   "common golf swing mistakes",
+   "tennis tips for beginners",
+   "how to improve a tennis serve",
+   "common tennis mistakes",
+   "pickleball tips for beginners",
+   "how to get better at pickleball",
+   "common pickleball mistakes",
+   "climbing for beginners",
+   "how to get stronger for climbing",
+   "common beginner climbing mistakes",
+   "martial arts for beginners",
+   "how to train martial arts at home",
+   "common beginner martial arts mistakes",
+   "skiing tips for beginners",
+   "how to get better at skiing",
+   "common beginner skiing mistakes",
+   "skating for beginners",
+   "how to get better at skating",
+   "common beginner skating mistakes",
+   "soccer tips for beginners",
+   "how to get better at soccer",
+   "common soccer mistakes",
+   "basketball tips for beginners",
+   "how to get better at basketball",
+   "common basketball mistakes",
+   "horse riding for beginners",
+   "how to improve your riding",
+   "common beginner riding mistakes",
+   "scuba diving for beginners",
+   "how to prepare for a first dive",
+   "common beginner diving mistakes",
+   "kayaking for beginners",
+   "paddling tips for beginners",
+   "common beginner kayaking mistakes",
+   "acting for beginners",
+   "how to prepare for an audition",
+   "common beginner acting mistakes",
+   "juggling for beginners",
+   "how to juggle three balls",
+   "common juggling mistakes",
+   "puzzle solving tips for beginners",
+   "how to get better at crosswords",
+   "common sudoku mistakes",
+   "board games for beginners",
+   "how to start a board game night",
+   "strategy board games for beginners",
+   "easy craft ideas for adults",
+   "how to start a craft hobby",
+   "common beginner craft mistakes",
+   "drawing practice for beginners",
+   "daily sketching habit",
+   "common beginner drawing mistakes",
+   "photography tips for beginners",
+   "how to take better photos",
+   "common photography mistakes",
+   "how to make better videos",
+   "video editing for beginners",
+   "common beginner video mistakes",
+   "how to grow a video channel",
+   "video channel tips for beginners",
+   "common new channel mistakes",
+   "how to start a podcast",
+   "podcast tips for beginners",
+   "common podcast mistakes",
+   "how to start a blog",
+   "blog writing tips",
+   "common blogging mistakes",
+   "how to grow a newsletter",
+   "newsletter writing tips",
+   "common newsletter mistakes",
+   "how to grow an audience online",
+   "content ideas for new creators",
+   "common mistakes growing an audience",
+   "stargazing for beginners",
+   "how to use a telescope",
+   "common beginner astronomy mistakes",
+   "birdwatching for beginners",
+   "how to identify birds",
+   "common beginner birding mistakes",
+   "daily writing habit tips",
+   "how to finish writing a novel",
+   "common beginner writing mistakes",
+   "travel planning for beginners",
+   "how to plan a trip on a budget",
+   "common travel planning mistakes",
+   "reading habit tips",
+   "how to read more books",
+   "new book recommendations",
+   "language learning tips for beginners",
+   "how to practice speaking a new language",
+   "common language learning mistakes",
+   "how to learn to code as a beginner",
+   "beginner coding projects",
+   "common beginner coding mistakes",
+   "how to get better at math",
+   "math practice for adults",
+   "common math mistakes",
+   "how to type faster",
+   "touch typing practice for beginners",
+   "common typing mistakes",
+   "learning to drive tips",
+   "how to pass a driving test",
+   "common driving test mistakes",
+   "how to study effectively",
+   "study habits for adult learners",
+   "common study mistakes",
+   "how to study for an exam",
+   "exam study tips for adults",
+   "common exam preparation mistakes",
+   "simple healthy habits for beginners",
+   "how to build healthy habits",
+   "common healthy habit mistakes",
+   "how to build a new habit",
+   "habit tracking for beginners",
+   "common habit building mistakes",
+   "how to learn a new skill fast",
+   "how to practice a new skill daily",
+   "common mistakes when learning a new skill",
+   "new hobby ideas for adults",
+   "how to start a new hobby",
+   "how to stick with a hobby"
+  ]
+ },
+ "topics": [
+  {
+   "id": "handmade-ceramics",
+   "words": "handmade ceramics",
+   "group": "makers"
+  },
+  {
+   "id": "pottery-classes",
+   "words": "pottery classes",
+   "group": "makers"
+  },
+  {
+   "id": "handmade-jewelry",
+   "words": "handmade jewelry",
+   "group": "makers"
+  },
+  {
+   "id": "candle-making",
+   "words": "candle making",
+   "group": "makers"
+  },
+  {
+   "id": "soap-making",
+   "words": "soap making",
+   "group": "makers"
+  },
+  {
+   "id": "knitting-patterns",
+   "words": "knitting patterns",
+   "group": "makers"
+  },
+  {
+   "id": "crochet-patterns",
+   "words": "crochet patterns",
+   "group": "makers"
+  },
+  {
+   "id": "sewing-patterns",
+   "words": "sewing patterns",
+   "group": "makers"
+  },
+  {
+   "id": "quilting",
+   "words": "quilting",
+   "group": "makers"
+  },
+  {
+   "id": "embroidery",
+   "words": "embroidery",
+   "group": "makers"
+  },
+  {
+   "id": "woodworking",
+   "words": "woodworking",
+   "group": "makers"
+  },
+  {
+   "id": "furniture-making",
+   "words": "furniture making",
+   "group": "makers"
+  },
+  {
+   "id": "leather-goods",
+   "words": "leather goods",
+   "group": "makers"
+  },
+  {
+   "id": "screen-printing",
+   "words": "screen printing",
+   "group": "makers"
+  },
+  {
+   "id": "print-on-demand",
+   "words": "print on demand",
+   "group": "makers"
+  },
+  {
+   "id": "custom-apparel",
+   "words": "custom apparel",
+   "group": "makers"
+  },
+  {
+   "id": "sticker-design",
+   "words": "sticker design",
+   "group": "makers"
+  },
+  {
+   "id": "art-prints",
+   "words": "art prints",
+   "group": "makers"
+  },
+  {
+   "id": "greeting-cards",
+   "words": "greeting cards",
+   "group": "makers"
+  },
+  {
+   "id": "calligraphy",
+   "words": "calligraphy",
+   "group": "makers"
+  },
+  {
+   "id": "resin-art",
+   "words": "resin art",
+   "group": "makers"
+  },
+  {
+   "id": "glass-art",
+   "words": "glass art",
+   "group": "makers"
+  },
+  {
+   "id": "metalwork",
+   "words": "metalwork",
+   "group": "makers"
+  },
+  {
+   "id": "bookbinding",
+   "words": "bookbinding",
+   "group": "makers"
+  },
+  {
+   "id": "paper-crafts",
+   "words": "paper crafts",
+   "group": "makers"
+  },
+  {
+   "id": "model-making",
+   "words": "model making",
+   "group": "makers"
+  },
+  {
+   "id": "miniature-painting",
+   "words": "miniature painting",
+   "group": "makers"
+  },
+  {
+   "id": "upcycled-furniture",
+   "words": "upcycled furniture",
+   "group": "makers"
+  },
+  {
+   "id": "natural-dyeing",
+   "words": "natural dyeing",
+   "group": "makers"
+  },
+  {
+   "id": "weaving",
+   "words": "weaving",
+   "group": "makers"
+  },
+  {
+   "id": "online-craft-shop",
+   "words": "online craft shop",
+   "group": "shops"
+  },
+  {
+   "id": "small-online-store",
+   "words": "small online store",
+   "group": "shops"
+  },
+  {
+   "id": "vintage-clothing-resale",
+   "words": "vintage clothing resale",
+   "group": "shops"
+  },
+  {
+   "id": "thrift-flipping",
+   "words": "thrift flipping",
+   "group": "shops"
+  },
+  {
+   "id": "plant-shop",
+   "words": "plant shop",
+   "group": "shops"
+  },
+  {
+   "id": "flower-arranging",
+   "words": "flower arranging",
+   "group": "shops"
+  },
+  {
+   "id": "gift-boxes",
+   "words": "gift boxes",
+   "group": "shops"
+  },
+  {
+   "id": "subscription-boxes",
+   "words": "subscription boxes",
+   "group": "shops"
+  },
+  {
+   "id": "pop-up-shops",
+   "words": "pop up shops",
+   "group": "shops"
+  },
+  {
+   "id": "craft-fairs",
+   "words": "craft fairs",
+   "group": "shops"
+  },
+  {
+   "id": "farmers-market-stalls",
+   "words": "farmers market stalls",
+   "group": "shops"
+  },
+  {
+   "id": "wholesale-to-shops",
+   "words": "wholesale to shops",
+   "group": "shops"
+  },
+  {
+   "id": "consignment-selling",
+   "words": "consignment selling",
+   "group": "shops"
+  },
+  {
+   "id": "product-photography",
+   "words": "product photography",
+   "group": "shops"
+  },
+  {
+   "id": "packaging-design",
+   "words": "packaging design",
+   "group": "shops"
+  },
+  {
+   "id": "shipping-for-small-shops",
+   "words": "shipping for small shops",
+   "group": "shops"
+  },
+  {
+   "id": "customer-reviews",
+   "words": "customer reviews",
+   "group": "shops"
+  },
+  {
+   "id": "repeat-customers",
+   "words": "repeat customers",
+   "group": "shops"
+  },
+  {
+   "id": "product-bundles",
+   "words": "product bundles",
+   "group": "shops"
+  },
+  {
+   "id": "seasonal-products",
+   "words": "seasonal products",
+   "group": "shops"
+  },
+  {
+   "id": "local-delivery",
+   "words": "local delivery",
+   "group": "shops"
+  },
+  {
+   "id": "small-shop-inventory",
+   "words": "small shop inventory",
+   "group": "shops"
+  },
+  {
+   "id": "handmade-marketplace-selling",
+   "words": "handmade marketplace selling",
+   "group": "shops"
+  },
+  {
+   "id": "preorders",
+   "words": "preorders",
+   "group": "shops"
+  },
+  {
+   "id": "limited-editions",
+   "words": "limited editions",
+   "group": "shops"
+  },
+  {
+   "id": "video-channel-growth",
+   "words": "video channel growth",
+   "group": "creators"
+  },
+  {
+   "id": "short-videos",
+   "words": "short videos",
+   "group": "creators"
+  },
+  {
+   "id": "video-editing",
+   "words": "video editing",
+   "group": "creators"
+  },
+  {
+   "id": "podcasting",
+   "words": "podcasting",
+   "group": "creators"
+  },
+  {
+   "id": "podcast-guests",
+   "words": "podcast guests",
+   "group": "creators"
+  },
+  {
+   "id": "newsletter-writing",
+   "words": "newsletter writing",
+   "group": "creators"
+  },
+  {
+   "id": "newsletter-growth",
+   "words": "newsletter growth",
+   "group": "creators"
+  },
+  {
+   "id": "blogging",
+   "words": "blogging",
+   "group": "creators"
+  },
+  {
+   "id": "personal-brand",
+   "words": "personal brand",
+   "group": "creators"
+  },
+  {
+   "id": "social-media-content",
+   "words": "social media content",
+   "group": "creators"
+  },
+  {
+   "id": "content-calendars",
+   "words": "content calendars",
+   "group": "creators"
+  },
+  {
+   "id": "live-streaming",
+   "words": "live streaming",
+   "group": "creators"
+  },
+  {
+   "id": "online-courses",
+   "words": "online courses",
+   "group": "creators"
+  },
+  {
+   "id": "course-creation",
+   "words": "course creation",
+   "group": "creators"
+  },
+  {
+   "id": "membership-communities",
+   "words": "membership communities",
+   "group": "creators"
+  },
+  {
+   "id": "digital-downloads",
+   "words": "digital downloads",
+   "group": "creators"
+  },
+  {
+   "id": "photography-business",
+   "words": "photography business",
+   "group": "creators"
+  },
+  {
+   "id": "stock-photography",
+   "words": "stock photography",
+   "group": "creators"
+  },
+  {
+   "id": "music-production",
+   "words": "music production",
+   "group": "creators"
+  },
+  {
+   "id": "indie-music",
+   "words": "indie music",
+   "group": "creators"
+  },
+  {
+   "id": "music-marketing",
+   "words": "music marketing",
+   "group": "creators"
+  },
+  {
+   "id": "voice-over-work",
+   "words": "voice over work",
+   "group": "creators"
+  },
+  {
+   "id": "travel-videos",
+   "words": "travel videos",
+   "group": "creators"
+  },
+  {
+   "id": "cooking-videos",
+   "words": "cooking videos",
+   "group": "creators"
+  },
+  {
+   "id": "crafting-videos",
+   "words": "crafting videos",
+   "group": "creators"
+  },
+  {
+   "id": "tutorial-videos",
+   "words": "tutorial videos",
+   "group": "creators"
+  },
+  {
+   "id": "sponsorships-for-creators",
+   "words": "sponsorships for creators",
+   "group": "creators"
+  },
+  {
+   "id": "audience-growth",
+   "words": "audience growth",
+   "group": "creators"
+  },
+  {
+   "id": "creator-income",
+   "words": "creator income",
+   "group": "creators"
+  },
+  {
+   "id": "book-writing",
+   "words": "book writing",
+   "group": "writers"
+  },
+  {
+   "id": "self-publishing",
+   "words": "self publishing",
+   "group": "writers"
+  },
+  {
+   "id": "picture-books",
+   "words": "picture books",
+   "group": "writers"
+  },
+  {
+   "id": "fiction-writing",
+   "words": "fiction writing",
+   "group": "writers"
+  },
+  {
+   "id": "poetry",
+   "words": "poetry",
+   "group": "writers"
+  },
+  {
+   "id": "memoir-writing",
+   "words": "memoir writing",
+   "group": "writers"
+  },
+  {
+   "id": "nonfiction-books",
+   "words": "nonfiction books",
+   "group": "writers"
+  },
+  {
+   "id": "book-marketing",
+   "words": "book marketing",
+   "group": "writers"
+  },
+  {
+   "id": "book-covers",
+   "words": "book covers",
+   "group": "writers"
+  },
+  {
+   "id": "audiobooks",
+   "words": "audiobooks",
+   "group": "writers"
+  },
+  {
+   "id": "freelance-writing",
+   "words": "freelance writing",
+   "group": "writers"
+  },
+  {
+   "id": "copywriting",
+   "words": "copywriting",
+   "group": "writers"
+  },
+  {
+   "id": "technical-writing",
+   "words": "technical writing",
+   "group": "writers"
+  },
+  {
+   "id": "ghostwriting",
+   "words": "ghostwriting",
+   "group": "writers"
+  },
+  {
+   "id": "grant-writing",
+   "words": "grant writing",
+   "group": "writers"
+  },
+  {
+   "id": "screenwriting",
+   "words": "screenwriting",
+   "group": "writers"
+  },
+  {
+   "id": "comics",
+   "words": "comics",
+   "group": "writers"
+  },
+  {
+   "id": "illustration",
+   "words": "illustration",
+   "group": "writers"
+  },
+  {
+   "id": "writing-workshops",
+   "words": "writing workshops",
+   "group": "writers"
+  },
+  {
+   "id": "literary-magazines",
+   "words": "literary magazines",
+   "group": "writers"
+  },
+  {
+   "id": "writing-habits",
+   "words": "writing habits",
+   "group": "writers"
+  },
+  {
+   "id": "editing-services",
+   "words": "editing services",
+   "group": "writers"
+  },
+  {
+   "id": "translation-services",
+   "words": "translation services",
+   "group": "writers"
+  },
+  {
+   "id": "author-newsletters",
+   "words": "author newsletters",
+   "group": "writers"
+  },
+  {
+   "id": "book-launches",
+   "words": "book launches",
+   "group": "writers"
+  },
+  {
+   "id": "mobile-apps",
+   "words": "mobile apps",
+   "group": "software"
+  },
+  {
+   "id": "web-apps",
+   "words": "web apps",
+   "group": "software"
+  },
+  {
+   "id": "browser-extensions",
+   "words": "browser extensions",
+   "group": "software"
+  },
+  {
+   "id": "software-for-small-business",
+   "words": "software for small business",
+   "group": "software"
+  },
+  {
+   "id": "developer-tools",
+   "words": "developer tools",
+   "group": "software"
+  },
+  {
+   "id": "open-source-projects",
+   "words": "open source projects",
+   "group": "software"
+  },
+  {
+   "id": "no-code-tools",
+   "words": "no code tools",
+   "group": "software"
+  },
+  {
+   "id": "automation-workflows",
+   "words": "automation workflows",
+   "group": "software"
+  },
+  {
+   "id": "chatbots",
+   "words": "chatbots",
+   "group": "software"
+  },
+  {
+   "id": "ai-agents",
+   "words": "ai agents",
+   "group": "software"
+  },
+  {
+   "id": "ai-apps",
+   "words": "ai apps",
+   "group": "software"
+  },
+  {
+   "id": "data-analysis",
+   "words": "data analysis",
+   "group": "software"
+  },
+  {
+   "id": "data-visualization",
+   "words": "data visualization",
+   "group": "software"
+  },
+  {
+   "id": "spreadsheet-templates",
+   "words": "spreadsheet templates",
+   "group": "software"
+  },
+  {
+   "id": "website-building",
+   "words": "website building",
+   "group": "software"
+  },
+  {
+   "id": "landing-pages",
+   "words": "landing pages",
+   "group": "software"
+  },
+  {
+   "id": "online-store-setup",
+   "words": "online store setup",
+   "group": "software"
+  },
+  {
+   "id": "api-products",
+   "words": "api products",
+   "group": "software"
+  },
+  {
+   "id": "app-store-marketing",
+   "words": "app store marketing",
+   "group": "software"
+  },
+  {
+   "id": "software-pricing",
+   "words": "software pricing",
+   "group": "software"
+  },
+  {
+   "id": "user-onboarding",
+   "words": "user onboarding",
+   "group": "software"
+  },
+  {
+   "id": "customer-support-tools",
+   "words": "customer support tools",
+   "group": "software"
+  },
+  {
+   "id": "workflow-templates",
+   "words": "workflow templates",
+   "group": "software"
+  },
+  {
+   "id": "personal-software",
+   "words": "personal software",
+   "group": "software"
+  },
+  {
+   "id": "internal-tools",
+   "words": "internal tools",
+   "group": "software"
+  },
+  {
+   "id": "indie-games",
+   "words": "indie games",
+   "group": "games"
+  },
+  {
+   "id": "game-development",
+   "words": "game development",
+   "group": "games"
+  },
+  {
+   "id": "game-design",
+   "words": "game design",
+   "group": "games"
+  },
+  {
+   "id": "game-marketing",
+   "words": "game marketing",
+   "group": "games"
+  },
+  {
+   "id": "game-art",
+   "words": "game art",
+   "group": "games"
+  },
+  {
+   "id": "game-music",
+   "words": "game music",
+   "group": "games"
+  },
+  {
+   "id": "level-design",
+   "words": "level design",
+   "group": "games"
+  },
+  {
+   "id": "board-game-design",
+   "words": "board game design",
+   "group": "games"
+  },
+  {
+   "id": "tabletop-games",
+   "words": "tabletop games",
+   "group": "games"
+  },
+  {
+   "id": "card-games",
+   "words": "card games",
+   "group": "games"
+  },
+  {
+   "id": "puzzle-design",
+   "words": "puzzle design",
+   "group": "games"
+  },
+  {
+   "id": "game-communities",
+   "words": "game communities",
+   "group": "games"
+  },
+  {
+   "id": "game-jams",
+   "words": "game jams",
+   "group": "games"
+  },
+  {
+   "id": "mobile-games",
+   "words": "mobile games",
+   "group": "games"
+  },
+  {
+   "id": "story-games",
+   "words": "story games",
+   "group": "games"
+  },
+  {
+   "id": "game-testing",
+   "words": "game testing",
+   "group": "games"
+  },
+  {
+   "id": "game-launches",
+   "words": "game launches",
+   "group": "games"
+  },
+  {
+   "id": "game-trailers",
+   "words": "game trailers",
+   "group": "games"
+  },
+  {
+   "id": "role-playing-games",
+   "words": "role playing games",
+   "group": "games"
+  },
+  {
+   "id": "educational-games",
+   "words": "educational games",
+   "group": "games"
+  },
+  {
+   "id": "freelance-design",
+   "words": "freelance design",
+   "group": "services"
+  },
+  {
+   "id": "graphic-design",
+   "words": "graphic design",
+   "group": "services"
+  },
+  {
+   "id": "web-design",
+   "words": "web design",
+   "group": "services"
+  },
+  {
+   "id": "logo-design",
+   "words": "logo design",
+   "group": "services"
+  },
+  {
+   "id": "brand-design",
+   "words": "brand design",
+   "group": "services"
+  },
+  {
+   "id": "interior-design",
+   "words": "interior design",
+   "group": "services"
+  },
+  {
+   "id": "home-organizing",
+   "words": "home organizing",
+   "group": "services"
+  },
+  {
+   "id": "event-planning",
+   "words": "event planning",
+   "group": "services"
+  },
+  {
+   "id": "wedding-planning",
+   "words": "wedding planning",
+   "group": "services"
+  },
+  {
+   "id": "wedding-photography",
+   "words": "wedding photography",
+   "group": "services"
+  },
+  {
+   "id": "portrait-photography",
+   "words": "portrait photography",
+   "group": "services"
+  },
+  {
+   "id": "virtual-assistance",
+   "words": "virtual assistance",
+   "group": "services"
+  },
+  {
+   "id": "bookkeeping-services",
+   "words": "bookkeeping services",
+   "group": "services"
+  },
+  {
+   "id": "social-media-management",
+   "words": "social media management",
+   "group": "services"
+  },
+  {
+   "id": "marketing-services",
+   "words": "marketing services",
+   "group": "services"
+  },
+  {
+   "id": "consulting",
+   "words": "consulting",
+   "group": "services"
+  },
+  {
+   "id": "translation",
+   "words": "translation",
+   "group": "services"
+  },
+  {
+   "id": "transcription",
+   "words": "transcription",
+   "group": "services"
+  },
+  {
+   "id": "video-editing-services",
+   "words": "video editing services",
+   "group": "services"
+  },
+  {
+   "id": "handyman-services",
+   "words": "handyman services",
+   "group": "services"
+  },
+  {
+   "id": "cleaning-business",
+   "words": "cleaning business",
+   "group": "services"
+  },
+  {
+   "id": "landscaping-business",
+   "words": "landscaping business",
+   "group": "services"
+  },
+  {
+   "id": "pet-sitting",
+   "words": "pet sitting",
+   "group": "services"
+  },
+  {
+   "id": "dog-training",
+   "words": "dog training",
+   "group": "services"
+  },
+  {
+   "id": "mobile-car-detailing",
+   "words": "mobile car detailing",
+   "group": "services"
+  },
+  {
+   "id": "life-coaching",
+   "words": "life coaching",
+   "group": "coaching"
+  },
+  {
+   "id": "business-coaching",
+   "words": "business coaching",
+   "group": "coaching"
+  },
+  {
+   "id": "career-coaching",
+   "words": "career coaching",
+   "group": "coaching"
+  },
+  {
+   "id": "fitness-coaching",
+   "words": "fitness coaching",
+   "group": "coaching"
+  },
+  {
+   "id": "personal-training",
+   "words": "personal training",
+   "group": "coaching"
+  },
+  {
+   "id": "running-coaching",
+   "words": "running coaching",
+   "group": "coaching"
+  },
+  {
+   "id": "yoga-teaching",
+   "words": "yoga teaching",
+   "group": "coaching"
+  },
+  {
+   "id": "pilates-teaching",
+   "words": "pilates teaching",
+   "group": "coaching"
+  },
+  {
+   "id": "dance-classes",
+   "words": "dance classes",
+   "group": "coaching"
+  },
+  {
+   "id": "music-lessons",
+   "words": "music lessons",
+   "group": "coaching"
+  },
+  {
+   "id": "art-classes",
+   "words": "art classes",
+   "group": "coaching"
+  },
+  {
+   "id": "cooking-classes",
+   "words": "cooking classes",
+   "group": "coaching"
+  },
+  {
+   "id": "language-tutoring",
+   "words": "language tutoring",
+   "group": "coaching"
+  },
+  {
+   "id": "math-tutoring",
+   "words": "math tutoring",
+   "group": "coaching"
+  },
+  {
+   "id": "test-preparation-tutoring",
+   "words": "test preparation tutoring",
+   "group": "coaching"
+  },
+  {
+   "id": "public-speaking-coaching",
+   "words": "public speaking coaching",
+   "group": "coaching"
+  },
+  {
+   "id": "writing-coaching",
+   "words": "writing coaching",
+   "group": "coaching"
+  },
+  {
+   "id": "parenting-classes",
+   "words": "parenting classes",
+   "group": "coaching"
+  },
+  {
+   "id": "mindfulness-classes",
+   "words": "mindfulness classes",
+   "group": "coaching"
+  },
+  {
+   "id": "group-workshops",
+   "words": "group workshops",
+   "group": "coaching"
+  },
+  {
+   "id": "online-coaching",
+   "words": "online coaching",
+   "group": "coaching"
+  },
+  {
+   "id": "coaching-packages",
+   "words": "coaching packages",
+   "group": "coaching"
+  },
+  {
+   "id": "lesson-planning",
+   "words": "lesson planning",
+   "group": "teaching"
+  },
+  {
+   "id": "classroom-activities",
+   "words": "classroom activities",
+   "group": "teaching"
+  },
+  {
+   "id": "teaching-resources",
+   "words": "teaching resources",
+   "group": "teaching"
+  },
+  {
+   "id": "online-teaching",
+   "words": "online teaching",
+   "group": "teaching"
+  },
+  {
+   "id": "homeschooling",
+   "words": "homeschooling",
+   "group": "teaching"
+  },
+  {
+   "id": "early-childhood-education",
+   "words": "early childhood education",
+   "group": "teaching"
+  },
+  {
+   "id": "stem-education",
+   "words": "stem education",
+   "group": "teaching"
+  },
+  {
+   "id": "science-experiments",
+   "words": "science experiments",
+   "group": "teaching"
+  },
+  {
+   "id": "reading-programs",
+   "words": "reading programs",
+   "group": "teaching"
+  },
+  {
+   "id": "special-education-resources",
+   "words": "special education resources",
+   "group": "teaching"
+  },
+  {
+   "id": "classroom-technology",
+   "words": "classroom technology",
+   "group": "teaching"
+  },
+  {
+   "id": "student-engagement",
+   "words": "student engagement",
+   "group": "teaching"
+  },
+  {
+   "id": "adult-education",
+   "words": "adult education",
+   "group": "teaching"
+  },
+  {
+   "id": "teaching-assistants",
+   "words": "teaching assistants",
+   "group": "teaching"
+  },
+  {
+   "id": "school-clubs",
+   "words": "school clubs",
+   "group": "teaching"
+  },
+  {
+   "id": "after-school-programs",
+   "words": "after school programs",
+   "group": "teaching"
+  },
+  {
+   "id": "educational-videos",
+   "words": "educational videos",
+   "group": "teaching"
+  },
+  {
+   "id": "learning-games",
+   "words": "learning games",
+   "group": "teaching"
+  },
+  {
+   "id": "curriculum-design",
+   "words": "curriculum design",
+   "group": "teaching"
+  },
+  {
+   "id": "teacher-productivity",
+   "words": "teacher productivity",
+   "group": "teaching"
+  },
+  {
+   "id": "study-skills",
+   "words": "study skills",
+   "group": "students"
+  },
+  {
+   "id": "exam-preparation",
+   "words": "exam preparation",
+   "group": "students"
+  },
+  {
+   "id": "note-taking",
+   "words": "note taking",
+   "group": "students"
+  },
+  {
+   "id": "college-applications",
+   "words": "college applications",
+   "group": "students"
+  },
+  {
+   "id": "scholarships",
+   "words": "scholarships",
+   "group": "students"
+  },
+  {
+   "id": "thesis-writing",
+   "words": "thesis writing",
+   "group": "students"
+  },
+  {
+   "id": "research-methods",
+   "words": "research methods",
+   "group": "students"
+  },
+  {
+   "id": "academic-writing",
+   "words": "academic writing",
+   "group": "students"
+  },
+  {
+   "id": "learning-to-code",
+   "words": "learning to code",
+   "group": "students"
+  },
+  {
+   "id": "data-science",
+   "words": "data science",
+   "group": "students"
+  },
+  {
+   "id": "language-learning",
+   "words": "language learning",
+   "group": "students"
+  },
+  {
+   "id": "student-budgets",
+   "words": "student budgets",
+   "group": "students"
+  },
+  {
+   "id": "student-startups",
+   "words": "student startups",
+   "group": "students"
+  },
+  {
+   "id": "internships",
+   "words": "internships",
+   "group": "students"
+  },
+  {
+   "id": "study-groups",
+   "words": "study groups",
+   "group": "students"
+  },
+  {
+   "id": "presentation-skills",
+   "words": "presentation skills",
+   "group": "students"
+  },
+  {
+   "id": "group-projects",
+   "words": "group projects",
+   "group": "students"
+  },
+  {
+   "id": "research-papers",
+   "words": "research papers",
+   "group": "students"
+  },
+  {
+   "id": "lab-skills",
+   "words": "lab skills",
+   "group": "students"
+  },
+  {
+   "id": "career-fairs",
+   "words": "career fairs",
+   "group": "students"
+  },
+  {
+   "id": "career-change",
+   "words": "career change",
+   "group": "careers"
+  },
+  {
+   "id": "job-search",
+   "words": "job search",
+   "group": "careers"
+  },
+  {
+   "id": "resume-writing",
+   "words": "resume writing",
+   "group": "careers"
+  },
+  {
+   "id": "cover-letters",
+   "words": "cover letters",
+   "group": "careers"
+  },
+  {
+   "id": "job-interviews",
+   "words": "job interviews",
+   "group": "careers"
+  },
+  {
+   "id": "portfolio-building",
+   "words": "portfolio building",
+   "group": "careers"
+  },
+  {
+   "id": "networking-events",
+   "words": "networking events",
+   "group": "careers"
+  },
+  {
+   "id": "salary-negotiation",
+   "words": "salary negotiation",
+   "group": "careers"
+  },
+  {
+   "id": "remote-work",
+   "words": "remote work",
+   "group": "careers"
+  },
+  {
+   "id": "side-hustles",
+   "words": "side hustles",
+   "group": "careers"
+  },
+  {
+   "id": "freelancing",
+   "words": "freelancing",
+   "group": "careers"
+  },
+  {
+   "id": "starting-a-business",
+   "words": "starting a business",
+   "group": "careers"
+  },
+  {
+   "id": "working-from-home",
+   "words": "working from home",
+   "group": "careers"
+  },
+  {
+   "id": "professional-development",
+   "words": "professional development",
+   "group": "careers"
+  },
+  {
+   "id": "leadership-skills",
+   "words": "leadership skills",
+   "group": "careers"
+  },
+  {
+   "id": "management-skills",
+   "words": "management skills",
+   "group": "careers"
+  },
+  {
+   "id": "mentoring",
+   "words": "mentoring",
+   "group": "careers"
+  },
+  {
+   "id": "personal-finance-basics",
+   "words": "personal finance basics",
+   "group": "careers"
+  },
+  {
+   "id": "time-management",
+   "words": "time management",
+   "group": "careers"
+  },
+  {
+   "id": "productivity",
+   "words": "productivity",
+   "group": "careers"
+  },
+  {
+   "id": "baking",
+   "words": "baking",
+   "group": "food"
+  },
+  {
+   "id": "sourdough-bread",
+   "words": "sourdough bread",
+   "group": "food"
+  },
+  {
+   "id": "cake-decorating",
+   "words": "cake decorating",
+   "group": "food"
+  },
+  {
+   "id": "meal-prep-business",
+   "words": "meal prep business",
+   "group": "food"
+  },
+  {
+   "id": "catering",
+   "words": "catering",
+   "group": "food"
+  },
+  {
+   "id": "food-trucks",
+   "words": "food trucks",
+   "group": "food"
+  },
+  {
+   "id": "home-cooking",
+   "words": "home cooking",
+   "group": "food"
+  },
+  {
+   "id": "recipe-development",
+   "words": "recipe development",
+   "group": "food"
+  },
+  {
+   "id": "food-photography",
+   "words": "food photography",
+   "group": "food"
+  },
+  {
+   "id": "food-blogging",
+   "words": "food blogging",
+   "group": "food"
+  },
+  {
+   "id": "coffee-roasting",
+   "words": "coffee roasting",
+   "group": "food"
+  },
+  {
+   "id": "tea-blends",
+   "words": "tea blends",
+   "group": "food"
+  },
+  {
+   "id": "preserves-and-jams",
+   "words": "preserves and jams",
+   "group": "food"
+  },
+  {
+   "id": "hot-sauce-making",
+   "words": "hot sauce making",
+   "group": "food"
+  },
+  {
+   "id": "chocolate-making",
+   "words": "chocolate making",
+   "group": "food"
+  },
+  {
+   "id": "vegan-cooking",
+   "words": "vegan cooking",
+   "group": "food"
+  },
+  {
+   "id": "cottage-food-business",
+   "words": "cottage food business",
+   "group": "food"
+  },
+  {
+   "id": "farm-to-table",
+   "words": "farm to table",
+   "group": "food"
+  },
+  {
+   "id": "food-markets",
+   "words": "food markets",
+   "group": "food"
+  },
+  {
+   "id": "cookbook-writing",
+   "words": "cookbook writing",
+   "group": "food"
+  },
+  {
+   "id": "community-events",
+   "words": "community events",
+   "group": "community"
+  },
+  {
+   "id": "nonprofit-fundraising",
+   "words": "nonprofit fundraising",
+   "group": "community"
+  },
+  {
+   "id": "volunteer-programs",
+   "words": "volunteer programs",
+   "group": "community"
+  },
+  {
+   "id": "local-clubs",
+   "words": "local clubs",
+   "group": "community"
+  },
+  {
+   "id": "neighborhood-projects",
+   "words": "neighborhood projects",
+   "group": "community"
+  },
+  {
+   "id": "community-gardens",
+   "words": "community gardens",
+   "group": "community"
+  },
+  {
+   "id": "mutual-aid",
+   "words": "mutual aid",
+   "group": "community"
+  },
+  {
+   "id": "youth-programs",
+   "words": "youth programs",
+   "group": "community"
+  },
+  {
+   "id": "arts-festivals",
+   "words": "arts festivals",
+   "group": "community"
+  },
+  {
+   "id": "open-mic-nights",
+   "words": "open mic nights",
+   "group": "community"
+  },
+  {
+   "id": "book-clubs",
+   "words": "book clubs",
+   "group": "community"
+  },
+  {
+   "id": "running-clubs",
+   "words": "running clubs",
+   "group": "community"
+  },
+  {
+   "id": "hiking-groups",
+   "words": "hiking groups",
+   "group": "community"
+  },
+  {
+   "id": "makerspaces",
+   "words": "makerspaces",
+   "group": "community"
+  },
+  {
+   "id": "community-radio",
+   "words": "community radio",
+   "group": "community"
+  },
+  {
+   "id": "local-history-projects",
+   "words": "local history projects",
+   "group": "community"
+  },
+  {
+   "id": "charity-events",
+   "words": "charity events",
+   "group": "community"
+  },
+  {
+   "id": "clubs-and-societies",
+   "words": "clubs and societies",
+   "group": "community"
+  },
+  {
+   "id": "online-communities",
+   "words": "online communities",
+   "group": "community"
+  },
+  {
+   "id": "event-sponsorship",
+   "words": "event sponsorship",
+   "group": "community"
+  },
+  {
+   "id": "gardening",
+   "words": "gardening",
+   "group": "outdoors"
+  },
+  {
+   "id": "urban-farming",
+   "words": "urban farming",
+   "group": "outdoors"
+  },
+  {
+   "id": "beekeeping",
+   "words": "beekeeping",
+   "group": "outdoors"
+  },
+  {
+   "id": "composting",
+   "words": "composting",
+   "group": "outdoors"
+  },
+  {
+   "id": "native-plants",
+   "words": "native plants",
+   "group": "outdoors"
+  },
+  {
+   "id": "houseplants",
+   "words": "houseplants",
+   "group": "outdoors"
+  },
+  {
+   "id": "outdoor-guiding",
+   "words": "outdoor guiding",
+   "group": "outdoors"
+  },
+  {
+   "id": "camping",
+   "words": "camping",
+   "group": "outdoors"
+  },
+  {
+   "id": "hiking",
+   "words": "hiking",
+   "group": "outdoors"
+  },
+  {
+   "id": "cycling",
+   "words": "cycling",
+   "group": "outdoors"
+  },
+  {
+   "id": "fishing",
+   "words": "fishing",
+   "group": "outdoors"
+  },
+  {
+   "id": "birdwatching",
+   "words": "birdwatching",
+   "group": "outdoors"
+  },
+  {
+   "id": "nature-photography",
+   "words": "nature photography",
+   "group": "outdoors"
+  },
+  {
+   "id": "trail-running",
+   "words": "trail running",
+   "group": "outdoors"
+  },
+  {
+   "id": "surfing",
+   "words": "surfing",
+   "group": "outdoors"
+  },
+  {
+   "id": "climbing",
+   "words": "climbing",
+   "group": "outdoors"
+  },
+  {
+   "id": "sailing",
+   "words": "sailing",
+   "group": "outdoors"
+  },
+  {
+   "id": "travel-planning",
+   "words": "travel planning",
+   "group": "outdoors"
+  },
+  {
+   "id": "budget-travel",
+   "words": "budget travel",
+   "group": "outdoors"
+  },
+  {
+   "id": "van-life",
+   "words": "van life",
+   "group": "outdoors"
+  },
+  {
+   "id": "electronics-projects",
+   "words": "electronics projects",
+   "group": "making"
+  },
+  {
+   "id": "robotics",
+   "words": "robotics",
+   "group": "making"
+  },
+  {
+   "id": "drones",
+   "words": "drones",
+   "group": "making"
+  },
+  {
+   "id": "home-automation",
+   "words": "home automation",
+   "group": "making"
+  },
+  {
+   "id": "smart-home",
+   "words": "smart home",
+   "group": "making"
+  },
+  {
+   "id": "maker-projects",
+   "words": "maker projects",
+   "group": "making"
+  },
+  {
+   "id": "laser-cutting",
+   "words": "laser cutting",
+   "group": "making"
+  },
+  {
+   "id": "product-design",
+   "words": "product design",
+   "group": "making"
+  },
+  {
+   "id": "inventions",
+   "words": "inventions",
+   "group": "making"
+  },
+  {
+   "id": "prototyping",
+   "words": "prototyping",
+   "group": "making"
+  },
+  {
+   "id": "hardware-startups",
+   "words": "hardware startups",
+   "group": "making"
+  },
+  {
+   "id": "repair-skills",
+   "words": "repair skills",
+   "group": "making"
+  },
+  {
+   "id": "bicycle-repair",
+   "words": "bicycle repair",
+   "group": "making"
+  },
+  {
+   "id": "sewing-machines",
+   "words": "sewing machines",
+   "group": "making"
+  },
+  {
+   "id": "restoration-projects",
+   "words": "restoration projects",
+   "group": "making"
+  },
+  {
+   "id": "small-business-marketing",
+   "words": "small business marketing",
+   "group": "business"
+  },
+  {
+   "id": "email-marketing",
+   "words": "email marketing",
+   "group": "business"
+  },
+  {
+   "id": "local-search-marketing",
+   "words": "local search marketing",
+   "group": "business"
+  },
+  {
+   "id": "search-engine-optimization",
+   "words": "search engine optimization",
+   "group": "business"
+  },
+  {
+   "id": "content-marketing",
+   "words": "content marketing",
+   "group": "business"
+  },
+  {
+   "id": "brand-building",
+   "words": "brand building",
+   "group": "business"
+  },
+  {
+   "id": "pricing-strategy",
+   "words": "pricing strategy",
+   "group": "business"
+  },
+  {
+   "id": "business-plans",
+   "words": "business plans",
+   "group": "business"
+  },
+  {
+   "id": "crowdfunding",
+   "words": "crowdfunding",
+   "group": "business"
+  },
+  {
+   "id": "affiliate-marketing",
+   "words": "affiliate marketing",
+   "group": "business"
+  },
+  {
+   "id": "customer-service",
+   "words": "customer service",
+   "group": "business"
+  },
+  {
+   "id": "customer-research",
+   "words": "customer research",
+   "group": "business"
+  },
+  {
+   "id": "market-research",
+   "words": "market research",
+   "group": "business"
+  },
+  {
+   "id": "competitor-research",
+   "words": "competitor research",
+   "group": "business"
+  },
+  {
+   "id": "sales-calls",
+   "words": "sales calls",
+   "group": "business"
+  },
+  {
+   "id": "partnerships",
+   "words": "partnerships",
+   "group": "business"
+  },
+  {
+   "id": "trade-shows",
+   "words": "trade shows",
+   "group": "business"
+  },
+  {
+   "id": "business-networking",
+   "words": "business networking",
+   "group": "business"
+  },
+  {
+   "id": "word-of-mouth",
+   "words": "word of mouth",
+   "group": "business"
+  },
+  {
+   "id": "referral-programs",
+   "words": "referral programs",
+   "group": "business"
+  }
+ ],
+ "everyday": [
+  {
+   "id": "e-sourdough",
+   "label": "sourdough baking",
+   "match": [
+    [
+     "sourdough"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "sourdough for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "sourdough starter tips"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common sourdough mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-baking",
+   "label": "baking",
+   "match": [
+    [
+     "bake",
+     "baking",
+     "baker",
+     "bread",
+     "cake",
+     "cakes",
+     "pastry",
+     "cookies",
+     "pie",
+     "pies",
+     "muffins"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "baking for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "easy bread recipes for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common baking mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-cooking",
+   "label": "cooking",
+   "match": [
+    [
+     "cook",
+     "cooking",
+     "meal",
+     "meals",
+     "recipe",
+     "recipes",
+     "chef",
+     "dinner",
+     "dinners",
+     "cuisine"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "easy cooking for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "weekly meal prep ideas"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common cooking mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-running",
+   "label": "running",
+   "match": [
+    [
+     "run",
+     "running",
+     "runner",
+     "runs",
+     "jog",
+     "jogging",
+     "marathon",
+     "race",
+     "races"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "beginner running plan"
+    },
+    {
+     "question": "learn",
+     "phrase": "running tips for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common running mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-triathlon",
+   "label": "triathlon training",
+   "match": [
+    [
+     "triathlon",
+     "triathlons",
+     "duathlon"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "triathlon training for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to train for a first triathlon"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common triathlon mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-cycling",
+   "label": "cycling",
+   "match": [
+    [
+     "cycle",
+     "cycling",
+     "cyclist",
+     "bike",
+     "biking",
+     "bicycle"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "cycling tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to build cycling endurance"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common cycling mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-swimming",
+   "label": "swimming",
+   "match": [
+    [
+     "swim",
+     "swimming",
+     "swimmer"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "swimming tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to swim longer"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common swimming mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-strength",
+   "label": "strength training",
+   "match": [
+    [
+     "gym",
+     "lift",
+     "lifting",
+     "strength",
+     "stronger",
+     "muscle",
+     "muscles",
+     "pushup",
+     "pushups",
+     "pullup",
+     "pullups",
+     "squat",
+     "squats",
+     "deadlift",
+     "dumbbells"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "beginner strength training routine"
+    },
+    {
+     "question": "learn",
+     "phrase": "home workout for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common gym mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-exercise",
+   "label": "an exercise habit",
+   "match": [
+    [
+     "exercise",
+     "exercising",
+     "workout",
+     "workouts",
+     "fit",
+     "fitter",
+     "fitness",
+     "active",
+     "shape",
+     "cardio"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to start exercising regularly"
+    },
+    {
+     "question": "learn",
+     "phrase": "simple home workouts for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common mistakes when starting to exercise"
+    }
+   ]
+  },
+  {
+   "id": "e-yoga",
+   "label": "yoga",
+   "match": [
+    [
+     "yoga",
+     "stretch",
+     "stretching",
+     "flexible",
+     "flexibility"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "yoga for beginners at home"
+    },
+    {
+     "question": "learn",
+     "phrase": "daily stretching routine"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common yoga mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-pilates",
+   "label": "pilates",
+   "match": [
+    [
+     "pilates"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "pilates for beginners at home"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to get better at pilates"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common pilates mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-walking",
+   "label": "walking and hiking",
+   "match": [
+    [
+     "walk",
+     "walking",
+     "walks",
+     "hike",
+     "hiking",
+     "steps"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "walking habit tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "hiking for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "what beginners miss about hiking"
+    }
+   ]
+  },
+  {
+   "id": "e-weight",
+   "label": "a healthy weight",
+   "match": [
+    [
+     "weight",
+     "pound",
+     "pounds",
+     "kilo",
+     "kilos",
+     "lbs",
+     "kg",
+     "slim",
+     "slimmer",
+     "leaner",
+     "overweight"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to reach a healthy weight"
+    },
+    {
+     "question": "learn",
+     "phrase": "simple healthy eating habits"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common weight loss mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-sugar",
+   "label": "eating less sugar",
+   "match": [
+    [
+     "stop",
+     "stopping",
+     "quit",
+     "quitting",
+     "cut",
+     "cutting",
+     "less",
+     "fewer",
+     "reduce",
+     "no",
+     "without",
+     "avoid",
+     "give",
+     "giving"
+    ],
+    [
+     "sugar",
+     "sugary",
+     "soda",
+     "sodas",
+     "sweets",
+     "candy",
+     "dessert",
+     "desserts",
+     "junk"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to eat less sugar"
+    },
+    {
+     "question": "learn",
+     "phrase": "healthy snack ideas"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common mistakes when cutting sugar"
+    }
+   ]
+  },
+  {
+   "id": "e-alcohol",
+   "label": "drinking less",
+   "match": [
+    [
+     "stop",
+     "stopping",
+     "quit",
+     "quitting",
+     "cut",
+     "cutting",
+     "less",
+     "fewer",
+     "reduce",
+     "no",
+     "without",
+     "avoid",
+     "give",
+     "giving",
+     "dry",
+     "sober",
+     "sobriety",
+     "moderate",
+     "moderation"
+    ],
+    [
+     "drink",
+     "drinking",
+     "drinks",
+     "alcohol",
+     "beer",
+     "wine",
+     "booze",
+     "sober",
+     "sobriety",
+     "drunk"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to drink less alcohol"
+    },
+    {
+     "question": "learn",
+     "phrase": "alcohol free drink ideas"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common mistakes when cutting back on drinking"
+    }
+   ]
+  },
+  {
+   "id": "e-eating",
+   "label": "healthy eating",
+   "match": [
+    [
+     "eat",
+     "eating",
+     "healthy",
+     "healthier",
+     "diet",
+     "nutrition",
+     "nutritious"
+    ],
+    [
+     "eat",
+     "eating",
+     "diet",
+     "nutrition",
+     "food",
+     "foods",
+     "vegetables",
+     "veggies",
+     "fruit",
+     "fruits",
+     "protein",
+     "meals",
+     "snacks",
+     "salad",
+     "salads",
+     "breakfast",
+     "lunch"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "healthy eating for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "easy healthy meal ideas"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common healthy eating mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-hydration",
+   "label": "drinking more water",
+   "match": [
+    [
+     "water",
+     "hydrated",
+     "hydration"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to drink more water"
+    },
+    {
+     "question": "learn",
+     "phrase": "simple hydration habits"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common hydration mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-sleep",
+   "label": "sleep",
+   "match": [
+    [
+     "sleep",
+     "sleeping",
+     "slept",
+     "asleep",
+     "bedtime",
+     "nap",
+     "naps",
+     "insomnia",
+     "rested"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to sleep better"
+    },
+    {
+     "question": "learn",
+     "phrase": "simple bedtime routine ideas"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common sleep habit mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-smoking",
+   "label": "quitting smoking",
+   "match": [
+    [
+     "smoke",
+     "smoking",
+     "smoker",
+     "cigarette",
+     "cigarettes",
+     "vape",
+     "vaping",
+     "nicotine",
+     "tobacco"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to quit smoking"
+    },
+    {
+     "question": "learn",
+     "phrase": "tips to stay smoke free"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common mistakes when quitting smoking"
+    }
+   ]
+  },
+  {
+   "id": "e-stress",
+   "label": "less stress",
+   "match": [
+    [
+     "stress",
+     "stressed",
+     "stressful",
+     "relax",
+     "relaxed",
+     "relaxing",
+     "calm",
+     "calmer",
+     "anxious",
+     "anxiety",
+     "worry",
+     "worrying",
+     "burnout",
+     "overwhelmed",
+     "unwind"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "simple ways to reduce stress"
+    },
+    {
+     "question": "learn",
+     "phrase": "daily relaxation habits"
+    },
+    {
+     "question": "gaps",
+     "phrase": "habits that make stress worse"
+    }
+   ]
+  },
+  {
+   "id": "e-screen-time",
+   "label": "less screen time",
+   "match": [
+    [
+     "stop",
+     "stopping",
+     "quit",
+     "quitting",
+     "cut",
+     "cutting",
+     "less",
+     "fewer",
+     "reduce",
+     "no",
+     "without",
+     "avoid",
+     "give",
+     "giving",
+     "limit",
+     "detox",
+     "break",
+     "off",
+     "down",
+     "offline"
+    ],
+    [
+     "screen",
+     "screens",
+     "phone",
+     "phones",
+     "scrolling",
+     "scroll",
+     "social",
+     "media",
+     "internet",
+     "apps",
+     "online",
+     "digital",
+     "tv",
+     "television",
+     "streaming"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to reduce screen time"
+    },
+    {
+     "question": "learn",
+     "phrase": "phone free habits that stick"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common screen time mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-routine",
+   "label": "a morning routine",
+   "match": [
+    [
+     "wake",
+     "waking",
+     "rise",
+     "morning",
+     "mornings",
+     "routine",
+     "routines"
+    ],
+    [
+     "early",
+     "earlier",
+     "morning",
+     "mornings",
+     "routine",
+     "routines",
+     "alarm",
+     "up"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to build a morning routine"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to wake up earlier"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common morning routine mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-energy",
+   "label": "more energy",
+   "match": [
+    [
+     "energy",
+     "energized",
+     "energetic",
+     "tired",
+     "exhausted"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to have more energy"
+    },
+    {
+     "question": "learn",
+     "phrase": "daily habits for more energy"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common habits that drain energy"
+    }
+   ]
+  },
+  {
+   "id": "e-meditation",
+   "label": "meditation",
+   "match": [
+    [
+     "meditate",
+     "meditation",
+     "meditating",
+     "mindfulness",
+     "mindful",
+     "breathwork"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "meditation for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to build a meditation habit"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common meditation mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-gratitude",
+   "label": "a happier outlook",
+   "match": [
+    [
+     "happy",
+     "happier",
+     "happiness",
+     "grateful",
+     "gratitude",
+     "positive",
+     "positivity",
+     "joy",
+     "optimistic",
+     "optimism"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "simple habits for a happier life"
+    },
+    {
+     "question": "learn",
+     "phrase": "daily gratitude practice"
+    },
+    {
+     "question": "gaps",
+     "phrase": "habits that hold back happiness"
+    }
+   ]
+  },
+  {
+   "id": "e-confidence",
+   "label": "confidence",
+   "match": [
+    [
+     "confident",
+     "confidence",
+     "shy",
+     "shyness",
+     "assertive",
+     "courage",
+     "brave",
+     "braver"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to build self confidence"
+    },
+    {
+     "question": "learn",
+     "phrase": "simple ways to feel more confident"
+    },
+    {
+     "question": "gaps",
+     "phrase": "habits that hurt confidence"
+    }
+   ]
+  },
+  {
+   "id": "e-patience",
+   "label": "patience",
+   "match": [
+    [
+     "patient",
+     "patience",
+     "impatient",
+     "temper",
+     "frustration",
+     "frustrated"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to be more patient"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to stay calm under pressure"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common triggers of impatience"
+    }
+   ]
+  },
+  {
+   "id": "e-journaling",
+   "label": "journaling",
+   "match": [
+    [
+     "journal",
+     "journals",
+     "journaling",
+     "diary"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "journaling for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "daily journaling prompts"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common journaling mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-focus",
+   "label": "focus",
+   "match": [
+    [
+     "procrastinate",
+     "procrastinating",
+     "procrastination",
+     "focus",
+     "focused",
+     "focusing",
+     "concentrate",
+     "concentration",
+     "distracted",
+     "distraction",
+     "distractions",
+     "productive",
+     "productivity"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to stop procrastinating"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to focus better"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common productivity mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-keep-in-touch",
+   "label": "staying in touch",
+   "match": [
+    [
+     "call",
+     "calls",
+     "calling",
+     "visit",
+     "visits",
+     "visiting",
+     "touch",
+     "contact",
+     "text",
+     "texting",
+     "write",
+     "letters",
+     "reach",
+     "reconnect"
+    ],
+    [
+     "mom",
+     "dad",
+     "mother",
+     "father",
+     "parents",
+     "grandma",
+     "grandpa",
+     "grandmother",
+     "grandfather",
+     "grandparents",
+     "family",
+     "friend",
+     "friends",
+     "sister",
+     "brother",
+     "siblings",
+     "cousin",
+     "cousins",
+     "relatives",
+     "aunt",
+     "uncle"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to stay in touch with family"
+    },
+    {
+     "question": "learn",
+     "phrase": "simple ways to keep in touch with friends"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to make time for family calls"
+    }
+   ]
+  },
+  {
+   "id": "e-family-time",
+   "label": "family time",
+   "match": [
+    [
+     "spend",
+     "spending",
+     "quality",
+     "together",
+     "time"
+    ],
+    [
+     "family",
+     "families",
+     "kids",
+     "kid",
+     "children",
+     "child",
+     "partner",
+     "wife",
+     "husband",
+     "spouse",
+     "parents",
+     "mom",
+     "dad",
+     "mother",
+     "father",
+     "grandparents"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to spend quality time with family"
+    },
+    {
+     "question": "learn",
+     "phrase": "family activity ideas at home"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to make more time for family"
+    }
+   ]
+  },
+  {
+   "id": "e-patient-parenting",
+   "label": "patient parenting",
+   "match": [
+    [
+     "patient",
+     "patience",
+     "impatient",
+     "calm",
+     "calmer",
+     "yell",
+     "yelling",
+     "gentle",
+     "angry",
+     "anger",
+     "temper",
+     "kinder"
+    ],
+    [
+     "kid",
+     "kids",
+     "child",
+     "children",
+     "toddler",
+     "toddlers",
+     "son",
+     "sons",
+     "daughter",
+     "daughters",
+     "teen",
+     "teens",
+     "teenager",
+     "teenagers",
+     "parent",
+     "parenting"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to be a more patient parent"
+    },
+    {
+     "question": "learn",
+     "phrase": "calm parenting tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to stay calm with kids"
+    }
+   ]
+  },
+  {
+   "id": "e-parenting",
+   "label": "parenting",
+   "match": [
+    [
+     "kid",
+     "kids",
+     "child",
+     "children",
+     "toddler",
+     "toddlers",
+     "son",
+     "sons",
+     "daughter",
+     "daughters",
+     "teen",
+     "teens",
+     "teenager",
+     "teenagers",
+     "parent",
+     "parenting",
+     "mom",
+     "dad",
+     "mother",
+     "father",
+     "fatherhood",
+     "motherhood"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "positive parenting tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to connect with your kids"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common parenting mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-wedding",
+   "label": "a wedding",
+   "match": [
+    [
+     "wedding",
+     "weddings"
+    ],
+    [
+     "wedding",
+     "weddings",
+     "marry",
+     "married",
+     "marriage",
+     "engaged",
+     "engagement"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "wedding planning checklist"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to plan a wedding on a budget"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common wedding planning mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-relationship",
+   "label": "a stronger relationship",
+   "match": [
+    [
+     "partner",
+     "wife",
+     "husband",
+     "spouse",
+     "marriage",
+     "married",
+     "relationship",
+     "girlfriend",
+     "boyfriend",
+     "romance",
+     "romantic"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "date night ideas at home"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to make more time for your partner"
+    },
+    {
+     "question": "learn",
+     "phrase": "simple ways to show appreciation"
+    }
+   ]
+  },
+  {
+   "id": "e-dating",
+   "label": "dating",
+   "match": [
+    [
+     "find",
+     "finding",
+     "meet",
+     "meeting",
+     "dating"
+    ],
+    [
+     "partner",
+     "someone",
+     "boyfriend",
+     "girlfriend",
+     "husband",
+     "wife",
+     "love",
+     "match",
+     "dating",
+     "relationship"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "dating tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to meet someone new"
+    },
+    {
+     "question": "learn",
+     "phrase": "first date ideas"
+    }
+   ]
+  },
+  {
+   "id": "e-volunteer",
+   "label": "volunteering",
+   "match": [
+    [
+     "volunteer",
+     "volunteering",
+     "volunteers",
+     "charity",
+     "charities",
+     "nonprofit",
+     "donate",
+     "donating",
+     "community"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to start volunteering"
+    },
+    {
+     "question": "learn",
+     "phrase": "volunteer ideas for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "what new volunteers should know"
+    }
+   ]
+  },
+  {
+   "id": "e-friends",
+   "label": "making friends",
+   "match": [
+    [
+     "friend",
+     "friends",
+     "friendship",
+     "friendships",
+     "social",
+     "people",
+     "lonely",
+     "loneliness"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to make friends as an adult"
+    },
+    {
+     "question": "learn",
+     "phrase": "ways to meet new people"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to keep friendships strong"
+    }
+   ]
+  },
+  {
+   "id": "e-dog",
+   "label": "a dog",
+   "match": [
+    [
+     "dog",
+     "dogs",
+     "puppy",
+     "puppies",
+     "pup"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to train a puppy"
+    },
+    {
+     "question": "learn",
+     "phrase": "dog training tips for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common dog training mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-pet",
+   "label": "a pet",
+   "match": [
+    [
+     "pet",
+     "pets",
+     "cat",
+     "cats",
+     "kitten",
+     "kittens"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "new pet owner tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to care for a new pet"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common new pet owner mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-promotion",
+   "label": "a promotion",
+   "match": [
+    [
+     "promote",
+     "promoted",
+     "promotion",
+     "promotions"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to get promoted at work"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to ask for a promotion"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common career mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-raise",
+   "label": "a raise",
+   "match": [
+    [
+     "ask",
+     "asking",
+     "negotiate",
+     "negotiating",
+     "higher",
+     "bigger",
+     "get",
+     "getting"
+    ],
+    [
+     "raise",
+     "salary",
+     "paid",
+     "paycheck",
+     "wage",
+     "wages"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to ask for a raise"
+    },
+    {
+     "question": "learn",
+     "phrase": "salary negotiation tips"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common salary negotiation mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-career-change",
+   "label": "a career change",
+   "match": [
+    [
+     "change",
+     "changing",
+     "switch",
+     "switching",
+     "new",
+     "pivot",
+     "transition",
+     "different"
+    ],
+    [
+     "career",
+     "careers",
+     "field",
+     "industry",
+     "profession"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to change careers"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to plan a career change"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common career change mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-job",
+   "label": "finding a new job",
+   "match": [
+    [
+     "job",
+     "jobs",
+     "hired",
+     "hiring",
+     "interview",
+     "interviews",
+     "resume",
+     "employed",
+     "employment",
+     "unemployed"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "job search tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to prepare for a job interview"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common job search mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-career",
+   "label": "career growth",
+   "match": [
+    [
+     "career",
+     "careers",
+     "professional",
+     "professionally"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "career growth tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to set career goals"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common career mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-leadership",
+   "label": "leadership",
+   "match": [
+    [
+     "leader",
+     "leaders",
+     "leadership",
+     "manager",
+     "managers",
+     "supervisor",
+     "lead",
+     "leading"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to be a better manager"
+    },
+    {
+     "question": "learn",
+     "phrase": "leadership skills for new managers"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common new manager mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-time",
+   "label": "time management",
+   "match": [
+    [
+     "time"
+    ],
+    [
+     "management",
+     "manage",
+     "managing",
+     "organize",
+     "organized",
+     "plan",
+     "productive",
+     "waste",
+     "wasting",
+     "schedule",
+     "scheduling",
+     "prioritize"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "time management tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to plan your week"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common time management mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-networking",
+   "label": "professional networking",
+   "match": [
+    [
+     "networking",
+     "network",
+     "contacts",
+     "connections",
+     "mentor",
+     "mentors",
+     "mentorship"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "professional networking tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to find a mentor"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common networking mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-freelance",
+   "label": "freelancing",
+   "match": [
+    [
+     "freelance",
+     "freelancing",
+     "freelancer",
+     "consulting",
+     "consultant",
+     "clients",
+     "client"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to start freelancing"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to find freelance clients"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common freelancing mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-side-hustle",
+   "label": "a side hustle",
+   "match": [
+    [
+     "side",
+     "extra",
+     "make",
+     "making",
+     "earn",
+     "earning"
+    ],
+    [
+     "hustle",
+     "income",
+     "money",
+     "cash",
+     "gig",
+     "gigs"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "side hustle ideas for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to start a side hustle"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common side hustle mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-selling-crafts",
+   "label": "selling handmade work",
+   "match": [
+    [
+     "sell",
+     "selling",
+     "sold",
+     "sales",
+     "sale",
+     "market",
+     "markets",
+     "fair",
+     "fairs",
+     "stall",
+     "stalls",
+     "booth",
+     "booths"
+    ],
+    [
+     "craft",
+     "crafts",
+     "handmade",
+     "art",
+     "artwork",
+     "prints",
+     "jewelry",
+     "candles",
+     "pottery",
+     "ceramics",
+     "knitting",
+     "crochet",
+     "woodworking",
+     "paintings",
+     "cards",
+     "soap",
+     "quilts",
+     "homemade"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to sell handmade crafts online"
+    },
+    {
+     "question": "learn",
+     "phrase": "craft fair tips for sellers"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to price handmade items"
+    }
+   ]
+  },
+  {
+   "id": "e-online-shop",
+   "label": "an online shop",
+   "match": [
+    [
+     "sell",
+     "selling",
+     "open",
+     "opening",
+     "start",
+     "starting",
+     "launch",
+     "launching",
+     "grow",
+     "growing",
+     "run"
+    ],
+    [
+     "online",
+     "ecommerce",
+     "internet"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to start an online shop"
+    },
+    {
+     "question": "learn",
+     "phrase": "online shop tips for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common online shop mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-business",
+   "label": "a small business",
+   "match": [
+    [
+     "start",
+     "starting",
+     "open",
+     "opening",
+     "launch",
+     "launching",
+     "run",
+     "running",
+     "own",
+     "build",
+     "grow",
+     "growing"
+    ],
+    [
+     "business",
+     "businesses",
+     "company",
+     "startup",
+     "bakery",
+     "cafe",
+     "restaurant",
+     "shop",
+     "store",
+     "salon",
+     "studio",
+     "brand"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to start a small business"
+    },
+    {
+     "question": "learn",
+     "phrase": "small business tips for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common small business mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-side-project",
+   "label": "side projects",
+   "match": [
+    [
+     "side",
+     "ship",
+     "launch",
+     "finish",
+     "finishing"
+    ],
+    [
+     "project",
+     "projects",
+     "app",
+     "apps",
+     "product",
+     "products",
+     "website",
+     "startup"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to finish a side project"
+    },
+    {
+     "question": "learn",
+     "phrase": "side project launch checklist"
+    },
+    {
+     "question": "gaps",
+     "phrase": "why side projects stall"
+    }
+   ]
+  },
+  {
+   "id": "e-website",
+   "label": "a website",
+   "match": [
+    [
+     "build",
+     "building",
+     "make",
+     "making",
+     "create",
+     "creating",
+     "start",
+     "design",
+     "designing"
+    ],
+    [
+     "website",
+     "websites",
+     "site"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to build a simple website"
+    },
+    {
+     "question": "learn",
+     "phrase": "website design tips for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common website mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-app",
+   "label": "an app",
+   "match": [
+    [
+     "build",
+     "building",
+     "make",
+     "making",
+     "create",
+     "creating",
+     "develop",
+     "developing",
+     "code",
+     "coding"
+    ],
+    [
+     "app",
+     "apps",
+     "application"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to build a first app"
+    },
+    {
+     "question": "learn",
+     "phrase": "app development for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common first app mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-book-publishing",
+   "label": "publishing a book",
+   "match": [
+    [
+     "publish",
+     "publishing",
+     "published"
+    ],
+    [
+     "book",
+     "books",
+     "novel",
+     "ebook",
+     "memoir",
+     "poetry"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to self publish a book"
+    },
+    {
+     "question": "learn",
+     "phrase": "book publishing for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common self publishing mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-debt",
+   "label": "paying off debt",
+   "match": [
+    [
+     "debt",
+     "debts",
+     "loan",
+     "loans",
+     "mortgage",
+     "owe",
+     "owed"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to pay off debt"
+    },
+    {
+     "question": "learn",
+     "phrase": "debt payoff plan for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common debt payoff mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-saving-travel",
+   "label": "saving for travel",
+   "match": [
+    [
+     "save",
+     "saving",
+     "savings",
+     "budget"
+    ],
+    [
+     "trip",
+     "trips",
+     "travel",
+     "vacation",
+     "holiday"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "saving money for travel"
+    },
+    {
+     "question": "learn",
+     "phrase": "budget travel tips"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common travel budget mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-saving-home",
+   "label": "saving for a home",
+   "match": [
+    [
+     "save",
+     "saving",
+     "savings"
+    ],
+    [
+     "house",
+     "home",
+     "apartment",
+     "deposit",
+     "condo"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "saving for a house deposit"
+    },
+    {
+     "question": "learn",
+     "phrase": "first home buying basics"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common first home buyer mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-home-buying",
+   "label": "buying a home",
+   "match": [
+    [
+     "buy",
+     "buying",
+     "purchase",
+     "own",
+     "owning"
+    ],
+    [
+     "house",
+     "home",
+     "apartment",
+     "condo"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "first home buying basics"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to get ready to buy a home"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common first home buyer mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-saving",
+   "label": "saving money",
+   "match": [
+    [
+     "save",
+     "saving",
+     "savings",
+     "emergency"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to save money each month"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to build an emergency fund"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common saving mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-budgeting",
+   "label": "budgeting",
+   "match": [
+    [
+     "budget",
+     "budgeting",
+     "budgets",
+     "expenses",
+     "finances",
+     "spending",
+     "frugal",
+     "overspending"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "simple budgeting for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to track your spending"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common budgeting mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-decluttering",
+   "label": "decluttering",
+   "match": [
+    [
+     "declutter",
+     "decluttering",
+     "organize",
+     "organizing",
+     "organized",
+     "tidy",
+     "tidying",
+     "clutter",
+     "minimalist",
+     "minimalism",
+     "mess",
+     "messy",
+     "closet"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "decluttering tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "simple home organizing ideas"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common decluttering mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-cleaning",
+   "label": "a clean home",
+   "match": [
+    [
+     "clean",
+     "cleaning",
+     "cleaner",
+     "chores",
+     "laundry",
+     "dishes",
+     "vacuum",
+     "vacuuming"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "simple cleaning routine"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to keep a clean home"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common cleaning mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-home-repair",
+   "label": "home repairs",
+   "match": [
+    [
+     "fix",
+     "fixing",
+     "repair",
+     "repairs",
+     "renovate",
+     "renovating",
+     "renovation",
+     "remodel",
+     "remodeling",
+     "maintain",
+     "maintenance",
+     "install",
+     "diy",
+     "paint",
+     "painting",
+     "build",
+     "building",
+     "update",
+     "upgrade"
+    ],
+    [
+     "house",
+     "home",
+     "room",
+     "rooms",
+     "kitchen",
+     "bathroom",
+     "deck",
+     "fence",
+     "roof",
+     "wall",
+     "walls",
+     "floor",
+     "floors",
+     "garage",
+     "yard",
+     "apartment",
+     "shed",
+     "porch",
+     "basement",
+     "furniture"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "basic home repair skills"
+    },
+    {
+     "question": "learn",
+     "phrase": "home maintenance checklist"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common diy home repair mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-moving",
+   "label": "moving home",
+   "match": [
+    [
+     "move",
+     "moving",
+     "relocate",
+     "relocating"
+    ],
+    [
+     "house",
+     "home",
+     "apartment",
+     "city",
+     "country",
+     "state",
+     "abroad",
+     "out",
+     "place"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "moving checklist"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to pack for a move"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common moving mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-gardening",
+   "label": "gardening",
+   "match": [
+    [
+     "garden",
+     "gardens",
+     "gardening",
+     "gardener",
+     "vegetable",
+     "vegetables",
+     "herbs",
+     "tomatoes",
+     "seeds",
+     "seedlings",
+     "plant",
+     "planting"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "vegetable gardening for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "small garden ideas"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common gardening mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-public-speaking",
+   "label": "public speaking",
+   "match": [
+    [
+     "public",
+     "speech",
+     "speeches",
+     "presentation",
+     "presentations",
+     "presenting",
+     "stage",
+     "audience"
+    ],
+    [
+     "speaking",
+     "speak",
+     "speaker",
+     "speech",
+     "speeches",
+     "talk",
+     "talks",
+     "presentation",
+     "presentations",
+     "presenting"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "public speaking tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to practice a speech"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common public speaking mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-chess",
+   "label": "chess",
+   "match": [
+    [
+     "chess"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "chess tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to improve at chess"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common chess mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-knitting",
+   "label": "knitting",
+   "match": [
+    [
+     "knit",
+     "knitting",
+     "knits",
+     "knitter"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "knitting for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "easy knitting patterns for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common knitting mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-crochet",
+   "label": "crochet",
+   "match": [
+    [
+     "crochet",
+     "crocheting",
+     "amigurumi"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "crochet for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "easy crochet patterns for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common crochet mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-sewing",
+   "label": "sewing",
+   "match": [
+    [
+     "sew",
+     "sewing",
+     "sewn",
+     "seamstress",
+     "tailoring"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "sewing for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "easy sewing patterns for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common sewing mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-woodworking",
+   "label": "woodworking",
+   "match": [
+    [
+     "woodworking",
+     "woodwork",
+     "woodworker",
+     "carpentry",
+     "carpenter",
+     "wooden",
+     "woodshop"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "woodworking for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "beginner woodworking plans"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common woodworking mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-pottery",
+   "label": "pottery",
+   "match": [
+    [
+     "pottery",
+     "potter",
+     "ceramics",
+     "ceramic",
+     "clay"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "pottery for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "beginner pottery techniques"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common pottery mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-dance",
+   "label": "dancing",
+   "match": [
+    [
+     "dance",
+     "dancing",
+     "dancer",
+     "dances",
+     "ballet",
+     "ballroom",
+     "tango",
+     "waltz"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "dance for beginners at home"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to get better at dancing"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner dance mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-singing",
+   "label": "singing",
+   "match": [
+    [
+     "sing",
+     "singing",
+     "singer",
+     "vocal",
+     "vocals",
+     "choir",
+     "karaoke"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "singing tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to practice singing at home"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner singing mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-songwriting",
+   "label": "songwriting",
+   "match": [
+    [
+     "songwriting",
+     "songwriter",
+     "song",
+     "songs",
+     "compose",
+     "composing",
+     "lyrics"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "songwriting tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to write a first song"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common songwriting mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-music",
+   "label": "learning an instrument",
+   "match": [
+    [
+     "guitar",
+     "piano",
+     "violin",
+     "drums",
+     "drum",
+     "ukulele",
+     "instrument",
+     "instruments",
+     "cello",
+     "bass",
+     "saxophone",
+     "sax",
+     "flute",
+     "trumpet",
+     "clarinet",
+     "keyboard",
+     "harmonica",
+     "banjo",
+     "mandolin",
+     "harp",
+     "chords"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to practice an instrument daily"
+    },
+    {
+     "question": "learn",
+     "phrase": "beginner music practice routine"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner music mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-golf",
+   "label": "golf",
+   "match": [
+    [
+     "golf",
+     "golfing",
+     "golfer"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "golf tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to practice golf at home"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common golf swing mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-tennis",
+   "label": "tennis",
+   "match": [
+    [
+     "tennis"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "tennis tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to improve a tennis serve"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common tennis mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-pickleball",
+   "label": "pickleball",
+   "match": [
+    [
+     "pickleball"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "pickleball tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to get better at pickleball"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common pickleball mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-climbing",
+   "label": "climbing",
+   "match": [
+    [
+     "climb",
+     "climbing",
+     "climber",
+     "bouldering"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "climbing for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to get stronger for climbing"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner climbing mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-martial-arts",
+   "label": "martial arts",
+   "match": [
+    [
+     "karate",
+     "judo",
+     "jiujitsu",
+     "taekwondo",
+     "boxing",
+     "kickboxing",
+     "martial",
+     "wrestling",
+     "kungfu"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "martial arts for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to train martial arts at home"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner martial arts mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-skiing",
+   "label": "skiing",
+   "match": [
+    [
+     "ski",
+     "skiing",
+     "skier",
+     "snowboard",
+     "snowboarding"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "skiing tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to get better at skiing"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner skiing mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-skating",
+   "label": "skating",
+   "match": [
+    [
+     "skate",
+     "skating",
+     "skateboard",
+     "skateboarding",
+     "rollerblading"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "skating for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to get better at skating"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner skating mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-soccer",
+   "label": "soccer",
+   "match": [
+    [
+     "soccer"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "soccer tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to get better at soccer"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common soccer mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-basketball",
+   "label": "basketball",
+   "match": [
+    [
+     "basketball"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "basketball tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to get better at basketball"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common basketball mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-horse-riding",
+   "label": "horse riding",
+   "match": [
+    [
+     "horse",
+     "horses",
+     "horseback",
+     "equestrian"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "horse riding for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to improve your riding"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner riding mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-diving",
+   "label": "diving",
+   "match": [
+    [
+     "scuba",
+     "diving",
+     "diver",
+     "snorkel",
+     "snorkeling",
+     "freediving"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "scuba diving for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to prepare for a first dive"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner diving mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-paddling",
+   "label": "paddling",
+   "match": [
+    [
+     "kayak",
+     "kayaking",
+     "canoe",
+     "canoeing",
+     "paddle",
+     "paddling",
+     "paddleboard",
+     "paddleboarding",
+     "rowing"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "kayaking for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "paddling tips for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner kayaking mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-acting",
+   "label": "acting",
+   "match": [
+    [
+     "acting",
+     "actor",
+     "actress",
+     "theater",
+     "theatre",
+     "audition",
+     "auditions",
+     "improv"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "acting for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to prepare for an audition"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner acting mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-juggling",
+   "label": "juggling",
+   "match": [
+    [
+     "juggle",
+     "juggling"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "juggling for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to juggle three balls"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common juggling mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-puzzles",
+   "label": "puzzles",
+   "match": [
+    [
+     "puzzle",
+     "puzzles",
+     "crossword",
+     "crosswords",
+     "sudoku",
+     "jigsaw"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "puzzle solving tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to get better at crosswords"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common sudoku mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-board-games",
+   "label": "board games",
+   "match": [
+    [
+     "board",
+     "tabletop",
+     "boardgame",
+     "boardgames"
+    ],
+    [
+     "game",
+     "games",
+     "gaming",
+     "boardgame",
+     "boardgames"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "board games for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to start a board game night"
+    },
+    {
+     "question": "learn",
+     "phrase": "strategy board games for beginners"
+    }
+   ]
+  },
+  {
+   "id": "e-crafts",
+   "label": "crafts",
+   "match": [
+    [
+     "craft",
+     "crafts",
+     "crafting",
+     "handmade"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "easy craft ideas for adults"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to start a craft hobby"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner craft mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-drawing",
+   "label": "drawing and painting",
+   "match": [
+    [
+     "draw",
+     "drawing",
+     "drawings",
+     "sketch",
+     "sketching",
+     "paint",
+     "painting",
+     "paintings",
+     "watercolor",
+     "art",
+     "artist",
+     "illustrate",
+     "illustration",
+     "doodle",
+     "doodling"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "drawing practice for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "daily sketching habit"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner drawing mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-photography",
+   "label": "photography",
+   "match": [
+    [
+     "photo",
+     "photos",
+     "photography",
+     "photographer",
+     "camera",
+     "pictures"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "photography tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to take better photos"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common photography mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-video",
+   "label": "making videos",
+   "match": [
+    [
+     "video",
+     "videos",
+     "film",
+     "filmmaking",
+     "filming",
+     "vlog",
+     "vlogging"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to make better videos"
+    },
+    {
+     "question": "learn",
+     "phrase": "video editing for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner video mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-video-channel",
+   "label": "a video channel",
+   "match": [
+    [
+     "channel",
+     "channels"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to grow a video channel"
+    },
+    {
+     "question": "learn",
+     "phrase": "video channel tips for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common new channel mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-podcast",
+   "label": "podcasting",
+   "match": [
+    [
+     "podcast",
+     "podcasts",
+     "podcasting",
+     "podcaster"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to start a podcast"
+    },
+    {
+     "question": "learn",
+     "phrase": "podcast tips for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common podcast mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-blog",
+   "label": "blogging",
+   "match": [
+    [
+     "blog",
+     "blogs",
+     "blogging",
+     "blogger"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to start a blog"
+    },
+    {
+     "question": "learn",
+     "phrase": "blog writing tips"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common blogging mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-newsletter",
+   "label": "a newsletter",
+   "match": [
+    [
+     "newsletter",
+     "newsletters"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to grow a newsletter"
+    },
+    {
+     "question": "learn",
+     "phrase": "newsletter writing tips"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common newsletter mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-audience",
+   "label": "growing an audience",
+   "match": [
+    [
+     "followers",
+     "audience",
+     "influencer",
+     "creator",
+     "subscribers"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to grow an audience online"
+    },
+    {
+     "question": "learn",
+     "phrase": "content ideas for new creators"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common mistakes growing an audience"
+    }
+   ]
+  },
+  {
+   "id": "e-stargazing",
+   "label": "stargazing",
+   "match": [
+    [
+     "astronomy",
+     "telescope",
+     "stargazing",
+     "constellations"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "stargazing for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to use a telescope"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner astronomy mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-birding",
+   "label": "birdwatching",
+   "match": [
+    [
+     "bird",
+     "birds",
+     "birding",
+     "birdwatching",
+     "birder"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "birdwatching for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to identify birds"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner birding mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-writing",
+   "label": "writing",
+   "match": [
+    [
+     "write",
+     "writing",
+     "writer",
+     "novel",
+     "novels",
+     "stories",
+     "story",
+     "poems",
+     "poetry",
+     "memoir",
+     "screenplay",
+     "author"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "daily writing habit tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to finish writing a novel"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner writing mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-travel",
+   "label": "travel",
+   "match": [
+    [
+     "travel",
+     "traveling",
+     "travelling",
+     "trip",
+     "trips",
+     "vacation",
+     "vacations",
+     "holiday",
+     "holidays",
+     "abroad",
+     "backpacking",
+     "countries",
+     "country",
+     "sightseeing",
+     "visit",
+     "visiting"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "travel planning for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to plan a trip on a budget"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common travel planning mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-reading",
+   "label": "reading",
+   "match": [
+    [
+     "read",
+     "reading",
+     "reader",
+     "books"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "reading habit tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to read more books"
+    },
+    {
+     "question": "learn",
+     "phrase": "new book recommendations"
+    }
+   ]
+  },
+  {
+   "id": "e-language",
+   "label": "learning a language",
+   "match": [
+    [
+     "spanish",
+     "french",
+     "german",
+     "italian",
+     "japanese",
+     "chinese",
+     "mandarin",
+     "korean",
+     "portuguese",
+     "arabic",
+     "hindi",
+     "russian",
+     "greek",
+     "dutch",
+     "swedish",
+     "turkish",
+     "hebrew",
+     "vietnamese",
+     "thai",
+     "polish",
+     "latin",
+     "english",
+     "language",
+     "languages",
+     "fluent",
+     "fluency",
+     "bilingual"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "language learning tips for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to practice speaking a new language"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common language learning mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-coding",
+   "label": "learning to code",
+   "match": [
+    [
+     "code",
+     "coding",
+     "program",
+     "programming",
+     "python",
+     "javascript",
+     "developer",
+     "software"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to learn to code as a beginner"
+    },
+    {
+     "question": "learn",
+     "phrase": "beginner coding projects"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common beginner coding mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-math",
+   "label": "math",
+   "match": [
+    [
+     "math",
+     "maths",
+     "algebra",
+     "calculus",
+     "statistics",
+     "geometry",
+     "arithmetic"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to get better at math"
+    },
+    {
+     "question": "learn",
+     "phrase": "math practice for adults"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common math mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-typing",
+   "label": "typing",
+   "match": [
+    [
+     "typing",
+     "typist"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to type faster"
+    },
+    {
+     "question": "learn",
+     "phrase": "touch typing practice for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common typing mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-driving",
+   "label": "learning to drive",
+   "match": [
+    [
+     "drive",
+     "driving",
+     "driver",
+     "drivers"
+    ],
+    [
+     "license",
+     "licence",
+     "test",
+     "learn",
+     "learning",
+     "lessons",
+     "permit",
+     "road"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "learning to drive tips"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to pass a driving test"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common driving test mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-studying",
+   "label": "studying",
+   "match": [
+    [
+     "study",
+     "studying",
+     "studies",
+     "degree",
+     "college",
+     "university",
+     "school",
+     "course",
+     "courses",
+     "class",
+     "classes",
+     "grades",
+     "semester",
+     "homework",
+     "diploma",
+     "graduate"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to study effectively"
+    },
+    {
+     "question": "learn",
+     "phrase": "study habits for adult learners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common study mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-exam",
+   "label": "exam preparation",
+   "match": [
+    [
+     "exam",
+     "exams",
+     "test",
+     "tests",
+     "certification",
+     "certified",
+     "certificate",
+     "license",
+     "licensing"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to study for an exam"
+    },
+    {
+     "question": "learn",
+     "phrase": "exam study tips for adults"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common exam preparation mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-health-habits",
+   "label": "healthy habits",
+   "match": [
+    [
+     "healthy",
+     "healthier",
+     "health",
+     "wellness",
+     "wellbeing"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "simple healthy habits for beginners"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to build healthy habits"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common healthy habit mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-habits",
+   "label": "building habits",
+   "match": [
+    [
+     "habit",
+     "habits",
+     "consistent",
+     "consistency",
+     "streak",
+     "discipline",
+     "disciplined"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to build a new habit"
+    },
+    {
+     "question": "learn",
+     "phrase": "habit tracking for beginners"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common habit building mistakes"
+    }
+   ]
+  },
+  {
+   "id": "e-new-skill",
+   "label": "learning a new skill",
+   "match": [
+    [
+     "skill",
+     "skills"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "how to learn a new skill fast"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to practice a new skill daily"
+    },
+    {
+     "question": "gaps",
+     "phrase": "common mistakes when learning a new skill"
+    }
+   ]
+  },
+  {
+   "id": "e-hobby",
+   "label": "a new hobby",
+   "match": [
+    [
+     "hobby",
+     "hobbies"
+    ]
+   ],
+   "searches": [
+    {
+     "question": "learn",
+     "phrase": "new hobby ideas for adults"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to start a new hobby"
+    },
+    {
+     "question": "learn",
+     "phrase": "how to stick with a hobby"
+    }
+   ]
+  }
+ ]
+}

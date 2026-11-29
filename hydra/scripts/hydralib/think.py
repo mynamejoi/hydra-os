@@ -228,11 +228,15 @@ def prompt(config, now=None, cwd=None, session=None, practice=False):
     for folder in (answers_folder(config["root"]), kept_folder(config["root"])):  # nothing left from a review before
         shutil.rmtree(folder, ignore_errors=True)
     try:
-        return _prompt(config, now, cwd, given, practice)
+        out = _prompt(config, now, cwd, given, practice)
     finally:
         review_fence.listed(config["root"], given["pages"], given["reads"], given["steps"], now=now,
                             session=os.environ.get("CLAUDE_CODE_SESSION_ID") if session is None else session,
-                            searches=given["searches"], search_ids=given["search_ids"])
+                            searches=given["searches"], search_ids=given["search_ids"], practice=practice)
+    if practice and not given["pages"]:  # nothing to save: its close comes next, in this turn, so the day is done
+        from . import context  # lazily: context reads think
+        context.day_done(config["root"], now)
+    return out
 
 
 def _prompt(config, now, cwd, given, practice=False):
@@ -343,5 +347,7 @@ def save(config, page, answer, part=None, done=False, most=ANSWER_MOST):
     if code != 0:
         raise Refused(line or "%s couldn't save it." % str(entry.get("title") or page))
     if done or part is None:  # the page's answer whole: with every page given saved, the review's fence lifts
-        review_fence.saved(config["root"], page)
+        if review_fence.saved(config["root"], page):  # the practice review's last page: its close comes next
+            from . import context  # lazily: context reads think
+            context.day_done(config["root"])
     return line or "Saved."

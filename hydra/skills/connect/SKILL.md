@@ -34,7 +34,7 @@ Keep every message short: one step, its link, and what happens next.
 ## 4. Check that it reads
 - Make one small read and report a count, never the contents: "I can see 214 nights of sleep since May."
 - A connector they just added reaches this conversation only once it's on here (step 2). If it isn't listed at all yet, a new conversation picks it up: say so, and that nothing is lost, since the page's own files are on this Mac. Never guess that it works.
-- A page reads a connector in the morning review, a scheduled task in the Claude app that runs only after their yes, and a dropped file in its daily read on this Mac.
+- A page reads a connector in the morning review, which the Claude app runs each morning only after their yes, and a dropped file in its daily read on this Mac.
 
 ## 5. Tell the page
 - Record it, after their yes: `hydra sources add <page> <service> --via <connector|file|typed> --reads "<what it reads>"`.

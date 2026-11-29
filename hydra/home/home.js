@@ -274,8 +274,10 @@
   /* The compact bar is made from the goals themselves, in their order, and shows once the band is off the top of the window. */
   const bars = gbar ? [...(gl5 ? gl5.children : [])].filter(r => r.matches('.g[data-g]')).map(r => {
     const s = document.createElement('span'); s.className = 'gi' + (r.classList.contains('off') ? ' off' : '') + (r.classList.contains('new') ? ' un' : ''); s.style.cssText = r.style.cssText;
-    s.innerHTML = '<span class="nm"></span><span class="gb"><i></i><b></b></span><em></em>';
-    s.firstChild.textContent = $('.gn', r).textContent; s.lastChild.textContent = r.dataset.pace || 'Not counted yet'; s._row = r; gbar.append(s); return s;
+    s.innerHTML = '<span class="nm"></span>' + ($('.gb', r) ? '<span class="gb"><i></i><b></b></span>' : '') + '<em></em>';  /* no track over nothing */
+    /* a goal with no pace yet, in the band's words: Claude checks in on one kept by hand, or by no page */
+    s.firstChild.textContent = $('.gn', r).textContent;
+    s.lastChild.textContent = r.dataset.pace || (['', 'goals'].includes(r.dataset.by || '') ? 'Claude checks in' : 'Not counted yet'); s._row = r; gbar.append(s); return s;
   }) : [];
   if (gbar && bars.length && band) new IntersectionObserver(([e]) => gbar.classList.toggle('show', !e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: '-56px 0px 0px 0px' }).observe(band);
 

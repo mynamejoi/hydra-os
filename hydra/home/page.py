@@ -329,6 +329,8 @@ def read(root, now=None):
         "tiles": [t for t in tiles if not t["engine"] and not t["hidden"]], "engines": [t for t in tiles if t["engine"]], "asked": asked[:3],
         "grid": grid(tiles, layout), "offers_left": offers_left(tiles, layout), "offers_any": any(t["offers"] for t in tiles),
         "name": name.strip().split(" ")[0][:24], "name_from": you.get("name_from") if isinstance(you, dict) else None,
+        "practice_owed": isinstance(you, dict) and you.get("practice_later") is True,  # the first day closed outside the folder
+        "first_done": isinstance(you, dict) and you.get("first_at") == "done",  # the first session done, as Hydra-OS reads it
         "out": lights_out(root, apps, today),
         "helpers": helpers_of(root),
         "sold": {p.get("id") for p in kit.shop_doc(root)["pages"] if isinstance(p, dict)},  # the Shop's pages, which a tile sets up
@@ -360,7 +362,22 @@ def first_run(root, goals):
     rows = [g for g in (kept.get("goals") if isinstance(kept, dict) else None) or [] if isinstance(g, dict)]
     examples = not ("first_goal" in stages or rows or goals["goals"] or goals.get("record"))
     return {"stages": stages, "examples": examples, "welcome": examples and "welcome" not in stages,
-            "handoff": examples and ("tour" in stages or (stages.get("welcome") or {}).get("how") == "skipped")}
+            "handoff": examples and ("tour" in stages or (stages.get("welcome") or {}).get("how") == "skipped"),
+            "recorded": isinstance(doc, dict) and doc.get("contract") == "stages/v1"}  # a home from before the record has none
+
+
+def review_waits(model):
+    """Whether the morning review is on but its task isn't made yet, which only the practice review makes, in a chat
+    inside the Hydra-OS folder: on a home with the first run's stage record, before practice_review is in it (done, or
+    off and turned on again, when Claude makes the task at the next message), and before a first day set up with no
+    practice review owed (set_up, as an update records an older home's first day, or you.json's first_at done, as
+    Hydra-OS reads it too; you.json's practice_later when the day closed outside the folder). A home with no record,
+    from before it, has its task already."""
+    f = model.get("first") or {}
+    stages = f.get("stages") or {}
+    if model["settings"].get("review") is not True or not f.get("recorded") or "practice_review" in stages:
+        return False
+    return not (("set_up" in stages or model.get("first_done")) and not model.get("practice_owed"))
 
 
 def suggestion(model):
@@ -597,7 +614,8 @@ def band(model):
             cols = "--n:%d;--n3:%d;--n2:%d" % (max(2, min(5, n)), max(2, min(3, n)), 2)
             body = '<ul class="gl5" style="%s">%s</ul>' % (cols, "".join(kit.goal_item(r, home=True) for r in readings))
     else:
-        rows = "".join('<li%s><span class="gn">%s</span>%s%s</li>' % (kit._attrs(*kit._goal_style(r)), esc(r["text"]), kit.goal_bar(r), kit.goal_status(r))
+        rows = "".join('<li%s><span class="gn">%s</span>%s%s</li>' % (kit._attrs(*kit._goal_style(r)), esc(r["text"]), kit.goal_bar(r) if kit.has_track(r) else "",
+                                                                      kit.goal_status(r))
                        for r in readings)
         if not readings and model["first"]["examples"]:  # an example goal, a step quieter, beside the slot the first one lands in
             body = ('<ul class="gl5 gcards n1" style="--n:1"><li class="g exm" style="--c:var(--goals);--at:25%%;--due:28%%"><span class="extag">%s</span>'
@@ -882,6 +900,7 @@ HELP_LINE = "Ask Claude anything in the chat beside this page."
 # Hydra-OS's two background helpers, Home's server and the tick, as config.json's "helpers" says: the line under Help's row
 HELPERS = {"on": "Home and the daily reads start when you log in.", "off": "Home and the daily reads start with a Hydra-OS chat."}
 HELP_ROWS = {"review": "Each morning Claude reads your pages and puts the day's moves on Home. It uses some of your Claude plan each morning.",  # its plan use
+             "review_waits": "Starts after your practice review.",  # on, before the practice review has made its task
              "repair": "For a page that hasn't updated. Hydra-OS checks itself, fixes what it can and says what it changed.",
              "privacy": "What stays on your Mac, and what leaves it."}
 CONTACT = re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
@@ -974,7 +993,8 @@ def helpers_of(root):
 
 def help_page(model):
     """Help at /help/: its first line, then its rows, each button done on the page:
-    the morning review, On with Turn off or Off with Turn on; the background helpers, the same, and no row when
+    the morning review, On with Turn off or Off with Turn on, and while it's on but its task isn't made yet, when it
+    starts, with Turn off; the background helpers, the same, and no row when
     config.json can't say which; Copy a report, whose button shows the report's exact text before its
     Copy (help.js); Repair; Privacy; and the contact address once help.json holds one. Then the plain answers under a
     quiet "Questions", each opening on a tap, so the first view stays clean; the two lines about Claude and Anthropic;
@@ -988,7 +1008,7 @@ def help_page(model):
     row = lambda name, said, end="", more="", ident="": '<li class="hr"%s><div><b>%s</b><p>%s</p></div>%s%s</li>' % (
         ' id="%s"' % ident if ident else "", esc(name), esc(said), end, more)
     rows = [row(HELP_TOUR[0], HELP_TOUR[1], '<a class="cta" href="/?tour=1" target="_top">%s</a>' % esc(HELP_TOUR[2]), ident="tour"),  # replays the welcome and the tour
-            row("Morning review: %s" % ("On." if on else "Off."), HELP_ROWS["review"],
+            row("Morning review: %s" % (HELP_ROWS["review_waits"] if review_waits(model) else "On." if on else "Off."), HELP_ROWS["review"],
                 '<button type="button" class="cta" id="do-review" data-do="review" data-fields=\'{"on": %s}\' data-then="reload">Turn %s</button>'
                 % ("false" if on else "true", "off" if on else "on"))]
     if turn:
@@ -1135,8 +1155,9 @@ def stamp(root, today, now=None):
         h.update(("past due: %s\n" % " ".join(sorted(a for a in apps if past_due(root, a, apps, now)))).encode("utf-8"))
     # the first run's stages as Home draws them, not the record's time: a stage that changes nothing here rebuilds nothing
     first = first_run(root, {"goals": [], "record": []})
-    h.update(("first run: %s %s %s %s %s\n" % (first["examples"], first["welcome"], first["handoff"], "handoff" in first["stages"],
-                                                (first["stages"].get("practice_review") or {}).get("at", ""))).encode("utf-8"))
+    # (whether there's a record at all isn't part of it: setup, or an update, makes it before Home is first built)
+    h.update(("first run: %s %s %s %s %s %s\n" % (first["examples"], first["welcome"], first["handoff"], "handoff" in first["stages"],
+                                                   (first["stages"].get("practice_review") or {}).get("at", ""), "set_up" in first["stages"])).encode("utf-8"))
     for path in inputs(root):
         try:
             st = os.stat(path)

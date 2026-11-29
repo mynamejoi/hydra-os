@@ -137,6 +137,34 @@ def by_words(d, today):
     return "By %s %d%s" % (FULL_MONTHS[d.month - 1], d.day, ", %d" % d.year if d >= year_on else "")
 
 
+PASSED = "Its date has passed."  # as a goal past its date says it everywhere
+
+
+def and_words(words):
+    """["a target", "a date"] as "a target and a date", three as "a, b and c", one as itself (Goals'
+    common.and_words)."""
+    words = list(words)
+    if len(words) < 2:
+        return "".join(words)
+    return ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def missing(goal):
+    """What a goal still needs before it's read, in a page's words, so a page asks only for that: ["a target",
+    "a date"], one of them, or [] (Goals' reading.missing)."""
+    return [w for w, gone in (("a target", goal.get("target") is None or goal.get("start") is None),
+                              ("a date", goal.get("by") is None)) if gone]
+
+
+def checks_in(by, today):
+    """A goal no page counts, before it's counted: the person's own date, then that Claude checks in on it ("By
+    June 30. Claude checks in on this with you."); "Its date has passed." once that date is behind it; the line
+    alone with no date (Goals' reading.checks_in)."""
+    if by is None:
+        return CHECKS_IN
+    return "%s %s" % (PASSED if by < today else by_words(by, today) + ".", CHECKS_IN)
+
+
 def clock(t):
     """7:40 am"""
     return "%d:%02d %s" % (t.hour % 12 or 12, t.minute, "am" if t.hour < 12 else "pm")
@@ -255,8 +283,8 @@ def _who(goal, read, app):
     title = app["title"]
     if not app.get("installed"):
         return "Add %s to count this." % title
-    if not read:
-        return "%s counts it once it has a target and a date." % title
+    if not read:  # only what it still needs
+        return "%s counts it once it has %s." % (title, and_words(missing(goal)) or "a target and a date")
     needs = (app.get("needs") or "").strip()
     if needs and not app.get("has_source"):  # a file dropped on its page is "in"; anything else is "connected"
         thing = needs.split(" ", 1)[1] if " " in needs else needs
@@ -316,7 +344,7 @@ def read_goal(goal, entry, app, today, stale=False, move=None, quiet=False):
         caption = "%s. %s" % (measured, who)
         needs = ((app or {}).get("needs") or "").strip()
         if not app or app.get("id") == "goals":  # no page counts it: the day's check-in asks about it
-            caption = who = CHECKS_IN
+            caption, who = checks_in(by, today), CHECKS_IN  # with the person's own date once it's set
             if not read:
                 measured = CHECKS_IN.rstrip(".")
         elif read and app.get("installed") and drop and needs and not app.get("has_source"):  # no data in yet
@@ -357,7 +385,7 @@ def read_goal(goal, entry, app, today, stale=False, move=None, quiet=False):
         "app": app["id"] if app else None, "app_title": app["title"] if app else "", "accent": app.get("accent") if app else None,
         "installed": bool(app and app.get("installed")),
         "state": state, "word": word, "caption": caption, "share": share if shown or state == "done" else None,
-        "plan": plan if shown or state == "done" else None, "figure": figure, "line": line, "measured": measured, "who": who,
+        "plan": plan if shown or state == "done" else None, "figure": figure, "line": line, "missing": missing(goal), "measured": measured, "who": who,
         "in_hand": in_hand, "move": move if shown and not stale and state not in ("on", "ahead") else None,
         "review_off": bool(quiet and not move and shown and not stale and state not in ("on", "ahead")),
         "step": step, "do": do, "counted_to": upto.isoformat() if upto else None,
@@ -496,10 +524,18 @@ def read_goals(root, today=None, app=None, now=None):
 # ---------------------------------------------------------------------------------------------------------------
 # The parts
 
+def has_track(reading):
+    """Whether a goal's track has something to show: its progress, or the plan's mark past its start. A goal kept by
+    Claude's check-ins has no share, and one just started has nothing on it yet: on Home they draw no track at all."""
+    share, plan = reading.get("share"), reading.get("plan")
+    return share is not None and (share > 0 or (plan or 0) > 0)
+
+
 def goal_bar(reading):
-    """A goal's small plot: a bar filled to its share, with a tick where the plan has today."""
+    """A goal's small plot: a bar filled to its share, with a tick where the plan has today. With no share, nothing:
+    no track over nothing (its callers draw it only where has_track finds something on it)."""
     if reading["share"] is None:
-        return '<span class="gb no" role="img" aria-label="No progress to show yet."><i></i><b></b></span>'
+        return ""
     return '<span class="gb" role="img" aria-label="%d%% of the way. The plan has %d%% by today."><i></i><b></b></span>' % (
         _pc(reading["share"]), _pc(reading["plan"]))
 
@@ -534,7 +570,7 @@ def goal_status(reading):
     """A goal's one status line: its word, then its caption. A word never stands alone. A goal with no target or date
     yet says what Goals' list says for it, "Not counted yet"."""
     if reading["state"] == "new" and not reading["line"]:
-        return '<span class="gs">%s</span>' % esc(CHECKS_IN if reading.get("app") in (None, "goals") else NOT_COUNTED)
+        return '<span class="gs">%s</span>' % esc(reading["caption"] if reading.get("app") in (None, "goals") else NOT_COUNTED)
     said = " ".join(t for t in (reading["caption"], reading.get("step", "")) if t)
     if reading["state"] == "new":
         return '<span class="gs">%s</span>' % esc(said)
@@ -570,7 +606,8 @@ def goal_item(reading, home=False, under=""):
     move = ""
     if reading["move"]:  # the measuring app's suggestion; none on pace or ahead
         move = '<span class="mv">Next: %s</span>' % esc(reading["move"]["text"])
-    return head + name + goal_bar(reading) + goal_status(reading) + move + under + "</li>"
+    bar = goal_bar(reading) if has_track(reading) else ""  # no track over nothing, wherever a goal shows
+    return head + name + bar + goal_status(reading) + move + under + "</li>"
 
 
 def field(ident, label, placeholder, maxlength=120, hint="done", label_cls="", short="", aria="", button="Save", kind="text", low=""):
@@ -611,7 +648,7 @@ SOMETHING_ELSE = "Working toward something else? Tell Claude, in the chat beside
 # tip's sentence, "Goals are set by telling Claude, in the chat beside this page.", so it isn't said twice.
 DAY_ZERO = GOAL_LINE
 DAY_ZERO_EXAMPLES = ("Swim twice a week", "Walk three times a week", "Read 12 books this year")
-DAY_ZERO_ROWS = "Your goals show here, with how each one is going."  # under day zero's three faint rows
+DAY_ZERO_ROWS = "Your goals show here, with how each one is going."  # day zero's last line: what shows here
 
 
 def goal_field(page_app=None, first=True, examples=False, label=None, placeholder=None, ident="e-goal", quiet=False):
@@ -643,7 +680,8 @@ def goals_band(readings, tally_words="", page_app=None, new=False, block="goals"
     if readings and not new:
         body = '<ul class="gl2">%s</ul>' % "".join(goal_item(r, under=under.get(r["id"], "")) for r in readings)
     else:
-        rows = "".join('<li%s><span class="gn">%s</span>%s%s%s</li>' % (_attrs(*_goal_style(r)), esc(r["text"]), goal_bar(r), goal_status(r),
+        rows = "".join('<li%s><span class="gn">%s</span>%s%s%s</li>' % (_attrs(*_goal_style(r)), esc(r["text"]),
+                                                                     goal_bar(r) if has_track(r) else "", goal_status(r),
                                                                      under.get(r["id"], "")) for r in readings)
         body = '<div class="g0"><ul class="g0l">%s</ul>%s</div>' % (rows, goal_field(
             page_app, label="Add a goal" if readings else "No goal yet", placeholder="Add a goal in a line, then Return", quiet=quiet) if ask else "")
@@ -1201,14 +1239,15 @@ def _goal_row(reading, selected):
     name = '<button type="button" class="gn"%s>%s</button>' % (
         _attrs(data_pick=reading["id"], aria_controls="d-" + reading["id"], aria_pressed="true" if selected else "false"), esc(reading["text"]))
     if new and not reading["line"]:  # no target or date yet: its detail says so, once
-        status = '<p class="gs">%s</p>' % esc(CHECKS_IN if reading.get("app") in (None, "goals") else NOT_COUNTED)
+        status = '<p class="gs">%s</p>' % esc(reading["caption"] if reading.get("app") in (None, "goals") else NOT_COUNTED)
     elif new:  # its caption, then its step, each on its own line, in the band's words: one state, one phrase
         status = '<p class="gs">%s</p>%s' % (esc(reading["caption"]), '<p class="sv"><span>%s</span></p>' % esc(reading["step"]) if reading.get("step") else "")
     elif reading["caption"]:
         status = '<p class="gs"><b>%s</b> · %s</p>' % (esc(reading["word"]), esc(reading["caption"]))
     else:
         status = '<p class="gs"><b>%s</b></p>' % esc(reading["word"])
-    return "<li%s>%s%s%s</li>" % (_attrs(classes, style, data_g=reading["id"], data_item=reading["id"]), name, goal_bar(reading), status)
+    bar = goal_bar(reading) if has_track(reading) else ""  # no track over nothing, as on Home
+    return "<li%s>%s%s%s</li>" % (_attrs(classes, style, data_g=reading["id"], data_item=reading["id"]), name, bar, status)
 
 
 def goals_list(readings, tally_words="", record=(), selected=None, block="goals"):
@@ -1226,9 +1265,8 @@ def goals_list(readings, tally_words="", record=(), selected=None, block="goals"
     if not rows:  # day zero, one tile
         said = ["\u201c%s\u201d" % esc(t) for t in DAY_ZERO_EXAMPLES]
         zero = ('<p class="cl0" id="e-add">%s<span>%s</span></p><p class="egs0">Like %s or %s.</p>'
-                '<ul class="rows faint" aria-hidden="true">%s</ul><p class="via">%s</p>') % (
-            icon("message"), esc(DAY_ZERO), ", ".join(said[:-1]), said[-1],
-            '<li class="gr"><span class="gb no"><i></i><b></b></span></li>' * 3, esc(DAY_ZERO_ROWS))
+                '<p class="via">%s</p>') % (  # its words alone: no track over nothing, not even a placeholder's
+            icon("message"), esc(DAY_ZERO), ", ".join(said[:-1]), said[-1], esc(DAY_ZERO_ROWS))
         return '<section%s>%s%s</section>' % (_attrs("t list new", aria_labelledby="h-" + block), head, zero)
     add = '<div class="addg">%s</div>' % _something_else()
     ended = ""
@@ -1276,6 +1314,12 @@ def _date_entry(gid, today):
     return ('<div%s><div class="edit" hidden>%s<button type="button" class="lk" data-cancel>Cancel</button></div>%s</div>') % (
         _attrs("ent", id="e-date-" + gid, data_act="set", data_field="by", data_value="", **_saves(gid)),
         field("e-date-%s-i" % gid, "", "", aria="Its new date. Return saves it.", kind="date", low=tomorrow), saved_line("e-date-%s-u" % gid))
+
+
+def no_plot(reading):
+    """Why a goal has no plot yet, naming only what it still needs: "A goal's plot draws once it has a target and
+    its first counted day."""
+    return "A goal's plot draws once it has %s." % and_words(list(reading.get("missing") or []) + ["its first counted day"])
 
 
 def _set_entry(gid, line):
@@ -1386,7 +1430,7 @@ def goal_detail(reading, today, shown=True, you_said=None):
         parts.append(("auto", '<p class="dnext">Next: %s%s</p>' % (esc(reading["move"]["text"]), '<span>%s</span>' % esc(why) if why else "")))
     elif reading.get("review_off"):  # where Next would be, while they said no to the morning review
         parts.append(("auto", '<p class="dnext nrv">%s %s</p>' % (esc(REVIEW_OFF), REVIEW_ON)))
-    plot = goal_plot(reading, today) or '<p class="via">%s</p>' % esc(NO_PLOT)
+    plot = goal_plot(reading, today) or '<p class="via">%s</p>' % esc(no_plot(reading))
     parts.append(("minmax(0,1fr)", '<div class="picw">%s</div>' % plot))
     counted = last_counted(reading)
     if counted:
@@ -1406,12 +1450,12 @@ def goal_detail(reading, today, shown=True, you_said=None):
     # read as done while it's still active (the kit's read_goal gives `status`, as Goals' reading.py does)
     status = reading.get("status") or ("aside" if reading["state"] == "aside" else "active" if reading["in_hand"] else "done")
     if status == "active" and unset:  # its one move until it has a target and a date
-        quiet.append('<button type="button" class="tb" data-edit="e-set-%s">Set a target and a date</button>' % esc(gid))
+        quiet.append('<button type="button" class="tb" data-edit="e-set-%s">Set %s</button>' % (esc(gid), esc(and_words(reading.get("missing") or ["a target", "a date"]))))
         edits += _set_entry(gid, line)
     elif status == "active":
         if not missed:
             quiet.append('<button type="button" class="tb" data-edit="e-set-%s">%s</button>' % (
-                esc(gid), "Change target or date" if line else "Set a target and a date"))
+                esc(gid), "Change target or date" if line else "Set %s" % and_words(reading.get("missing") or ["a target", "a date"])))
             edits += _set_entry(gid, line)
         quiet.append('<button type="button" class="tb" data-edit="e-why-%s">Edit why</button>' % esc(gid))
         edits += _why_entry(gid, reading["why"])
