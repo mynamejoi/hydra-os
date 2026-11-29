@@ -17,7 +17,7 @@ import json
 import os
 
 from . import config as cfg
-from . import catalog, files, panel, registry, settings, sources, stages, think, you
+from . import catalog, files, panel, registry, review_fence, settings, sources, stages, think, you
 
 # The first session's lines, said in these words or close to them, never naming checksum, signature, path, version,
 # hook, task, plugin, repo or projects. Home greets them by their account's first name, so their name is never asked.
@@ -333,13 +333,12 @@ def not_made(hydra="hydra", then="."):
 
 
 def full_hydra(root):
-    """Hydra-OS's command by its own path, as a chat with no hydra on its PATH runs it: ~/ for the home folder."""
-    import shlex
-    path = os.path.join(root, "hydra", "bin", "hydra")
-    return files.tilde(path) if files.tilde(path).startswith("~/") else shlex.quote(path)
+    """Hydra-OS's command by its own path, as a chat with no hydra on its PATH runs it: ~/ for the home folder, else the
+    whole path, quoted when it needs it, as the fence takes it (review_fence.own_command)."""
+    return review_fence.own_command(root)
 
 
-HYDRA_HERE = "In this chat, Hydra-OS's command is %s: wherever Hydra-OS's lines here say hydra, run that."
+HYDRA_HERE = review_fence.HYDRA_HERE  # one line, as the fence's refusal of plain hydra gives it too
 
 
 def install_chat(root, session):

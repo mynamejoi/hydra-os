@@ -98,7 +98,9 @@ CHAT_NEXT = ("Next: they read everything you write here, as you work too, so wri
              "\"Hydra-OS is open beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done.\" If the app says the Browser pane is hidden, say instead, in these words: \"Home is ready. Press Cmd+Shift+B to show it beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done.\" From their next message until the first day is done, this chat leads it, moved or not: at "
              "each of their messages, whatever it says, \"OK.\" included, that comes with no Hydra-OS first-session "
              "guidance of its own, run `%s first` "
-             "and follow what it prints. Never tell them to open a new chat. Whenever they ask about anything you "
+             "and follow what it prints. Never tell them to open a new chat. Leave the morning review to the first "
+             "day's steps, which make it from their Hydra-OS folder, so it runs there. Whenever they ask about "
+             "anything you "
              "checked or did, answer fully and plainly.")
 CHAT_FAILED = ("Tell them that this step didn't finish and that nothing was changed, then offer to try again from "
                "here. On their yes, run this same hydra-setup again.")

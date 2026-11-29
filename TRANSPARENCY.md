@@ -68,7 +68,7 @@ Claude reaches your own services only in your chats and in the morning review: t
 
 ## The morning review
 
-On from setup, as the install's one sentence says: in the chat you installed from, Claude makes a scheduled task in the Claude app, "Hydra-OS morning review", daily at 07:40, whose whole prompt is "Run hydra think and follow what it prints. If there's no hydra command here, stop." In any other chat, Claude asks you first. It uses a little of your Claude plan each day, and a bit more on Mondays, when Research looks into your goals, in `~/Hydra-OS`, under the fence above. Turn it off on Help, and each run stops at once, with nothing done; ask Claude to turn it off, or remove Hydra-OS, and Claude deletes the task. It never deletes itself. You can pause or delete it in the Claude app, any time.
+On from setup, as the install's one sentence says: at your first day's practice review, once the chat you installed from is in your Hydra-OS folder, Claude makes a scheduled task in the Claude app, "Hydra-OS morning review", daily at 07:40, whose whole prompt is "Run hydra think and follow what it prints. If there's no hydra command here, stop." In any other chat, Claude asks you first. It uses a little of your Claude plan each day, and a bit more on Mondays, when Research looks into your goals, in `~/Hydra-OS`, under the fence above. Turn it off on Help, and each run stops at once, with nothing done; ask Claude to turn it off, or remove Hydra-OS, and Claude deletes the task. It never deletes itself. You can pause or delete it in the Claude app, any time.
 
 ## No telemetry
 

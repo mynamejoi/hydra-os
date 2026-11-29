@@ -10,7 +10,15 @@ fence is kept by session id. Finance's lock still refuses every money tool not o
   <root>/hydra/think/listed.json   {"at", "pages", "saved", "reads", "steps", "searches"}: what hydra think gave last
 
 A session comes under the fence twice over: the hook puts it there when it sees one of its Bash commands start hydra
-think, and hydra think does, from CLAUDE_CODE_SESSION_ID, which Claude Code gives every command it runs. The fence
+think, and hydra think does, from CLAUDE_CODE_SESSION_ID, which Claude Code gives every command it runs.
+
+The fence starts only on a command that will run. The hook takes hydra think's own commands with the folder's own
+hydra in each spelling Hydra-OS gives: its whole path, bare or quoted, ~/ for the home folder (tilde_form), and plain
+hydra only in a chat whose start ran in the folder, the only one with it on its PATH. It takes two things Claude writes
+around them as well: a trailing 2>&1, and a leading cd into the folder itself then &&. A command that reads as the
+review's start but isn't one it takes is refused and fences nothing, so the chat goes on as it was and its next
+command runs. Plain hydra in a chat the app moved in is refused with HYDRA_HERE, the line that names this chat's
+command, as its guidance names it. The fence
 lifts once every page given has saved (hydra think save <id> without --part, or hydra think done <id>), and for a
 session 30 minutes after its last listed call, so a long review is never let out while a page is unsaved.
 
@@ -33,12 +41,14 @@ tool the app holds back, so a listed read can be called, and reaches nothing.
 import datetime
 import os
 import re
+import shlex
 import unicodedata
 
 from . import files, settings
 
 MINUTES = 30
 REFUSED = "During the morning review, Claude uses only hydra think and the reads it lists."
+HYDRA_HERE = "In this chat, Hydra-OS's command is %s: wherever Hydra-OS's lines here say hydra, run that."
 SEARCH_REFUSED = "During the morning review, Claude searches only for exactly what a page listed."
 # a save in any other form (the general line didn't say what was wrong)
 SAVE_REFUSED = ("During the morning review, write each answer with the Write tool to the path hydra think named, then "
@@ -60,7 +70,7 @@ TOOL = re.compile(r"^mcp__(.+?)__(.+)$")
 ID = re.compile(r"(?i)(?:^|[^0-9a-f])[0-9a-f]{8}[-_][0-9a-f]{4}[-_][0-9a-f]{4}[-_][0-9a-f]{4}[-_][0-9a-f]{12}(?:$|[^0-9a-f])")
 NAMED = re.compile(r"\bmcp__[A-Za-z0-9_-]+?__[A-Za-z0-9_-]+")  # a tool a step's sentence names
 START = re.compile(r"(?:^|[^\w.-])hydra[\"']?\s+think\b(?!\s+(?:save|done)\b)")  # wider than the commands that pass
-SAVING = re.compile(r"""^\s*(?:"[^"]*/hydra"|'[^']*/hydra'|(?:\S*/)?hydra)\s+think\s+(?:save|done)\b""")  # a save, any form
+SAVING = re.compile(r"""^\s*(?:cd\s+\S+\s+&&\s+)?(?:"[^"]*/hydra"|'[^']*/hydra'|(?:\S*/)?hydra)\s+think\s+(?:save|done)\b""")  # a save, any form
 PAGE = r"[a-z][a-z0-9-]{0,23}"
 PART = r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}"
 PAGE_ID = re.compile(PAGE)
@@ -228,21 +238,44 @@ def live(root, now=None):
     return any(now - _when(t["last"]) < datetime.timedelta(minutes=MINUTES) for t in _sessions(root).values())
 
 
-def think_command(command, root):
+def _short(path):
+    """path with ~/ for the home folder, when the home folder holds it and the rest needs no quoting; "" otherwise."""
+    short = files.tilde(unicodedata.normalize("NFC", path))
+    return short if short.startswith("~/") and shlex.quote(short[2:]) == short[2:] else ""
+
+
+def tilde_form(root):
+    """The folder's own hydra with ~/ for the home folder, as ~/Hydra-OS/hydra/bin/hydra, when the home folder holds it
+    and the rest needs no quoting; "" otherwise. The shell expands ~ to that same home folder, so it's the same
+    program."""
+    return _short(os.path.join(root, "hydra", "bin", "hydra"))
+
+
+def own_command(root):
+    """The folder's own hydra as a chat with no hydra on its PATH is given it: tilde_form, else its whole path, quoted
+    when it needs it. The fence takes it, and its refusal of plain hydra there names it (HYDRA_HERE)."""
+    return tilde_form(root) or shlex.quote(os.path.join(root, "hydra", "bin", "hydra"))
+
+
+def think_command(command, root, plain=True):
     """Whether a Bash command is one of hydra think's own, exactly: hydra think [--practice], hydra think done <id>,
     or hydra think
-    save <id> [--part <id>] with its answer in one quoted heredoc or one single-quoted --answer. Nothing may follow,
-    so no other command rides along, and a quoted heredoc's body is never run."""
+    save <id> [--part <id>] with its answer in one quoted heredoc or one single-quoted --answer. Before it, at most a cd
+    into the folder itself then &&; after it, at most 2>&1. Nothing else may come before or after, so no other command
+    rides along, and a quoted heredoc's body is never run. hydra is the folder's own by its whole path, bare or quoted,
+    or by tilde_form's, and plain hydra too where it's on the chat's PATH (plain)."""
     nfc = lambda t: unicodedata.normalize("NFC", t)  # an accented root, spelled either way, is one path
     own = re.escape(nfc(os.path.join(root, "hydra", "bin", "hydra")))
-    hydra = r"(?:hydra|%s|\"%s\"|'%s')" % (own, own, own)
+    short, folder, near = tilde_form(root), re.escape(nfc(root)), _short(root)
+    hydra = r"(?:%s|\"%s\"|'%s'%s%s)" % (own, own, own, "|" + re.escape(short) if short else "", "|hydra" if plain else "")
+    cd = r"(?:cd (?:%s/?|\"%s\"|'%s'%s) && )?" % (folder, folder, folder, "|%s/?" % re.escape(near) if near else "")
     save = r"%s think save %s(?: --part %s)?" % (hydra, PAGE, PART)
     text = nfc(command.strip())
-    if re.fullmatch(r"%s think(?: --practice)?|%s think done %s|%s(?: --answer '[^']*')?" % (hydra, hydra, PAGE, save),
-                    text):
+    if re.fullmatch(r"%s(?:%s think(?: --practice)?|%s think done %s|%s(?: --answer '[^']*')?)(?: 2>&1)?"
+                    % (cd, hydra, hydra, PAGE, save), text):
         return True  # a save on its own takes the answer the Write tool put at its path (think.answer_path)
     lines = text.split("\n")
-    head = re.fullmatch(r"%s <<\s?(['\"])([A-Za-z_][A-Za-z0-9_]*)\1" % save, lines[0].rstrip())
+    head = re.fullmatch(r"%s%s <<\s?(['\"])([A-Za-z_][A-Za-z0-9_]*)\1" % (cd, save), lines[0].rstrip())
     if not head or len(lines) < 2:
         return False
     end = head.group(2)
@@ -277,23 +310,45 @@ def same_tool(called, listed_tool):
     return a.group(1) == b.group(1) or bool(ID.search(a.group(1))) or bool(ID.search(b.group(1)))
 
 
+def _started(root, session):
+    """Whether this chat's start ran in the folder, so plain hydra is on its PATH (hydralib/session.py)."""
+    from . import session as chats  # lazily: only for a command that reads as one of hydra think's
+    return chats.started(root, session)
+
+
+def take(command, root, session):
+    """(taken, why) for a Bash command, as one of hydra think's own that will run as it is (think_command). Plain hydra
+    in a chat the app moved in isn't on its PATH, so it's refused with HYDRA_HERE, which names this chat's command."""
+    if think_command(command, root, plain=False):
+        return True, ""
+    if think_command(command, root):  # plain hydra
+        return (True, "") if _started(root, session) else (False, HYDRA_HERE % own_command(root))
+    return False, SAVE_REFUSED if SAVING.match(command) else REFUSED
+
+
 def decide(root, event, now=None):
-    """(allowed, why) for one tool call. Only a session under the fence is checked."""
+    """(allowed, why) for one tool call. Only a session under the fence is checked, and the fence starts only on a
+    command that will run: a command that reads as the review's start but isn't taken is refused and fences nothing."""
     now = _now(now)
     session = str(event.get("session_id") or "")
     name = str(event.get("tool_name") or "")
     args = event.get("tool_input") if isinstance(event.get("tool_input"), dict) else {}
     command = args.get("command") if name == "Bash" and isinstance(args.get("command"), str) else None
-    if command is not None and START.search(command):
-        bind(root, session, now)
+    if command is not None and START.search(command):  # the fence starts only on a command that will run
+        taken, why = take(command, root, session)
+        if taken:
+            bind(root, session, now)
+        elif under(root, session, now) is None:
+            return False, why  # refused, and nothing fenced: the chat goes on as it was
     since = under(root, session, now)
     if since is None or name in FREE:
         return True, ""
     if command is not None:
-        if think_command(command, root):
+        taken, why = take(command, root, session)
+        if taken:
             touch(root, session, now)
             return True, ""
-        return False, SAVE_REFUSED if SAVING.match(command) else REFUSED
+        return False, why
     doc = files.read_json(listed_path(root), {})
     doc = doc if isinstance(doc, dict) else {}
     at = _when(doc.get("at"))
