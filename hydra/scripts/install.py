@@ -52,7 +52,7 @@ sys.path.insert(0, HERE)
 
 from hydralib import claude as cl  # noqa: E402
 from hydralib import config as cfg  # noqa: E402
-from hydralib import applog, files, health, jobs, pages, registry, settings, shop, space, stages, tools, you  # noqa: E402
+from hydralib import applog, browser, files, health, jobs, pages, registry, settings, shop, space, stages, tools, you  # noqa: E402
 from hydralib import release as builds  # noqa: E402  (Setup takes a release folder of that name)
 
 PLUGIN = os.path.dirname(HERE)  # <release>/hydra/<version>
@@ -84,30 +84,22 @@ CHAT_STEPS = ("Adding your pages…", "Starting them…")
 CHAT_DONE = "Hydra-OS is set up."
 # what Claude does next, carried by setup's own last lines: the plugin's skills load only in a chat in the Hydra-OS
 # folder, so the chat that runs setup has only these. Claude tells the person in its own words
-CHAT_NEXT = ("Next: they read everything you write here, as you work too, so write all of it in everyday words they "
-             "know, such as \"the download\", \"your Hydra-OS folder\" or \"the morning review\", rather than words "
-             "such as checksum, signature, key, fingerprint, path, version, hook, task, plugin, scope, repo or "
-             "projects, which are for when they ask. Start your reply with this line, on its own, in these words: "
-             "\"I checked the download, and it's the real Hydra-OS.\" Keep the check to that line; more is for when "
-             "they ask. Then write this line in the chat before you call the folder change, so they read it before "
-             "the app's cards: \"Installed. Now I'm moving this chat into your new Hydra-OS folder, so I can save "
-             "things for you, and opening Home beside it. If the app asks, click Allow.\" Then move this chat into %s "
-             "with the Claude app's own "
-             "folder change. Then open Home in the Browser pane by its address, %s, in one tab: this chat hasn't "
-             "moved yet in this turn, so open it by that address, never by a launch file. Then say, in these words: "
-             "\"Hydra-OS is open beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done.\" If the app says the Browser pane is hidden, say instead, in these words: \"Home is ready. Press Cmd+Shift+B to show it beside this chat. Press Show me around on the page. It takes a minute. I'll be here when you're done.\" From their next message until the first day is done, this chat leads it, moved or not: at "
-             "each of their messages, whatever it says, \"OK.\" included, that comes with no Hydra-OS first-session "
-             "guidance of its own, run `%s first` "
-             "and follow what it prints. Never tell them to open a new chat. Leave the morning review to the first "
-             "day's steps, which make it from their Hydra-OS folder, so it runs there. Whenever they ask about "
-             "anything you "
-             "checked or did, answer fully and plainly.")
-CHAT_FAILED = ("Tell them that this step didn't finish and that nothing was changed, then offer to try again from "
-               "here. On their yes, run this same hydra-setup again.")
-CHAT_SAY_IT = ("Tell them that, in your own words. Once they've renamed it, offer to try again, and on their yes, run "
-               "this same hydra-setup again.")
-CHAT_UNFINISHED = (' After that, tell them about each line above that starts "Something didn\'t finish setting up", and '
-                   'offer to finish it: on their yes, run this same hydra-setup again.')
+CHAT_NEXT = ("Setup finished. The download check's result is the line install.sh printed before setup's own, "
+             "to tell them as it is. They may be new to Claude, so everyday words help; nothing here is private, "
+             "so answer anything they ask in full. %s The morning review isn't made here: the first day asks them, "
+             "and it's made only at their yes, from their Hydra-OS folder, so it runs there. If they tell you their "
+             "goal here instead, `%s first` prints the first day's next step.")
+# what setup's last step did: Home opened in their own web browser, or, with Home's server not answering or nothing
+# opened, its address for them to open
+HOME_OPENED = ("Home has opened in their web browser, at %s, and its walkthrough starts there; its last button opens a "
+               "Claude chat in their Hydra-OS folder for their first goal.")
+HOME_NOT_OPENED = ("Home didn't open by itself, so it's theirs to open in their web browser, at %s; its walkthrough starts "
+                   "there, and its last button opens a Claude chat in their Hydra-OS folder for their first goal.")
+CHAT_FAILED = ("This step didn't finish, and nothing was changed. Running this same hydra-setup again, at "
+               "their yes, picks it up from here.")
+CHAT_SAY_IT = ("Once they've renamed it, running this same hydra-setup again, at their yes, picks it up.")
+CHAT_UNFINISHED = (' Each line above that starts "Something didn\'t finish setting up" is a part still to finish: '
+                   'running this same hydra-setup again, at their yes, finishes it.')
 CHAT_BROKE = "Hydra-OS's setup stopped on something it didn't expect."
 TICK_FAILED = "Hydra-OS couldn't check what's due on this Mac yet. Running this same setup again finishes it."
 TICK_WAIT = 20  # seconds for the tick's own job, started by setup, to write what's due
@@ -225,9 +217,7 @@ class Setup:
             if fresh:
                 settings.mark_whats_new(self.root, str((registry.app(self.root, registry.MAIN) or {}).get("version")
                                                        or "0"))
-                # the install line said yes to the morning review; declining its card on day one turns it off
-                settings.write(self.root, settings.review_set(settings.read(self.root), True,
-                                                              datetime.datetime.now().astimezone()))
+                # the morning review isn't on until their yes on the first day, which records it on
                 stages.start(self.root)
             self.leave_public_list()
             self.python_tidy()
@@ -248,7 +238,7 @@ class Setup:
         finally:
             shutil.rmtree(os.path.join(self.root, "hydra", ".setup"), ignore_errors=True)
         self.self_test()
-        try:  # the chat setup ran in, whose own words asked for the morning review
+        try:  # the chat setup ran in, kept in the folder's record of its chats
             from hydralib import session
             session.set_install(self.root, str(self.env.get("CLAUDE_CODE_SESSION_ID") or ""))
         except OSError:
@@ -259,8 +249,12 @@ class Setup:
             if not ok:
                 unfinished = True
                 print("Something didn't finish setting up: %s." % mid(said))
+        home = "http://localhost:%d" % self.config["home"]["port"]
+        # at its very end, Home in their own web browser, its walkthrough the first thing they see: only with Home's
+        # server answering, and through the one opener, which records it under a test switch and opens nothing for a test
+        shown = self.checks.get("server", (True, ""))[0] and browser.opened(home, self.env, "Home")
         print(CHAT_DONE, flush=True)
-        print(CHAT_NEXT % (tilde(self.root), "http://localhost:%d" % self.config["home"]["port"],
+        print(CHAT_NEXT % ((HOME_OPENED if shown else HOME_NOT_OPENED) % home,
                            tilde(os.path.join(self.root, "hydra", "bin", "hydra"))) +
               (CHAT_UNFINISHED if unfinished else ""), flush=True)
         return 0

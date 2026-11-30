@@ -13,12 +13,13 @@ A session comes under the fence twice over: the hook puts it there when it sees 
 think, and hydra think does, from CLAUDE_CODE_SESSION_ID, which Claude Code gives every command it runs.
 
 The fence starts only on a command that will run. The hook takes hydra think's own commands with the folder's own
-hydra in each spelling Hydra-OS gives: its whole path, bare or quoted, ~/ for the home folder (tilde_form), and plain
-hydra only in a chat whose start ran in the folder, the only one with it on its PATH. It takes two things Claude writes
+hydra in each spelling Hydra-OS gives: its whole path, bare or quoted, ~/ for the home folder (tilde_form), or $HOME/
+or ${HOME}/ for it, bare or in double quotes, and plain hydra only in a chat whose start ran in the folder, the only one
+with it on its PATH. It takes two things Claude writes
 around them as well: a trailing 2>&1, and a leading cd into the folder itself then &&. A command that reads as the
 review's start but isn't one it takes is refused and fences nothing, so the chat goes on as it was and its next
-command runs. Plain hydra in a chat the app moved in is refused with HYDRA_HERE, the line that names this chat's
-command, as its guidance names it. The fence
+command runs: with OUTSIDE, the plain fact of this chat's command, or, for plain hydra in a chat the app moved in,
+HYDRA_HERE, the line its guidance names it with. Under the fence, the review's own lines. The fence
 lifts once every page given has saved (hydra think save <id> without --part, or hydra think done <id>), and for a
 session 30 minutes after its last listed call, so a long review is never let out while a page is unsaved.
 
@@ -49,6 +50,8 @@ from . import files, settings
 MINUTES = 30
 REFUSED = "During the morning review, Claude uses only hydra think and the reads it lists."
 HYDRA_HERE = "In this chat, Hydra-OS's command is %s: wherever Hydra-OS's lines here say hydra, run that."
+# outside a review, a think-looking command the fence doesn't take: the plain fact of this chat's own
+OUTSIDE = "Hydra-OS's review command in this chat is %s think, on its own in a command (2>&1 after it is fine)."
 SEARCH_REFUSED = "During the morning review, Claude searches only for exactly what a page listed."
 # a save in any other form (the general line didn't say what was wrong)
 SAVE_REFUSED = ("During the morning review, write each answer with the Write tool to the path hydra think named, then "
@@ -263,11 +266,17 @@ def think_command(command, root, plain=True):
     save <id> [--part <id>] with its answer in one quoted heredoc or one single-quoted --answer. Before it, at most a cd
     into the folder itself then &&; after it, at most 2>&1. Nothing else may come before or after, so no other command
     rides along, and a quoted heredoc's body is never run. hydra is the folder's own by its whole path, bare or quoted,
-    or by tilde_form's, and plain hydra too where it's on the chat's PATH (plain)."""
+    by tilde_form's, or with $HOME/ or ${HOME}/ for the home folder, bare or in double quotes, and plain hydra too where
+    it's on the chat's PATH (plain)."""
     nfc = lambda t: unicodedata.normalize("NFC", t)  # an accented root, spelled either way, is one path
     own = re.escape(nfc(os.path.join(root, "hydra", "bin", "hydra")))
     short, folder, near = tilde_form(root), re.escape(nfc(root)), _short(root)
-    hydra = r"(?:%s|\"%s\"|'%s'%s%s)" % (own, own, own, "|" + re.escape(short) if short else "", "|hydra" if plain else "")
+    home = []
+    if short:  # the same file with the home folder spelled by the shell's own HOME
+        rest = re.escape(short[2:])
+        home = [r"\$HOME/" + rest, r"\$\{HOME\}/" + rest, r'"\$HOME/' + rest + '"', r'"\$\{HOME\}/' + rest + '"']
+    hydra = r"(?:%s)" % "|".join([own, '"%s"' % own, "'%s'" % own] + ([re.escape(short)] if short else []) + home +
+                                 (["hydra"] if plain else []))
     cd = r"(?:cd (?:%s/?|\"%s\"|'%s'%s) && )?" % (folder, folder, folder, "|%s/?" % re.escape(near) if near else "")
     save = r"%s think save %s(?: --part %s)?" % (hydra, PAGE, PART)
     text = nfc(command.strip())
@@ -338,8 +347,9 @@ def decide(root, event, now=None):
         taken, why = take(command, root, session)
         if taken:
             bind(root, session, now)
-        elif under(root, session, now) is None:
-            return False, why  # refused, and nothing fenced: the chat goes on as it was
+        elif under(root, session, now) is None:  # refused, and nothing fenced: the chat goes on as it was
+            moved = think_command(command, root) and not _started(root, session)  # plain hydra, not on its PATH
+            return False, (HYDRA_HERE if moved else OUTSIDE) % own_command(root)
     since = under(root, session, now)
     if since is None or name in FREE:
         return True, ""
