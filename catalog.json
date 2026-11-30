@@ -217,7 +217,7 @@
   "core": {
     "version": "1.2.3",
     "zip": "hydra-1.2.3.zip",
-    "sha256": "7d1994684348f5f2d8f1e3978fd9ecc5cb317d739a888b16b6a1b8e5f4fc7509",
+    "sha256": "959fdc2e41ec4434119e48cf98cc6ed331433daa55ca1c58064abc75fe84c530",
     "notes": [
       "A welcome and a short tour of Home. Help's Show me around plays it again.",
       "Claude walks you through your first goal and a practice morning review.",

@@ -13,7 +13,7 @@ Hydra-OS puts your pages in a Hydra-OS folder on your Mac, with its own copy of 
 Paste this line into a new chat in the Claude app's Code tab and send it. Claude sets everything up in about a minute. The app may show a card asking your permission before a command runs; whether to allow it is yours. When it's done, Home opens in your web browser with a short walkthrough.
 
 ```text
-Install Hydra-OS from https://github.com/mynamejoi/hydra-os/tree/candidate with its helpers, following its README, and tell me before the app asks my permission.
+Install Hydra-OS from https://github.com/mynamejoi/hydra-os/tree/candidate with its helpers, following its README, and tell me before the Claude app asks for my permission.
 ```
 
 You need a Mac with macOS 13 or later, the Claude app and a Claude plan (Pro or higher), and nothing else: no Apple developer tools, no Terminal.
