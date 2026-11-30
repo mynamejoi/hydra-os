@@ -7,12 +7,13 @@ and prints one line with a path and counts. Home's server runs it before serving
 app's progress is newer than the page; a save and the run call build() themselves.
 
 - **What it shows,** top to bottom: "Home / Goals" with its one line, "Each goal, from start to finish."; the goals,
-  a stack of cards in the file's order, one of them open; and the kit's footer with the privacy sentence.
+  a stack of cards in the file's order, one of them open; and the kit's footer, with Help and Privacy.
 - **The open goal** is the one that needs the person first (its date passed, then behind, then one not counted that
   waits on them, then one that can't be told), else the first; `?g=<id>` opens another, as Home's band links it.
-- **Inside each goal:** "You said", their newest check-in answer from the last 28 days with its day, else their own
-  words for why it matters; and who keeps it: "Kept by hand", or the page that counts it, or can once it's added from
-  the Shop, from where, in that page's own words (its `fits.what`).
+- **Inside each goal:** where it stands in one line, its number first and then the plain pace ("5 of 12 books · on
+  track for Nov 20"); "You said", their newest check-in answer from the last 28 days with its day, else their own
+  words for why it matters; and who keeps it: "You update this", or "Tracked by" the page that counts it, or the page
+  that can once it's added from the Shop, from where, in that page's own words (its `fits.what`).
 - **Every goal is read the one way,** by the kit's kit.read_goals, as Home's band reads them, so the two can't disagree.
   Everything on it is the kit's: its goals block is the kit's stack (kit.goals_stack).
 """

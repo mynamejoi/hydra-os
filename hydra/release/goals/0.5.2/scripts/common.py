@@ -21,7 +21,6 @@ DAY = re.compile(r"\d{4}-\d\d-\d\d")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 FULL_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
                "November", "December")
-WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
 class NotSetUp(Exception):
@@ -188,11 +187,6 @@ def day_words(d: dt.date, today: dt.date) -> str:
     return f"{MONTHS[d.month - 1]} {d.day}" if d.year == today.year else f"{MONTHS[d.month - 1]} {d.year}"
 
 
-def weekday_day(d: dt.date) -> str:
-    """"Mon Mar 23", as the kit says a day a goal is read on or counted to."""
-    return f"{WEEKDAYS[d.weekday()]} {MONTHS[d.month - 1]} {d.day}"
-
-
 def one_day(d: dt.date, today: dt.date) -> str:
     """One day, as "on" or "as of" reads it: "May 1" in this year, "May 1, 2025" in another."""
     return f"{MONTHS[d.month - 1]} {d.day}" + ("" if d.year == today.year else f", {d.year}")
@@ -257,6 +251,12 @@ def figure(n) -> str:
     if abs(n - round(n)) < 1e-9:
         return f"{int(round(n)):,}"
     return f"{n:,.2f}".rstrip("0").rstrip(".")
+
+
+def dollars(x):
+    """A sum of money as a goal's status says it: to the dollar, half up ("$11,971", never "$11,970.52"), as the
+    kit's reading says it. A page keeps its cents; the reading rounds them."""
+    return int(x + 0.5) if x >= 0 else -int(-x + 0.5)
 
 
 def with_unit(n, unit) -> str:

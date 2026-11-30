@@ -1,12 +1,12 @@
 # What Hydra-OS installs
 
-Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.3.0.
+Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.4.0.
 
 ## The folder
 
 Everything Hydra-OS keeps is in one folder, `~/Hydra-OS`, readable only by you (mode 0700):
 
-- `hydra/`: Hydra-OS's own files: its settings (`config.json`), the list of your pages (`registry.json`), how each read went (`health.json`), its own store of pages (`hydra/store/`, the copies Claude Code loads), its own Python (`hydra/python/`), the `hydra` command and a few small tools (`hydra/bin/`), its log (`hydra/logs/hydra.log`), Home's page, and the backup it makes before an update.
+- `hydra/`: Hydra-OS's own files: its settings (`config.json`), the list of your pages (`registry.json`), how each read went (`health.json`), its own store of pages (`hydra/store/`, the copies Claude Code loads), its own Python (`hydra/python/`), the `hydra` command and a few small tools (`hydra/bin/`), its log (`hydra/logs/hydra.log`), Home's page, what Claude has learned from your days, which the morning review keeps and you can add to or correct on Dreams' page (`hydra/dreams/`), and the backup it makes before an update.
 - `yours/`: what you chose: your goals, your sources, your settings, and any notes you leave for Claude.
 - A folder for each page, such as `goals/` and `learning/`: what that page reads and keeps.
 - `.claude/`: `settings.json` lets Claude run Hydra-OS's own `hydra` command, and lets the morning review write its answers in `hydra/think/answers/`; `settings.local.json` is Claude Code's own list of the plugins turned on in this folder; `launch.json` lets the Claude app's Browser pane open Home.

@@ -178,7 +178,7 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
    reads as the header's own lines do; at a drop place, in the app's colour. */
 .sub.hint{font-weight:600}
 .sub.swhy{font:var(--ca);letter-spacing:var(--ca-k)}  /* a lead move's why, under it */
-/* A move's one button under the page's title, on the sky: the drop place's "Add a fresh export". */
+/* A move's one button under the page's title, on the sky: the drop place's own words, else "Add a newer file". */
 .hd-act{margin-top:.5rem}
 .hd-act .cta{background:rgba(255,255,255,.92);color:color-mix(in srgb,var(--app) 80%,#000)}
 :root[data-theme=dark] .hd-act .cta{background:rgba(16,22,40,.86);color:color-mix(in srgb,var(--app) 70%,#fff)}
@@ -568,8 +568,11 @@ button.gn:focus-visible::after{outline:2px solid var(--ink);outline-offset:-2px}
    near the edge, and Today's name giving way where it would land on the end's. */
 .key .kl{margin-left:auto;font-weight:600;color:var(--ink)}
 .axl .e{transform:translateX(-100%);padding-right:6px}
-.axl .now.nearer{visibility:hidden}
-@media (max-width:599px){.axl .now.near{visibility:hidden}}
+/* A goal plot's "Today" shows only where its axis is as wide as the room it needs beside the start's day and the
+   end's words, --room, which the kit works out from their widths: on a narrower axis it closes to nothing, and its
+   line marks it alone. */
+.axl:has(.rm){container-type:inline-size}
+.axl .rm{max-width:clamp(0px,(100cqw - var(--room))*1000,4rem);overflow:hidden}
 /* Under the plot: the next move, with the last changes beside it, then the target and the way to change it. */
 .btm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:.75rem 2rem;margin-top:1rem;padding-top:.75rem;border-top:1px solid var(--line)}
 .blk>.lb{display:block;margin-bottom:.125rem}
@@ -1124,6 +1127,8 @@ article.m-tile .kh a:focus-visible{outline:2px solid var(--ink);outline-offset:2
 
 /* The background lines: what Research is looking into, and what Dreams learned. A strip each: 56. */
 .m .strip.one{grid-template-columns:minmax(0,1fr)}
+/* Two quiet lines share a row only where each has room for a whole line (36rem): else each takes the row, one line and 56 tall. */
+.m .strip{grid-template-columns:repeat(auto-fit,minmax(min(36rem,100%),1fr))}
 .m .sp{min-height:56px;padding:8px var(--pad);gap:10px;text-decoration:none;font:var(--bo);letter-spacing:var(--bo-k)}
 .m .sp .ic{width:1.125rem;height:1.125rem}
 .m .sp .tx{flex:1 1 auto;min-width:0;text-wrap:pretty}
@@ -1227,6 +1232,7 @@ article.m-tile .kh a:focus-visible{outline:2px solid var(--ink);outline-offset:2
 
 /* A paid page. The goal it counts, broken down, is the focal card: its name, where it stands, the why, one picture. */
 .m-brk{padding:var(--pad)}
+.m-brks .m-brk{min-height:160px}  /* a goal of several, open: a focal card's 160 at least, whatever it holds */
 .m-bh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px}
 a.m-gst{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
 a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
@@ -1234,7 +1240,7 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
 .m-runs{margin-top:16px;--bar:color-mix(in srgb,var(--ink) 24%,transparent)}
 :root[data-theme=dark] .m-runs{--bar:color-mix(in srgb,var(--ink) 32%,transparent)}
 .m-runs .key .k1{width:.625rem;height:.625rem;border:0;border-radius:2px;background:var(--bar)}
-.m-runs .key .k3{width:.625rem;height:.625rem;border:1.5px solid var(--c);border-radius:2px}
+.m-runs .key .k3{width:.625rem;height:.625rem;border:1.5px solid var(--attn);border-radius:2px}
 .m-runs .key .k4{width:.625rem;height:.625rem;border:1.5px dashed var(--ink2);border-radius:2px}
 .m-runs .key .k5{width:1.25rem;height:0;border:0;border-top:1.5px dashed var(--ink);border-radius:0;opacity:.6}
 /* A page that counts sessions: a block a session, per planned to a week, with no heights to read. */
@@ -1245,8 +1251,7 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
 .m-bk i{width:min(28px,62%);height:calc((100% - (var(--per,3) - 1) * 6px)/var(--per,3));border-radius:5px;background:var(--bar)}
 /* A session not taken is an empty outline, in the page's colour where the finding names it. Dashed is only what's still to come, as the kit has it. */
 .m-bk i.a{background:var(--c)}
-.m-bk i.o{border:1.5px solid var(--ink2);background:none}
-.m-bk i.o.a{border-color:var(--c)}
+.m-bk i.o{border:1.5px solid var(--attn);background:none}  /* a session not taken: the attention tone, as in the finding's grid */
 .m-bk i.p{border:1.5px dashed var(--ink2);background:none}
 /* Columns over months or weeks (Finance's kept a month): a column a period, a dashed line at what's needed each one,
    and the periods still to come as dashed outlines at the needed height. */
@@ -1480,10 +1485,36 @@ button.m-closed{width:100%;font:inherit;color:inherit;text-align:left;-webkit-ap
 .m-plan .w{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m-plan li.p i{display:block;height:14px;border:1.5px dashed var(--ink2);border-radius:4px;opacity:.7}
 /* Today's source: "Source: <title>", then its quiet Not useful. */
-.m-cap>.nu{margin-left:12px}
+.m-cap>.dn,.m-cap>.nu{margin-left:12px}
 /* An answer in a unit ("km, then Return") is a short one: its field is short too. */
 .ask input.u{max-width:220px}
 /* With the review off, Today's line says so, with its Turn on, as the page's one 20px line, in the page's ink. */
 .m-today .m-focal.nrv{color:var(--ink)}
 /* A goal's status lines up digit for digit: "10 of 12, last 4 weeks" over "Lands Jun 13". */
 .m-gst,.m-closed .rt,.m-band .gs{font-variant-numeric:tabular-nums}
+
+/* The attention tone: a problem's marks (short nights, late bedtimes), never the page's own colour. A picture takes it
+   with tone "attention", and its words always say what the marks are. */
+:root{--attn:#b45309}
+:root[data-theme=dark]{--attn:#f0a24a}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--attn:#f0a24a}}
+[data-tone=attention]{--c:var(--attn)}
+.m-ag.at .br b.a{background:var(--attn)}
+/* The bars' tick, named once under them ("Where you'd be by today"). */
+.m-agk{display:flex;align-items:center;gap:8px;margin-top:8px;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
+.m-agk i{width:2px;height:14px;border-radius:1px;background:var(--ink)}
+/* Every field's Save shows, quiet while there's nothing to save. */
+.save:disabled{opacity:.45;cursor:default}
+
+/* Today's quiet presses, I did it and Not useful, sit together, apart from Open <Page>. */
+.m-acts .dn{margin-left:auto}
+.m-acts .dn~.nu{margin-left:0}
+/* A suggestion marked done shows as done until the next review: struck through, quiet, with no presses. */
+.m-focal.sgx.done{color:var(--ink2);text-decoration:line-through;text-decoration-thickness:1px}
+/* On a phone every quiet press, every field's Save and a row's open control has a whole finger's room, 44 tall. */
+@media (max-width:599px){.m-sug .nu,.nmv .nu,.m-cap>.dn,.m-cap>.nu,.m-acts .lk,.save,.m-rn{min-height:44px}}
+/* On a phone a tile grows to fit, so its chart takes its whole height, never the little a tile with no height leaves it. */
+@media (max-width:599px){.m-tile .ins>.pl,.m-rd.mv .ins>.pl{height:var(--ph)}}
+/* On a phone, Home shows Today first, then the goals. */
+@media (max-width:599px){.hm>.web{display:flex;flex-direction:column;gap:var(--sec)}.hm>.web>.m-today{order:-1}}
+

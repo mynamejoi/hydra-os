@@ -1,0 +1,8 @@
+{
+  "contract": "layout/v1",
+  "blocks": [
+    {"id": "header", "type": "header", "fixed": true},
+    {"id": "list", "type": "rows", "title": "What Claude has learned", "data": "list", "entry": "tell"},
+    {"id": "connections", "type": "connections", "fixed": true}
+  ]
+}

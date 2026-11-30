@@ -6,7 +6,7 @@ What Home says is its own; what each app found is the app's. It reads, and nothi
   <root>/hydra/registry.json            which apps are installed, and how each looks before it has run
   <root>/yours/goals.json, sources.json, settings.json and layouts/home.json
   each app's home.json (home/v3), and its say.json for the goals it measures
-  Health's day/1 offer, found through the registry, for tonight's lights out in the greeting
+  Health's day/1 offer, found through the registry, for tonight's bedtime in the greeting
   its own files in <root>/hydra/home/: you.json {"name"} and quote.json {"text", "by"}, either of them optional
   lines.json beside it: the lines of the day, one a day by the date
 
@@ -48,7 +48,6 @@ OWN = ("home.js", "shop.js", "help.js")  # Home's own file, copied beside the pa
 BAND = ("goals",)                 # Goals is the band across the top, never a tile
 ENGINES = ("research", "learning", "dreams")  # they work in the background: a quiet line each under the pages, never a tile
 RESEARCH_WHEN = "Research looks into your goals each week, starting the next morning."  # the one truth on its timing
-DREAMS_NONE_YET = "Nothing learned yet. Dreams looks again tonight."  # it has run, and learned nothing it keeps
 # The first run: a full-frame welcome on the first open, then Show me around's tour of Home filled with examples, then
 # the hand-off to the chat for the first goal. Each stage is kept in <root>/hydra/panel/stages.json, which Home's page
 # and Claude both read; Home's script writes the welcome, the tour and the hand-off (POST /api/stage).
@@ -324,6 +323,7 @@ def read(root, now=None):
         "grid": grid(tiles, layout), "offers_left": offers_left(tiles, layout), "offers_any": any(t["offers"] for t in tiles),
         "name": name.strip().split(" ")[0][:24], "name_from": you.get("name_from") if isinstance(you, dict) else None,
         "practice_owed": isinstance(you, dict) and you.get("practice_later") is True,  # the first day closed outside the folder
+        "first_day": kit.installed_on(root) == today,  # Hydra-OS's first day: Today says its suggestions grow more personal
         "first_done": isinstance(you, dict) and you.get("first_at") == "done",  # the first session done, as Hydra-OS reads it
         "out": lights_out(root, apps, today),
         "helpers": helpers_of(root),
@@ -387,13 +387,16 @@ def suggestion(model):
     if ran and model.get("now") and model["now"].tzinfo:
         ran = ran.astimezone(model["now"].tzinfo)  # its day and time where they are
     marks = kit.marked(model["root"], model.get("now")) if model.get("root") else {}
+    done = kit.done_marks(model["root"], model.get("now")) if model.get("root") else {}
     first = True
     for t in model["tiles"] + model["engines"]:  # Research's too: on the first days, the suggestion is often its find
         s = (t["home"] or {}).get("suggest")
         if not (isinstance(s, dict) and isinstance(s.get("text"), str) and s["text"].strip()) or t["stale"]:
             continue
         sid = s["id"] if isinstance(s.get("id"), str) and kit.ID.fullmatch(s["id"]) else ""
-        at = kit.is_marked(marks, t["id"], sid, s["text"])
+        say = kit.read_json(os.path.join(kit.record_of(model["root"], t["id"], model["apps"]), "say.json"), {}) if sid and model.get("root") else {}
+        words = kit.said_words(say, sid) or s["text"]  # a mark keeps say.json's own words, which its home.json may say otherwise
+        at = kit.is_marked(marks, t["id"], sid, words)
         if at:  # marked Not useful: if it was Today's own since the last review, nothing else until the next one
             if first and ((at >= ran) if ran else at.date() == today):
                 return empty
@@ -412,8 +415,10 @@ def suggestion(model):
             state, note = "held", ""
         source = s["source"] if isinstance(s.get("source"), dict) and kit.out_link(  # an outside source, linking out, as "Source: <text>" fits
             dict(s["source"], text="Source: %s" % kit.plain(s["source"].get("text")))) else None
+        at_done = kit.is_marked(done, t["id"], sid, words)  # marked done: shown so until the next review
         return {"state": state, "text": kit.capital(s["text"].strip()), "note": note, "app": t["id"], "title": t["title"],
-                "link": kit.page_link(s.get("link")) or "/%s/" % t["id"], "why": kit.plain(s.get("why")), "ran": ran, "id": sid, "source": source}
+                "link": kit.page_link(s.get("link")) or "/%s/" % t["id"], "why": kit.plain(s.get("why")), "ran": ran, "id": sid, "source": source,
+                "done": bool(at_done and (not ran or at_done >= ran))}
     return empty
 
 
@@ -522,13 +527,13 @@ def minutes_said(m):
 
 
 def date_more(model):
-    """What follows the date: tonight's lights out when Health has it, which home.js joins to
+    """What follows the date: tonight's bedtime when Health has it, which home.js joins to
     the sunset once a place is set. One dot at most."""
     out, place = model["out"], model["place"]
     if not out and not place:
         return ""
     attrs = (' data-lo="%s"' % esc(minutes_said(out)) if out else "") + (" data-sunset" if place else "")
-    return '<span data-more%s>%s</span>' % (attrs, esc(" \u00b7 Lights out %s" % minutes_said(out)) if out else "")
+    return '<span data-more%s>%s</span>' % (attrs, esc(" \u00b7 Bedtime %s" % minutes_said(out)) if out else "")
 
 
 def not_you(model):
@@ -552,7 +557,7 @@ def head(model):
             '<div class="hi"><h1 data-greet data-name="%s" data-out="%s">%s</h1>%s</div>%s<p class="date">%s, %s %d%s</p>%s</div>'
             '<blockquote class="quote"><p>“%s”</p>%s</blockquote></div></header>') % (
         esc(model["name"]), model["out"] or "", esc(greeting(model)), *not_you(model), DAYS[today.weekday()], MONTHS[today.month - 1], today.day,
-        date_more(model),  # lights out, and sunset once their place is set: home.js, from the kit's sun
+        date_more(model),  # bedtime, and sunset once their place is set: home.js, from the kit's sun
         "", esc(quote["text"].strip()), cite)
 
 
@@ -560,21 +565,22 @@ MORE_GOALS = kit.SOMETHING_ELSE
 
 
 def band_rows(model):
-    """The band's goals as it says them: a word and a date, and no third line, neither a next step nor that Claude checks
-    in, which Today holds. After a word the date reads as a tag, with no period and no due day ("Behind · Lands Apr 30",
-    as Goals has it with its due day); a goal not
-    counted yet keeps its sentences as Goals wrote them; and a goal kept by hand with nothing else to say says so."""
+    """The band's goals as it says them: Goals' reading's status line, the number first and then the plain pace
+    ("$11,500 of $20,000 · on track for Apr 2026"), and no third line, neither a next step nor that Claude checks in,
+    which Today holds; no period and no due day after a pace; a goal not counted yet keeps its sentences as Goals wrote
+    them; and a goal the person updates with nothing else to say says so."""
     rows = []
     for r in model["goals"]["goals"]:
         caption = r["caption"].replace(kit.CHECKS_IN, "").strip() or (kit.KEPT + "." if r["caption"] == kit.CHECKS_IN else r["caption"])
+        said = r.get("said") or caption
         if r["state"] != "new":
-            caption = re.sub(r", due [^,]+$", "", caption.rstrip("."))  # the short status: "Behind · Lands Apr 30", its due day on Goals
-        rows.append(dict(r, step="", caption=caption))
+            said = re.sub(r", due [^,]+$", "", said.rstrip("."))  # the short status, its due day on Goals
+        rows.append(dict(r, step="", caption=caption, said=said))
     return rows
 
 
 def band_said(r):
-    """A goal's status as the band shows it, in plain words: "Behind · Lands Apr 30"."""
+    """A goal's status as the band shows it, in plain words: "$11,500 of $20,000 · on track for Apr 2026"."""
     return " ".join(html.unescape(re.sub(r"<[^>]+>", "", kit.goal_status(r))).split())
 
 
@@ -589,7 +595,7 @@ def band(model):
     top = '<div class="gt"><h2 class="h" id="h-goals">%s</h2></div>' % title
     if model["first"]["examples"]:  # an example goal, a step quieter, beside the slot the first one lands in
         body = ('<ul class="gl5 gcards n1" style="--n:1"><li class="g exm" style="--c:var(--goals);--at:25%%;--due:28%%"><span class="extag">%s</span>'
-                '<span class="gn">%s</span><span class="gb" role="img" aria-label="An example, a quarter of the way."><i></i><b></b></span>'
+                '<span class="gn">%s</span><span class="gb" role="img" aria-label="An example, a quarter of the way."><i></i></span>'
                 '<span class="gs">%s</span></li><li class="gadd gslot">%s<b>%s</b></li></ul>') % (
             esc(EXAMPLE), esc(EXAMPLE_GOAL[0]), esc(EXAMPLE_GOAL[1]), kit.icon("target"), esc(SLOT))
     else:
@@ -660,10 +666,12 @@ def web(model):
 
 
 LATE = '<p class="m-focal sgt-late" hidden>%s</p>' % esc(SUGGEST["late"])  # in place of an older suggestion or the empty line
+DONE = "Done."  # a suggestion marked done, in place of its presses, until the next review
+FIRST_DAY = "Suggestions get more personal as Claude learns your usual."  # Today's one more line on Hydra-OS's first day
 TODAY_NEXT = "The next one comes tomorrow at 7:40"  # Today's stamp while there's no suggestion yet
-ASK_LATER = ("asks, from tomorrow", "How it went, in your own words. Your answer moves the goal.")  # before the first check-in
-ASK_FIRST = ("asks, once you have a goal", "How it went, in your own words. Your answer moves the goal.")
-ASK_MOVES = "Your answer moves the goal."
+ASK_LATER = ("asks, from tomorrow", "How it went, in your own words. Your answer updates your progress.")  # before the first check-in
+ASK_FIRST = ("asks, once you have a goal", "How it went, in your own words. Your answer updates your progress.")
+ASK_MOVES = "Your answer updates your progress."
 ADD_PAGE = ("Add a page", "More in the Shop, or describe one to Claude.")  # the dashed tile after the person's pages
 NO_PAGE = "More pages, when you want them."  # the dashed slot when no page on sale can show or count a goal
 SEE_SHOP = "See it in the Shop"
@@ -710,7 +718,8 @@ def today_card(model):
                            '<p class="m-focal nrv">%s %s</p>' % (esc(kit.REVIEW_OFF), kit.REVIEW_ON) if quiet  # one line, with its Turn on
                            else '<p class="m-focal sgx">%s</p>' % esc(SUGGEST["every"]), LATE)
     else:
-        nu = kit.not_useful(s["app"], s["id"]) if s.get("id") else ""  # its quiet Not useful: the next review suggests something else
+        # its quiet I did it and Not useful, together, apart from the way to its page: the next review reads either
+        nu = kit.did_it(s["app"], s["id"]) + kit.not_useful(s["app"], s["id"]) if s.get("id") and not s.get("done") else ""
         if s.get("source"):  # its reason from outside: "Source: <title>", linking out
             go = '<p class="m-cap sgm">%s%s</p>' % (kit.out_link(dict(s["source"], text="Source: " + kit.plain(s["source"].get("text")))), nu)
         elif s["app"] not in ENGINES:  # from the person's own data: the way to that page
@@ -720,9 +729,11 @@ def today_card(model):
         else:  # no suggestion sends people to Research
             go = '<p class="m-acts sgm">%s</p>' % nu if nu else ""
         # 3. its because is the suggestion's own, so when the late line takes the suggestion's place it goes too (.sgb)
-        left = '%s<p class="m-focal sgx">%s</p>%s%s%s' % (
-            kit.says("suggests"), esc(s["text"]), '<p class="m-line sgb">%s</p>' % esc(s["why"]) if s.get("why") else "", go,
-            LATE if s["state"] == "held" else "")
+        if s.get("done"):  # done: struck through and quiet, with "Done." in place of its presses, until the next review
+            go = '<p class="m-cap sgm">%s</p>' % esc(DONE)
+        left = '%s<p class="m-focal sgx%s">%s</p>%s%s%s%s' % (
+            kit.says("suggests"), " done" if s.get("done") else "", esc(s["text"]), '<p class="m-line sgb">%s</p>' % esc(s["why"]) if s.get("why") else "", go,
+            '<p class="m-cap">%s</p>' % esc(FIRST_DAY) if model.get("first_day") else "", LATE if s["state"] == "held" else "")
     if q:
         app_id, title, accent, _ = asked
         right = '%s%s%s' % (kit.says("asks"), kit.question(q, app_id, accent=accent), kit.m_cap(ASK_MOVES))
@@ -760,7 +771,7 @@ def page_tile(t, model):
     pic = kit.chart(days, to=model["today"], label_on_line=True, group=True, says=days.get("says")) if charted(days) else ""
     href = kit.page_link(move.get("link")) if move else None
     words = kit.MOVE_DO.get(href.rpartition("#")[2]) if href and "#" in href else None
-    if words and not t["reading"]:  # the move's one button: an old export's "Add a fresh export"
+    if words and not t["reading"]:  # the move's one button: older data's "Add a newer file"
         foot = '<p class="m-acts"><a class="cta" href="%s" target="_top">%s</a></p>' % (esc(href), esc(words))
     elif stale and as_of:
         foot = kit.m_cap("As of " + kit.weekday_day(as_of.date()))
@@ -823,7 +834,8 @@ def day_said(d, today):
 
 def quiet_line(t, model, two):
     """Research's or Dreams' one quiet line under the pages. Research: what it's looking into, and when it looks again,
-    from its home.json's `looking`, else its own line. Dreams: what it has learned, from its home.json's line."""
+    from its home.json's `looking`, else its own line. Dreams: what it has learned, from its home.json's line, and
+    None until it has learned one."""
     home = t["home"] or {}
     line = kit.plain(home.get("line"))
     out = {"app": t["id"], "symbol": kit.app_icon(t["id"], t["icon"]), "page": t["title"], "href": "/%s/" % t["id"], "lead": "", "bold": "", "end": ""}
@@ -835,22 +847,13 @@ def quiet_line(t, model, two):
             again = (". Looks again %s." if looking.get("again") is True else ". First look %s.") % day_said(d, model["today"]) if d and not two else "."
             return dict(out, lead="Looking into ", bold=topic, end=again)
         return dict(out, lead=line or RESEARCH_WHEN)
-    if line:
-        return dict(out, lead="Learned: ", bold=kit.after_colon(line).rstrip("."), end=".")
-    if home.get("state") in ("ok", "stale", "failed"):
-        return dict(out, lead=DREAMS_NONE_YET)
-    at = None
-    try:
-        hh, mm = (int(x) for x in str(t["schedule"].get("at")).split(":"))
-        at = datetime.time(hh, mm)
-    except (TypeError, ValueError):
-        pass
-    return dict(out, lead="Dreams runs tonight at %s, after your first day." % kit.clock(at) if at else "Dreams runs overnight, after your first day.")
+    return dict(out, lead="Learned: ", bold=kit.after_colon(line).rstrip("."), end=".") if line else None
 
 
 def background(model):
-    """Research and Dreams work in the background: a quiet line each, two sharing a row."""
-    engines = [t for t in model["engines"] if t["id"] in ENGINES]
+    """Research and Dreams work in the background: a quiet line each, two sharing a row. Dreams' waits for its first
+    learned line; until then Research has the row to itself, and says when it looks again."""
+    engines = [t for t in model["engines"] if t["id"] in ENGINES and (t["id"] != "dreams" or kit.plain((t["home"] or {}).get("line")))]
     lines = [quiet_line(t, model, len(engines) > 1) for t in engines]
     return kit.section("", kit.quiet_strips(lines), "background", label="In the background") if lines else ""
 
@@ -1061,7 +1064,7 @@ def help_page(model):
             '<p class="t rm"><button type="button" class="alt" data-do="remove" data-fields=\'{"confirm": true}\' data-yes="Remove" '
             'data-question="%s">Remove Hydra-OS\u2026</button></p>\n'
             '<div class="t foot ai">%s</div>\n</main>\n%s') % (
-        esc(HELP_LINE), "".join(rows), items, esc(REMOVE_ASK), "".join("<p>%s</p>" % esc(t) for t in kit.SHOP_AI), kit.footer(model["now"]))
+        esc(HELP_LINE), "".join(rows), items, esc(REMOVE_ASK), "".join("<p>%s</p>" % esc(t) for t in kit.SHOP_AI), kit.footer(model["now"], privacy=True))
     return kit.document("help", "Help", body, accent=205, built_at=model["now"].isoformat(timespec="seconds"), run="by-hand",
                         as_of=model["now"].isoformat(timespec="seconds"), appearance=model["settings"]["appearance"], place=model["place"],
                         scripts=("/home/help.js",), rail=kit.rail(model["apps"], "help", None if model.get("root") is None else model["root"]))
@@ -1073,7 +1076,7 @@ PRIVACY_FACTS = {"log": "~/Hydra-OS/hydra/logs",
                  "remove": "It asks first, then moves your Hydra-OS folder to the Trash whole, so you can take it back. Your Claude chats stay in Claude."}
 ANTHROPIC_PRIVACY = "https://www.anthropic.com/legal/privacy"
 PRIVACY_PAGES = (
-    ("Wellbeing", "the Apple Health export you drop in, read on your Mac. It never gives a diagnosis, medical advice or a diet plan."),
+    ("Wellbeing", "your iPhone's Health data, the file you drop in, read on your Mac. It never gives a diagnosis, medical advice or a diet plan."),
     ("Goals", "what you tell Claude, and what your pages count."),
     ("Finance", "Monarch and Robinhood through your own connectors, read only, or a file from your bank. It never trades, moves money or "
                 "says what to buy or sell."),
@@ -1086,7 +1089,7 @@ PRIVACY_PAGES = (
       "Claude app at any time.",)),  # a line under it
     ("Research", "it searches the web for topics like yours, in general words, never your name, your city or anything you've typed. "
                  "Your notes stay on your Mac."),
-    ("Content", "the YouTube Studio export you drop in, read on your Mac."),
+    ("Content", "your YouTube Studio data, the file you drop in, read on your Mac. It never reads revenue, comments, or anyone's name."),
 )
 def shop_privacy():
     """Each page's privacy lines, as Privacy says them, for its own Shop page: {page id: [lines]}, by the catalog's
@@ -1141,7 +1144,7 @@ def privacy_page(model):
 def home_page(model):
     built = model["now"].isoformat(timespec="seconds")
     body = "%s\n<main class=\"m hm\">\n%s%s%s%s\n%s\n</main>\n%s%s%s%s" % (head(model), updates(model), next_step(model), handoff(model), web(model),
-                                                                   kit.footer(model["now"]), kit.tips_html("home", tips(model)), welcome(model), tour(model),
+                                                                   kit.footer(model["now"], privacy=True), kit.tips_html("home", tips(model)), welcome(model), tour(model),
                                                                    '<template id="nsi-chat">%s</template>' % kit.icon("message"))  # the arrival chip's mark, for home.js
     return kit.document("home", "Home", body, accent=205, built_at=built, run="by-hand", as_of=built, appearance=model["settings"]["appearance"],
                         contract="home/v3", scripts=("/home/home.js",), place=model["place"], rail=kit.rail(model["apps"], "home", model.get("root")))
@@ -1169,6 +1172,8 @@ def inputs(root):
     paths += [os.path.join(kit.KIT, n) for n in ("kit.py", "icons.json")] + [kit.CATALOG] + [os.path.join(root, "hydra", "shop", n) for n in ("catalog.json", "bought.json")]
     paths.append(os.path.join(root, "hydra", "think", "ran.json"))  # the morning review's run, for its tip and Today's suggestion
     paths.append(os.path.join(root, "hydra", "think", "not-useful.json"))  # the suggestions marked Not useful, which Today leaves out
+    paths.append(os.path.join(root, "hydra", "think", "did-it.json"))  # and those marked done, which Today shows as done
+    # (hydra/home/today.json is Home's own output, never its input, so a build never sets off another)
     if os.path.isdir(kit.SHOP_PICTURES):
         paths += [os.path.join(kit.SHOP_PICTURES, n) for n in sorted(os.listdir(kit.SHOP_PICTURES)) if n.endswith(".webp")]
     return paths
@@ -1237,7 +1242,21 @@ def build(root, now=None):
         os.chmod(tmp, 0o600)
         os.replace(tmp, os.path.join(folder, name))
     kit.write_whole(os.path.join(folder, "stamp"), mark + "\n")
+    write_today(root, model)
     return built
+
+
+def write_today(root, model):
+    """Today's own pick, <root>/hydra/home/today.json (today/v1): the suggestion and the question Today shows, each its
+    page and its id, so a page leaves them out and the chat's check-in asks Today's question. Written only when it
+    changes, as pages rebuild when it does."""
+    s, asked = model["suggestion"], daily_question(model)
+    doc = {"contract": "today/v1",
+           "suggest": {"app": s["app"], "id": s["id"]} if s.get("id") and s["state"] not in ("empty", "example") else None,
+           "question": {"app": asked[0], "id": asked[3]["id"]} if asked else None}
+    path = os.path.join(root, "hydra", "home", "today.json")
+    if kit.read_json(path, None) != doc:
+        kit.write_whole(path, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
 
 
 def built_at(root):

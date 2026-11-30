@@ -138,16 +138,18 @@
     line.after(b);
   };
   const flash = (el, text, ms) => { el.textContent = text; clearTimeout(el._t); if (ms) el._t = setTimeout(() => { if (el.textContent === text) el.textContent = ''; }, ms); };
+  /* The line that speaks for a field: its question's, or its entry's saved line. */
+  const statusOf = el => { for (let a = el && el.parentElement; a && a !== document.body; a = a.parentElement) { const s = a.querySelector('.msg, .svl [role=status]'); if (s) return s; } return null; };
   let busy = 0, holding = 0;  // holding: an item's Undo, or a read-back's Confirm, is showing, so the page doesn't reload under it
   const during = p => { busy++; const done = () => { busy--; }; p.then(done, done); return p; };
 
   /* On a phone a field's example is a shorter one, so it shows whole. */
   if (matchMedia('(max-width:480px)').matches) $$('input[data-short]').forEach(i => { i.placeholder = i.dataset.short; });
 
-  /* A field: Return saves it, and Save shows once there's something to save. */
+  /* A field: Return saves it, and its Save is always there, pressable once there's something to save. */
   const field = (inp, save) => {
     const go = inp.parentElement.querySelector('.save');
-    const sync = () => { if (go) go.hidden = !inp.value.trim(); };
+    const sync = () => { if (go) { go.hidden = false; go.disabled = !inp.value.trim(); } };
     inp.addEventListener('input', e => { if (e.isTrusted) delete inp.dataset.back; sync(); });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); save(); } });
     if (go) go.addEventListener('click', save);
@@ -278,17 +280,17 @@
     const was = pending().find(x => x.key === key); if (was) offer(was);
   });
 
-  /* Goals' page: a stack of goal cards, one of them open. Pressing a closed goal opens it in place and closes the open
-     one; the address keeps it (?g=), so a reload and a link land on it, and the opened card takes the focus. The fold
-     opens the goals done and set aside, and a goal in it opens the same way. */
-  const stack = $('.m-goals');
-  if (stack) {
+  /* Goals' page, and a page's focal card when it counts more than one goal: a stack of goal cards, one of them open.
+     Pressing a closed goal opens it in place and closes the open one; the address keeps it (?g=), so a reload and a link
+     land on it, and the opened card takes the focus. The fold opens the goals done and set aside, and a goal in it opens
+     the same way. */
+  $$('.m-goals, .m-brks').forEach(stack => {
     const still = matchMedia('(prefers-reduced-motion:reduce)');
     const fold = $('.m-closed.fold', stack), ended = fold && document.getElementById(fold.getAttribute('aria-controls'));
     const showEnded = on => { if (!ended) return; ended.hidden = !on; fold.setAttribute('aria-expanded', String(on)); };
     const openGoal = (id, user) => {
-      const card = document.getElementById('d-' + id); if (!card || !card.matches('.m-goal[data-goal]') || !stack.contains(card)) return;
-      $$('.m-goal[data-goal]', stack).forEach(x => { x.hidden = x !== card; });
+      const card = document.getElementById('d-' + id); if (!card || !card.matches('.m-goal[data-goal], .m-brk[data-goal]') || !stack.contains(card)) return;
+      $$('.m-goal[data-goal], .m-brk[data-goal]', stack).forEach(x => { x.hidden = x !== card; });
       $$('.m-closed[data-goal]', stack).forEach(r => { r.hidden = r.dataset.goal === id; });
       if (ended && ended.contains(card)) showEnded(true);
       if (!user) return;
@@ -299,7 +301,7 @@
     stack.addEventListener('click', e => { const r = e.target.closest('.m-closed[data-goal]'); if (r && stack.contains(r)) openGoal(r.dataset.goal, true); });
     if (fold) fold.addEventListener('click', () => showEnded(fold.getAttribute('aria-expanded') !== 'true'));
     if (q.get('g')) openGoal(q.get('g'), false);
-  }
+  });
   /* Change target or date: the line opens in place of the one it changes, holding it as it stands, selected. Return
      saves it through Goals' own action; Cancel or Escape close it. The saved line and its Undo show under the target. */
   $$('.tb[data-edit]').forEach(b => {
@@ -519,8 +521,9 @@
       const b = p.built && Date.parse(p.built[APP]);
       if (b && b > builtAt && !busy && !holding && !typing() && keep.get('hydra-reloaded') !== p.built[APP]) {
         keep.set('hydra-reloaded', p.built[APP]);
-        const a = document.activeElement;
-        keep.set('hydra-keep', { path: location.pathname, y: scrollY, id: a && a.id || '', top: !!a && a === $('h1'), back: a && a.dataset.back ? a.value : null, at: Date.now() });
+        const a = document.activeElement, st = a && a.dataset.back ? statusOf(a) : null;
+        keep.set('hydra-keep', { path: location.pathname, y: scrollY, id: a && a.id || '', top: !!a && a === $('h1'), back: a && a.dataset.back ? a.value : null,
+                                 put: st ? st.textContent.trim() : '', at: Date.now() });
         reloading = true; location.reload();
       }
     });
@@ -533,7 +536,13 @@
       if (el && typeof k.said === 'string' && k.said) {  /* a switch's answer, beside its button again */
         const s = document.createElement('span'); s.className = 'dsaid'; s.setAttribute('role', 'status'); s.textContent = k.said; el.after(s);
       }
-      if (el && !el.closest('[hidden]')) { if (typeof k.back === 'string' && el.matches('input')) { el.value = k.back; el.dataset.back = '1'; el.dispatchEvent(new Event('input', { bubbles: true })); } el.focus({ preventScroll: true }); }
+      if (el && !el.closest('[hidden]')) {
+        if (typeof k.back === 'string' && el.matches('input')) {
+          el.value = k.back; el.dataset.back = '1'; el.dispatchEvent(new Event('input', { bubbles: true }));
+          const st = typeof k.put === 'string' && k.put ? statusOf(el) : null; if (st) flash(st, k.put, 2000);  /* and the line that said so: "Put back." */
+        }
+        el.focus({ preventScroll: true });
+      }
     } }
 
   paintSky();

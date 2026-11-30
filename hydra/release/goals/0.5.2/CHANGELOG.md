@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.2
+
+- Each goal says where it stands in one line, its number first and then its pace in plain words: "$11,500 of $20,000 · on track for Jun 13", "6.5 of 10 km · about a month late", "10 of 12, last 4 weeks". It no longer says Behind, On pace or Ahead.
+- Each goal says who keeps it plainly: "You update this" for a goal you tell Claude about, and "Tracked by Wellbeing" for one a page counts. On its chart, the dashed line is "Where you planned to be".
+- A goal counted from an older file says where it stands like any other, with no "Counted to". How fresh the file is, and the way to add a newer one, show on the page that counts it.
+- For a goal you update, the number field is now "Correct today's number". Each day's answer goes to Today's question on Home, and this field fixes it.
+- A goal you update that has no number yet says "Your first number shows here once you tell Claude how it went." instead of showing an empty chart.
+- A goal a page counts that has nothing counted yet says which page will fill its chart, like "Your first numbers show here once Wellbeing reads them."
+- On a chart, "Today" no longer lands on the start date or the end label. Where there's no room for it, as on a phone, its line marks today on its own.
+- Money in a goal's status reads to the dollar: "$11,971 of $20,000".
+
 ## 0.5.1
 
 - A goal with nothing counted yet says so the same way everywhere: "Just started · Due Mar 31", its own date, short. That includes a goal you keep by hand before its first number, which said only its date before.

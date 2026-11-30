@@ -49,9 +49,9 @@ EVERYDAY = {"stop": "Stop looking",
 ROWS = 8
 PROJECT_ROWS = 20   # the kit's most for a table
 # The page's own words: the header's fixed line, Looking into's field and its empty line, and the example search
-FIXED = "Looks into your goals each Monday, in general words. Never your name."
-ENTRY = {"label": "Add something to look into", "placeholder": "Add a topic, then Return", "aside": "or tell Claude"}
-EMPTY = "Each topic Research looks into gets a row here. Tell Claude a goal, or add a topic above."
+FIXED = "Searches the web each Monday about your goals, without your name or details."
+ENTRY = {"label": "Add a topic", "placeholder": "Add a topic", "aside": "or tell Claude in the chat"}
+EMPTY = "Each topic Research looks into gets a row here. Add one above, or tell Claude a goal in the chat."
 EXAMPLE = "beginner running plan"
 
 
@@ -243,12 +243,12 @@ def notes_block(rec, ps: list, everyday: bool = False) -> dict:
 
 def connections(rec, root, now, got: dict) -> dict:
     """Where this comes from: Claude's own web search, with one of the person's own general searches as its example,
-    and their notes, kept on this Mac. The notes line is the page's one drop place: its Choose a file opens the Mac's
+    and their notes, kept on this Mac. The notes line is the page's one drop place: its Add your notes opens the Mac's
     file panel, and a note dropped on it comes in."""
     return {"title": "Where this comes from",
             "rows": [{"line": f"Claude's own web search, in general words like \u201c{example(got)}\u201d.", "icon": "world"},
                      {"line": "Your notes, kept on this Mac.", "icon": "file",
-                      "do": {"words": "Choose a file", "link": f"{common.ID}#drop"}}]}
+                      "do": {"words": "Add your notes", "link": f"{common.ID}#drop"}}]}
 
 
 def example(got: dict) -> str:

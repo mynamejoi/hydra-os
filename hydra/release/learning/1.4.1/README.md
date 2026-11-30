@@ -8,7 +8,7 @@ Research is a page in Hydra-OS. It runs on your Mac, inside your own Claude, and
 
 - **Looking into** is its page: one list, with a row for each topic it looks into, from your goals and anything you add. A goal's row says what's looked into, like "Beginner running plans", and a topic you added keeps your own words. Each row has the newest thing it found, with its source and day, and when it looks again. Two goals on the same topic share one row, and its searches.
 - **Once a week,** your morning review runs a few web searches for three of those topics, the ones looked into longest ago, so each gets its turn, and Claude writes up to six finds from what comes back, each with the page it came from.
-- **Add a topic** in the box at the top of the list, or tell Claude. **Stop looking** takes a topic off and keeps it under Stopped, with Start again.
+- **Add a topic** in the box at the top of the list, or tell Claude in the chat. **Stop looking** takes a topic off and keeps it under Stopped, with Start again.
 - **Ask Claude for more:** this week's finds with one thing to do for each, how a project of yours could sell, what changed in Claude's tools, and your notes. They're kept on your Mac, off the page.
 - **Every morning,** Research reads the public release notes for Claude Code, the Claude app, the Claude API and the plugin marketplace, so Claude can tell you what changed in Claude's tools.
 - **Your own notes,** dropped on the page as text files, back what the searches find.

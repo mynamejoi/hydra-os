@@ -3,12 +3,17 @@ page is as new as what it's drawn from.
 
 - **Home** is built by Home's own `fresh(root)`, which rebuilds it only
   when something Home reads has changed. It runs in a process of its own, so nothing in it can stop the server.
+  Dreams' home.json is drawn again from its memory first (hydralib/dreams.py), since a change on Dreams' page writes
+  its memory alone.
+- **Dreams' page**, the main app's own, is built by its own `fresh(root)`, as Home's, when its memory or state, or what
+  draws its rail, changed.
 - **An app's page** is built when it's missing, was built on another day, or is older than any installed app's
   `say.json`, `yours/goals.json`, `yours/sources.json`, `yours/settings.json`, the app's layout,
   `yours/layouts/<app>.json`, the registry, `hydra/registry.json`, or `hydra/home/you.json` (so a page added or removed
-  puts every rail right, and their name or place reaches every page), or `hydra/think/not-useful.json` (so a suggestion
-  marked Not useful leaves the page at once): the app's `scripts/page.py --record <record>`, from its installed
-  release.
+  puts every rail right, and their name or place reaches every page), or `hydra/think/not-useful.json` or
+  `hydra/think/did-it.json` (so a suggestion marked Not useful leaves the page at once, and one marked done shows as
+  done), or `hydra/home/today.json` (Home's pick for Today, which a page leaves off): the app's
+  `scripts/page.py --record <record>`, from its installed release. Home's own pick is never Home's own input.
 
 Each build is at most once a second for each page, never two at once, and stopped after 30 seconds. Home's goes past
 that limit when anything it reads changed after its last build started, told to the nanosecond, so a press on a page or
@@ -29,7 +34,7 @@ import threading
 import time
 
 from . import config as cfg
-from . import registry
+from . import dreams, registry
 
 TIMEOUT = 30
 EVERY = 1.0  # seconds between two builds of one page
@@ -38,7 +43,9 @@ PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 HOME = "home"
 YOURS = ("goals.json", "sources.json", "settings.json")
 SHARED = (("hydra", "registry.json"), ("hydra", "home", "you.json"),  # what every page's rail, sky and words take
-          ("hydra", "think", "not-useful.json"))  # and the suggestions marked Not useful, which every page leaves out
+          ("hydra", "think", "not-useful.json"),  # and the suggestions marked Not useful, which every page leaves out,
+          ("hydra", "think", "did-it.json"),  # and those marked done, which show as done,
+          ("hydra", "home", "today.json"))  # and Home's pick for Today, which a page leaves off (never Home's input)
 
 _BUILD = threading.Lock()
 BUILD_LOCK = (".build.lock",)  # <root>/hydra/.build.lock: held by each page build, and by an update from before its
@@ -207,27 +214,52 @@ def _due(key):
     return True
 
 
-def home(config):
-    """Run Home's own fresh(root), at most once a second, or at once when anything Home reads (home_newest, to the
-    nanosecond) changed after its last build started: a press on Help straight after it was built, a helpers row that
-    changed later in its own step, a save in the chat. Returns True when it ran and ended cleanly."""
+def _own(config, name, newest):
+    """Run one of the main plugin's own pages' fresh(root) (Home's, Dreams'), at most once a second, or at once when
+    what it reads (newest(), to the nanosecond) changed after its last build started. Returns True when it ran and
+    ended cleanly."""
     main = registry.app(config["root"], registry.MAIN)
-    folder = os.path.join(main["root"], HOME) if main and main.get("root") else ""
+    mine = name == HOME or name in ((main or {}).get("apps") or [])  # Home always; another when the release has it
+    folder = os.path.join(main["root"], name) if main and main.get("root") and mine else ""
     if not folder or not os.path.isfile(os.path.join(folder, "page.py")):
         return False
     with _BUILD:
-        key = (config["root"], HOME)
-        newest = home_newest(config["root"], ns=True)
+        key = (config["root"], name)
+        seen = newest()
         if not _due(key):
-            if newest <= _SAW.get(key, -1):
+            if seen <= _SAW.get(key, -1):
                 return False
             _LAST[key] = time.monotonic()  # this build is the second's own
         with build_lock(config["root"]) as held:
             if not held:  # an update is putting files in place: the last page stands until it's done
                 return False
-            _SAW[key] = newest
+            _SAW[key] = seen
             code = "import sys; sys.path.insert(0, sys.argv[1]); import page; page.fresh(sys.argv[2])"
             return _run(config, ["-c", code, folder, config["root"]], folder)
+
+
+def home(config):
+    """Run Home's own fresh(root), at most once a second, or at once when anything Home reads (home_newest, to the
+    nanosecond) changed after its last build started: a press on Help straight after it was built, a helpers row that
+    changed later in its own step, a save in the chat. Dreams' home.json is brought up to its memory first, so a line
+    told or forgotten on Dreams' page reaches Home. Returns True when it ran and ended cleanly."""
+    dreams.fresh_home(config["root"])
+    return _own(config, HOME, lambda: home_newest(config["root"], ns=True))
+
+
+def dreams_page(config):
+    """Run Dreams' own fresh(root), as Home's: at once when its memory, its state or what draws its rail changed after
+    its last build started, so a line told or forgotten shows on the page that told it."""
+    return _own(config, dreams.APP, lambda: dreams_newest(config["root"], ns=True))
+
+
+def dreams_newest(root, ns=False):
+    """The newest time among what Dreams' page reads, as its page.py inputs() lists it: Dreams' memory and state, the
+    registry, the person's settings and the Shop's catalog and what was bought."""
+    paths = [os.path.join(dreams.record(root), n) for n in ("memory.json", "state.json")]
+    paths += [os.path.join(root, "hydra", "registry.json"), os.path.join(root, "yours", "settings.json"),
+              os.path.join(root, "hydra", "shop", "catalog.json"), os.path.join(root, "hydra", "shop", "bought.json")]
+    return max([t for t in (_mtime(p, ns) for p in paths) if t is not None] or [0])
 
 
 def app(config, app_id, force=False):
@@ -255,17 +287,18 @@ def home_newest(root, ns=False):
     """The newest time among what Home reads, in seconds, or with ns in nanoseconds, as Home's page.py inputs() lists
     it: the registry, config.json (the helpers' state, for Help), health.json, the person's goals, sources, settings and
     Home layout, Home's own you.json and quote.json (the name and the quote, set in the chat, which fresh(root) never
-    writes: it writes only hydra/home/page/), the morning review's run, the suggestions marked Not useful, the Shop's
-    catalog and what was bought, and each app's home.json, say.json, offers under shared/ and its upload folder,
-    inbox/, whose time moves on a drop (a name saved with Home open showed only at the once-a-minute run)."""
+    writes: it writes only hydra/home/page/), the morning review's run, the suggestions marked Not useful or done, the
+    Shop's catalog and what was bought, Dreams' home.json, and each app's home.json, say.json, offers under shared/ and
+    its upload folder, inbox/, whose time moves on a drop (a name saved with Home open showed only at the once-a-minute
+    run)."""
     paths = [os.path.join(root, "hydra", "registry.json"), os.path.join(root, "hydra", "config.json"),
              os.path.join(root, "hydra", "health.json"),
              os.path.join(root, "yours", "goals.json"), os.path.join(root, "yours", "sources.json"),
              os.path.join(root, "yours", "settings.json"), os.path.join(root, "yours", "layouts", "home.json"),
              os.path.join(root, "hydra", "home", "you.json"), os.path.join(root, "hydra", "home", "quote.json"),
              os.path.join(root, "hydra", "think", "ran.json"), os.path.join(root, "hydra", "think", "not-useful.json"),
-             os.path.join(root, "hydra", "shop", "catalog.json"),
-             os.path.join(root, "hydra", "shop", "bought.json")]
+             os.path.join(root, "hydra", "think", "did-it.json"), os.path.join(root, "hydra", "shop", "catalog.json"),
+             os.path.join(root, "hydra", "shop", "bought.json"), os.path.join(dreams.record(root), "home.json")]
     for a in registry.read(root).get("apps", []):
         rec = a.get("record")
         if a.get("kind") == "main" or not rec:
@@ -289,6 +322,8 @@ class Freshener:
         self.again = False
         self.home_seen = -1.0
         self.home_at = -HOME_EVERY
+        self.dreams_seen = -1.0
+        self.dreams_at = -HOME_EVERY
 
     def kick(self):
         with self.lock:
@@ -312,10 +347,15 @@ class Freshener:
 
     def sweep(self):
         root = self.config["root"]
+        dreams.fresh_home(root)  # first, so a line told or forgotten on Dreams' page is a change Home's check sees
         newest = home_newest(root)
         if newest > self.home_seen or time.monotonic() - self.home_at >= HOME_EVERY:
             home(self.config)
             self.home_seen, self.home_at = max(newest, home_newest(root)), time.monotonic()
+        newest = dreams_newest(root)
+        if newest > self.dreams_seen or time.monotonic() - self.dreams_at >= HOME_EVERY:
+            dreams_page(self.config)
+            self.dreams_seen, self.dreams_at = max(newest, dreams_newest(root)), time.monotonic()
         for a in registry.read(root).get("apps", []):
             if a.get("kind") != "main":
                 app(self.config, a.get("id"))

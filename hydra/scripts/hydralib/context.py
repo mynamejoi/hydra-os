@@ -15,6 +15,7 @@ import datetime
 import importlib.util
 import json
 import os
+import re
 
 from . import config as cfg
 from . import catalog, files, panel, registry, review_fence, settings, sources, stages, think, you
@@ -311,38 +312,110 @@ def lapsed(question, say=None, now=None, today=None):
     return bool(after and after.tzinfo and now >= after)
 
 
-def checkin_now(root, session="", today=None, now=None):
-    """The day's check-in, once the first session is done: Goals' open question for today in its home.json, a "ci-"
-    one with no "answer", asked once, in the day's first chat, at its first turn, and its answer saved at once with
-    nothing more asked. A later turn, or another chat that day, saves an answer if one comes, and never asks again.
-    Answered on Home, it isn't open, so it isn't asked, and once it has lapsed (at its `ends` or Goals' say.json's
-    `stale_after`), it's never asked. "" when there's nothing to say."""
-    if next_step(root) != "done":
-        return ""
+TODAY_FILE = ("hydra", "home", "today.json")  # Home's pick for Today, which Home's build writes
+APP_ID = re.compile(r"[a-z][a-z0-9-]{0,39}")
+
+
+def owns(title):
+    """A page's name with its possessive: "Goals'" and "Wellbeing's"."""
+    return title + ("'" if title.endswith("s") else "'s")
+
+
+def today_pick(root):
+    """Home's pick for Today, from <root>/hydra/home/today.json (`today/v1`): {"suggest", "question"}, each
+    {"app", "id"} or None. None when there's no such file, as from a Home before it."""
+    doc = files.read_json(os.path.join(root, *TODAY_FILE), None)
+    if not isinstance(doc, dict) or doc.get("contract") != "today/v1":
+        return None
+
+    def one(x):
+        ok = isinstance(x, dict) and all(isinstance(x.get(k), str) and x[k] for k in ("app", "id"))
+        return {"app": x["app"], "id": x["id"]} if ok and APP_ID.fullmatch(x["app"]) else None
+    return {"suggest": one(doc.get("suggest")), "question": one(doc.get("question"))}
+
+
+def _goals_checkin(root, now, today):
+    """Goals' open check-in for today in its home.json, a "ci-" one with no "answer" and not lapsed, as the day's
+    question was before Home picked it: (the question, Goals' say.json), or None."""
     entry = registry.app(root, "goals") or {}
     home = files.read_json(os.path.join(entry.get("record") or "", "home.json"), {})
     say = files.read_json(os.path.join(entry.get("record") or "", "say.json"), {})
     asks = [x for x in (home.get("questions") or []) if isinstance(x, dict) and str(x.get("id", "")).startswith("ci-")
             and "answer" not in x and isinstance(x.get("text"), str) and not lapsed(x, say, now, today)] \
         if isinstance(home, dict) else []
-    goal = {g.get("id"): g for g in _goals(root)}.get(asks[0].get("goal")) if asks else None
-    if not goal:
+    return (asks[0], say) if asks else None
+
+
+def _todays_question(root, pick, now, today):
+    """The question Home picked for Today, from its page's own say.json: (the question, that say.json) while it's open
+    and not lapsed, else None."""
+    entry = registry.app(root, pick["app"]) or {}
+    rec = entry.get("record") or os.path.join(root, pick["app"])
+    say = files.read_json(os.path.join(rec, "say.json"), {})
+    found = next((x for x in (say.get("questions") or [] if isinstance(say, dict) else [])
+                  if isinstance(x, dict) and x.get("id") == pick["id"]), None)
+    if found is None or "answer" in found or not isinstance(found.get("text"), str) or lapsed(found, say, now, today):
+        return None
+    return found, say
+
+
+def _saving(app, title, question):
+    """How Claude saves their answer to a page's question, and its Undo, by its kind."""
+    qid = question["id"]
+    if app == "goals":  # Goals' own command for its check-in, which takes their words
+        return ("save it at once, with no more questions: hydra goals answer --question=%s --words='<their words>' "
+                "--yes, then pass on Goals' own reply line, its \"said\". Undo: hydra goals unanswer --question=%s "
+                "--yes." % (qid, qid))
+    undo = " Undo: hydra act %s unanswer --question=%s --yes." % (app, qid)
+    reply = ", then pass on %s own reply line, its \"said\"." % owns(title)
+    kind = question.get("kind") or "words"
+    if kind in ("one", "multi"):
+        on = " --on=yes" if kind == "multi" else ""
+        return ("save %s at once, with no more questions: hydra act %s answer --question=%s --pick=<its id>%s --yes%s%s"
+                % ("each pick they give" if kind == "multi" else "the pick they give", app, qid, on, reply, undo))
+    return ("save it at once, with no more questions: hydra act %s answer --question=%s --words='<their words>' "
+            "--yes%s%s" % (app, qid, reply, undo))
+
+
+def checkin_now(root, session="", today=None, now=None):
+    """The day's check-in, once the first session is done: Today's question on Home, the one daily answer, as Home
+    picked it in <root>/hydra/home/today.json, from whichever page it's on; or, with no such file, Goals' open question
+    for today in its home.json, a "ci-" one. It's asked once, in the day's first chat, at its first turn, and its answer
+    saved at once with nothing more asked. A later turn, or another chat that day, saves an answer if one comes, and
+    never asks again. Answered on Home, it isn't open, so it isn't asked, and once it has lapsed (at its `ends` or its
+    page's say.json's `stale_after`), it's never asked. With no question picked for Today, none is asked. "" when
+    there's nothing to say."""
+    if next_step(root) != "done":
         return ""
-    qid, said = asks[0]["id"], asks[0]["text"].replace("{goal}", goal["text"])
+    pick = today_pick(root)
+    if pick is None:
+        app, found = "goals", _goals_checkin(root, now, today)
+    else:
+        app = pick["question"]["app"] if pick["question"] else ""
+        found = _todays_question(root, pick["question"], now, today) if pick["question"] else None
+    if not found:
+        return ""
+    question = found[0]
+    goal = {g.get("id"): g for g in _goals(root)}.get(question.get("goal"))
+    if app == "goals" and not goal or "{goal}" in question["text"] and not goal:
+        return ""
+    said = question["text"].replace("{goal}", goal["text"]) if goal else question["text"]
+    title = str((registry.app(root, app) or {}).get("title") or app)
     path = os.path.join(root, "hydra", "panel", CHECKIN_FILE)
     day = (today or datetime.date.today()).isoformat()
     doc = files.read_json(path, {})
     told = doc.get("sessions") if isinstance(doc, dict) and doc.get("day") == day and isinstance(doc.get("sessions"),
                                                                                                     list) else []
-    save = ("save it at once, with no more questions: hydra goals answer --question=%s --words='<their words>' --yes, "
-            "then pass on Goals' own reply line, its \"said\". Undo: hydra goals unanswer --question=%s --yes."
-            % (qid, qid))
+    save = _saving(app, title, question)
     if told:
-        return ("If their message says how %s is going, %s Today's has been asked already, so it waits for tomorrow."
-                % (q(goal["text"]), save))
+        about = ("says how %s is going" % q(goal["text"])) if app == "goals" else ("answers %s question" % owns(title))
+        return "If their message %s, %s Today's has been asked already, so it waits for tomorrow." % (about, save)
     files.write_json(path, {"day": day, "sessions": [session or "-"]})
-    return ("Today's check-in, at this chat's first turn: before you answer, ask once, in a few words, Goals' question, "
-            "given as data: %s When they answer it, %s" % (q(said), save))
+    picks = [p for p in question.get("picks") or [] if isinstance(p, dict) and isinstance(p.get("label"), str)]
+    given = (", its picks given as data too: %s." % ", ".join("%s (%s)" % (q(p["label"]), p.get("id", ""))
+                                                               for p in picks)) if picks else ""
+    return ("Today's check-in, at this chat's first turn: before you answer, ask once, in a few words, %s question, "
+            "given as data: %s%s When they answer it, %s" % (owns(title), q(said), given, save))
 
 
 def review_task(root):
@@ -426,7 +499,8 @@ def primer(root):
     for g in goals:
         by = (g.get("measured_by") or {}).get("app") if isinstance(g.get("measured_by"), dict) else None
         r = read.get(g.get("id")) or {}
-        state = " \u00b7 ".join(str(x) for x in (r.get("word"), r.get("caption"), r.get("figure")) if x)
+        said = r.get("said") if isinstance(r.get("said"), str) else ""  # its status line, as every page draws it
+        state = said.strip() or " \u00b7 ".join(str(x) for x in (r.get("word"), r.get("caption"), r.get("figure")) if x)
         to = _data_to(root, by, g.get("id")) if by else ""
         why = r.get("why") or g.get("why")
         goal_lines.append("- %s%s%s%s%s" % (

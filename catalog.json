@@ -23,14 +23,14 @@
         "script": "scripts/goals.py",
         "what": "swims, runs, rides, walks, workouts and nights of sleep from your iPhone's Health data"
       },
-      "reads": "Your iPhone's Health export, or a file of days. Read only.",
-      "needs": "Your iPhone's Health export, about ten minutes with Claude walking you through it. Its morning review uses some of your Claude plan.",
-      "version": "1.2.0",
-      "pack": "health-1.2.0-008512b65231.pack",
-      "sha256": "008512b65231fc6146ddcadbc32255f861a6c78ff0ae75e324935780a21bb298",
+      "reads": "Your iPhone's Health data, or a file of days. Read only.",
+      "needs": "Your iPhone's Health data, about ten minutes with Claude walking you through it. Its morning review uses some of your Claude plan.",
+      "version": "1.3.0",
+      "pack": "health-1.3.0-e096cbc84cbe.pack",
+      "sha256": "e096cbc84cbe1740bf77a145cc87c4d0a310bec295e0ffafca434b23c07e2bda",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.3.0",
+      "min_hydra": "1.4.0",
       "highlights": [
         {
           "title": "Sleep, against your usual",
@@ -38,8 +38,8 @@
           "tile": "sleep"
         },
         {
-          "title": "A bedtime for tonight",
-          "line": "Tonight's lights-out plan, beside how your last seven nights ran.",
+          "title": "Bedtime, against your usual",
+          "line": "Your last 14 nights, and which ran later than your usual.",
           "tile": "out"
         },
         {
@@ -65,12 +65,12 @@
       },
       "reads": "Monarch, Robinhood, or a file from your bank. Read only.",
       "needs": "Monarch or Robinhood, connected in Claude's Settings, or a file from your bank, with Claude walking you through it. Its morning review uses some of your Claude plan.",
-      "version": "0.24.0",
-      "pack": "finance-0.24.0-5484d4e4fdcf.pack",
-      "sha256": "5484d4e4fdcfe543adbb9a8a6677a400097e5dc0e04499f73528dffadb3d4600",
+      "version": "0.25.0",
+      "pack": "finance-0.25.0-9603cc2c3b6e.pack",
+      "sha256": "9603cc2c3b6e9428c9d3fab1106202aff85c31055438e64348a76ed635ecc022",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.3.0",
+      "min_hydra": "1.4.0",
       "highlights": [
         {
           "title": "Money at a glance",
@@ -106,12 +106,12 @@
       },
       "reads": "Gmail and Google Calendar: who and when, never the message. Or a file you drop. Read only.",
       "needs": "Gmail and Google Calendar, connected in Claude's Settings, or a contacts or calendar file you export. Its morning review uses some of your Claude plan.",
-      "version": "1.3.0",
-      "pack": "network-1.3.0-604dc4c6a1c9.pack",
-      "sha256": "604dc4c6a1c948f4aca1cb6088ff4d7b097b4508895b40b9da1105bf93963677",
+      "version": "1.4.0",
+      "pack": "network-1.4.0-b63b48a1676f.pack",
+      "sha256": "b63b48a1676fd89aeccc9ae738cb1fa79d002d1cf24b633534853e9d022cd71d",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.3.0",
+      "min_hydra": "1.4.0",
       "highlights": [
         {
           "title": "Who to reach now",
@@ -176,7 +176,7 @@
       "icon": "video",
       "accent": 350,
       "does": "Shows what to publish next from your plan, and how each video did against your usual.",
-      "for_goal": "Counts '{goal}' for you, from each export you add.",
+      "for_goal": "Counts '{goal}' for you, from your YouTube Studio data.",
       "fits": {
         "units": [
           "subscribers",
@@ -184,16 +184,16 @@
           "views"
         ],
         "script": "scripts/goals.py",
-        "what": "subscribers, videos and views, from your YouTube Studio export"
+        "what": "subscribers, videos and views, from your YouTube Studio data"
       },
-      "reads": "A file you export from YouTube Studio. It never signs in to YouTube.",
-      "needs": "A file you export from YouTube Studio, with Claude walking you through it. Its morning review uses some of your Claude plan.",
-      "version": "1.3.1",
-      "pack": "content-1.3.1-843eb5dc5fa1.pack",
-      "sha256": "843eb5dc5fa19ba13becbcc81fa9f37ffec5d26dd5c1fda24aa24bef57640944",
+      "reads": "Your YouTube Studio data: your videos and your channel's totals. It never signs in to YouTube.",
+      "needs": "Your YouTube Studio data, about five minutes with Claude walking you through it. Its morning review uses some of your Claude plan.",
+      "version": "1.4.0",
+      "pack": "content-1.4.0-7e2f412c6a88.pack",
+      "sha256": "7e2f412c6a88c6d7f39a50607f6b33dc3d320edcf28886d391be136a86d2c3f7",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.0.0",
+      "min_hydra": "1.4.0",
       "highlights": [
         {
           "title": "What to publish next",
@@ -202,27 +202,28 @@
         },
         {
           "title": "How each video did",
-          "line": "Every video against your own usual.",
+          "line": "Each new video against your own usual.",
           "tile": "videos"
         },
         {
-          "title": "Fresh angles",
-          "line": "Ideas for your next videos, from what Research finds each week.",
-          "tile": "angles"
+          "title": "Your goal, by week",
+          "line": "Each week's videos against your goal.",
+          "tile": "goal"
         }
       ]
     }
   ],
   "foot": "Paid once, updates included. Works with your own Claude plan.",
   "core": {
-    "version": "1.3.0",
-    "zip": "hydra-1.3.0.zip",
-    "sha256": "721c9401d4cf57707e70281032183c9a78f5e6996a3a66c0b7653edf44b2bf42",
+    "version": "1.4.0",
+    "zip": "hydra-1.4.0.zip",
+    "sha256": "ca886e50734862ec6d38ffdedb4b9cc6780fc2daf744cdafc9782b01d499c05a",
     "notes": [
-      "A simpler Home: today's one suggestion and question, your goals, and the pages you've added.",
-      "Goals opens each goal in place, and shows what tracks it.",
-      "Research shows what it's looking into, in one list you can steer.",
-      "Mark a suggestion Not useful, and Claude suggests something else."
+      "Simpler pages: your goals show their numbers first, in plain words, and every box has a Save button.",
+      "Dreams: what Claude has learned from your days, which you can add to or correct.",
+      "Tap I did it on a suggestion, and Claude builds on what you did.",
+      "Each day's suggestion and question show in one place, so nothing is said twice.",
+      "Every page says once, at its foot, how fresh its data is."
     ]
   },
   "support": {

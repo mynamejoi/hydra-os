@@ -1,5 +1,11 @@
 # Research: what changed
 
+## 1.4.1
+
+- Research's page says first what it does: it searches the web each Monday about your goals, without your name or details.
+- The box at the top says Add a topic. "Tell Claude" always means the chat beside the page.
+- Your notes come in with Add your notes.
+
 ## 1.4.0
 
 - Research's page is one list, Looking into: a row for each topic it looks into, with the newest thing it found, where it found it, and when it looks again.

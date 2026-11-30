@@ -10,7 +10,7 @@
  "tips": [
   {"id": "topics", "block": "looking", "text": "Each topic gets a row, with the newest thing Research found and when it looks again.",
    "when": "data"},
-  {"id": "add-topic", "block": "looking", "at": "field", "text": "Add a topic here, or tell Claude what to look into.",
+  {"id": "add-topic", "block": "looking", "at": "field", "text": "Add a topic here, or tell Claude in the chat what to look into.",
    "when": "data"}
  ],
  "shape": {"name": "notes", "version": 1, "fields": {"title": "text", "day": "date", "topics": "text"}},

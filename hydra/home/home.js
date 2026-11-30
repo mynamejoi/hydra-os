@@ -256,7 +256,7 @@
   const more = $('[data-more]');
   if (more && 'sunset' in more.dataset) kit.onPaint(({ sun }) => {
     const m = Math.round(sun.set), h = Math.floor((m % 1440 + 1440) % 1440 / 60), mm = (m % 60 + 60) % 60, day = sun.set - sun.rise;
-    const parts = [day > 0 && day < 1440 ? `Sunset ${h % 12 || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}` : '', more.dataset.lo ? `lights out ${more.dataset.lo}` : ''].filter(Boolean);
+    const parts = [day > 0 && day < 1440 ? `Sunset ${h % 12 || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}` : '', more.dataset.lo ? `bedtime ${more.dataset.lo}` : ''].filter(Boolean);
     if (parts.length) parts[0] = parts[0][0].toUpperCase() + parts[0].slice(1);
     more.textContent = parts.length ? ' \u00b7 ' + parts.join(', ') : '';  /* one dot at most */
   });

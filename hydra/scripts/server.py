@@ -6,7 +6,7 @@ and the few writes Home's own pages make.
   /shop/            the Shop, as an explainer: <root>/hydra/home/page/shop.html, after Home's fresh(root)
   /home/            Home's page and the files beside it, after fresh(root)
   /<app>/           an installed app's record's page/, built first when it's older than what it's drawn from
-                    (<root>/hydra/<id>/page/ for the main app's own apps)
+                    (<root>/hydra/<id>/page/ for the main app's own apps; /dreams/ by Dreams' own fresh(root))
   /kit/             any file under the main plugin's kit/, from the registry's hydra root
 
   POST /api/act/<app>/<action>     a page's save (hydralib/act.py)
@@ -370,6 +370,8 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
             base, name, build = found
             if build == "home":
                 pages.home(config)
+            elif build == "dreams":  # the main app's own: Dreams' page.py, as Home's
+                pages.dreams_page(config)
             elif build:
                 pages.app(config, build)
             real_base = os.path.realpath(base)

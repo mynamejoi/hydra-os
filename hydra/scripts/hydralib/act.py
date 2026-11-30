@@ -188,9 +188,9 @@ def _writes(w):
     return True
 
 
-def entries(plugin):
-    """The actions the release's stock layout.json names as a block's `entry`."""
-    path = _inside(os.path.join(plugin, "layout.json"), plugin)
+def _layout_entries(path, plugin):
+    """The actions one stock layout.json in the release names as a block's `entry`."""
+    path = _inside(path, plugin)
     try:
         if not path or not os.path.isfile(path) or os.path.getsize(path) > MAX_COLUMN:
             return set()
@@ -201,6 +201,18 @@ def entries(plugin):
     if not isinstance(doc, dict) or doc.get("contract") != "layout/v1" or not isinstance(doc.get("blocks"), list):
         return set()
     return {b["entry"] for b in doc["blocks"] if isinstance(b, dict) and isinstance(b.get("entry"), str)}
+
+
+def entries(plugin, column=None):
+    """The actions the release's stock layouts name as a block's `entry`: its layout.json's, and for the main plugin
+    (column, its column.json), each of its own apps' `<app>/layout.json`, as Dreams' page, whose presses post as the
+    main app."""
+    out = _layout_entries(os.path.join(plugin, "layout.json"), plugin)
+    if isinstance(column, dict) and column.get("kind") == "main" and isinstance(column.get("apps"), list):
+        for a in column["apps"]:
+            if isinstance(a, str) and APP.fullmatch(a):
+                out |= _layout_entries(os.path.join(plugin, a, "layout.json"), plugin)
+    return out
 
 
 def declared(doc, app, entry_names=()):
@@ -520,7 +532,8 @@ def _run(config, app, action, fields, token, decide, by, today, deadline):
     this is the save, or refuses. The lines come only after a chat save that changed their goals (relayed): a page's
     save, and a check, have none."""
     plugin, record = where(config, app)
-    decl = declared(manifest(plugin, app), app, entries(plugin)).get(action) if isinstance(action, str) else None
+    column = manifest(plugin, app)
+    decl = declared(column, app, entries(plugin, column)).get(action) if isinstance(action, str) else None
     if decl is None:
         raise Answer(404, "That isn't something this app declares.")
     save = decide(decl)
@@ -629,7 +642,8 @@ def _relay(config, app, doc, today):
     if any(re.search(r"\b%s\b" % re.escape(w), outside) for w in context.BANNED):
         raise _Dropped
     plugin, record = where(config, app)
-    decl = declared(manifest(plugin, app), app, entries(plugin)).get(action) if isinstance(action, str) else None
+    column = manifest(plugin, app)
+    decl = declared(column, app, entries(plugin, column)).get(action) if isinstance(action, str) else None
     if decl is None or decl["confirm"] != "undo":  # only an action of its own that Undo takes back
         raise _Dropped
     want = decl.get("fields", {})

@@ -2,6 +2,14 @@
 
 Each version's notes, newest first. Home's What's new shows a version's first three lines once, after an update.
 
+## 1.4.0
+
+- **Simpler pages: your goals show their numbers first, in plain words, and every box has a Save button.**
+- **Dreams: what Claude has learned from your days, which you can add to or correct.**
+- **Tap I did it on a suggestion, and Claude builds on what you did.**
+- **Each day's suggestion and question show in one place, so nothing is said twice.**
+- **Every page says once, at its foot, how fresh its data is.**
+
 ## 1.3.0
 
 - **A simpler Home: today's one suggestion and question, your goals, and the pages you've added.**

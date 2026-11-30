@@ -5,20 +5,30 @@
   as a page would, takes it back with Undo, and removes the folder, so nothing is left behind;
 - "Not useful" on one of Claude's suggestions, on Today on Home or on a page's own: the suggestion's own words are kept
   in `<root>/hydra/think/not-useful.json` (hydralib/not_useful.py), so the morning review suggests something else and
-  every page leaves it out; its Undo, `useful`, takes it back out.
+  every page leaves it out; its Undo, `useful`, takes it back out;
+- "I did it" on Today's suggestion: its words are kept in `<root>/hydra/think/did-it.json` (hydralib/did_it.py), so the
+  morning review builds on what they did; its Undo, `not-done`, takes it back out;
+- Dreams' page (hydralib/dreams.py): `tell`, something Claude should keep in mind, a line of theirs in
+  `<root>/hydra/dreams/memory.json`, its Undo `untell` by the line's id, which the save's answer names; and `forget`
+  ("Not right?"), a line to Dreams' archive, its Undo `bring-back`, the line back in its old place.
 
     python3 scripts/act.py questions --record <root>/hydra
     python3 scripts/act.py picks --record <root>/hydra --question=<id>
     python3 scripts/act.py answer|unanswer --record <root>/hydra --question=<id> [--pick=<id>] ... [--yes]
     python3 scripts/act.py apps --record <root>/hydra
     python3 scripts/act.py suggestions|takeback --record <root>/hydra --app=<page id>
-    python3 scripts/act.py not-useful|useful --record <root>/hydra --app=<page id> --id=<its suggestion> [--yes]
+    python3 scripts/act.py not-useful|useful|did-it|not-done --record <root>/hydra --app=<page id> --id=<its id> [--yes]
+    python3 scripts/act.py rows|told --record <root>/hydra
+    python3 scripts/act.py tell --record <root>/hydra --words='<their words>' [--yes]
+    python3 scripts/act.py untell|forget|bring-back --record <root>/hydra --row=<a line's id> [--yes]
 
-`apps` lists the installed pages with a say.json; `suggestions` a page's suggestions in it, and `takeback` what Undo may
-name: those and its marks, one not marked being back already, with nothing to write. Each save takes the fields its
-column.json declares, each once. Its last line on stdout is one JSON object, ok and said, exit 0 or 2 (column.md). It
-writes only selftest/answers.jsonl and think/not-useful.json, as its column.json's `writes` say. Python 3.9 standard
-library only."""
+`apps` lists the installed pages with a say.json; `suggestions` a page's suggestions in it, and `takeback` what an Undo
+may name: those and its marks of either kind, one not marked being back already, with nothing to write. `rows` lists
+Dreams' lines forget and bring-back may name, those in its memory and its archive, and `told` the lines they told,
+which untell may name. Each save takes the fields its column.json
+declares, each once. Its last line on stdout is one JSON object, ok and said, exit 0 or 2 (column.md). It writes only
+selftest/answers.jsonl, think/not-useful.json, think/did-it.json, and Dreams' memory.json, archive/lines.jsonl and
+answers.jsonl, as its column.json's `writes` say. Python 3.9 standard library only."""
 import datetime
 import json
 import os
@@ -26,19 +36,53 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from hydralib import files, not_useful, registry  # noqa: E402
+from hydralib import did_it, dreams, files, not_useful, registry  # noqa: E402
 
 QUESTION = "q-setup"
 PICKS = ["ok"]
 MARKED = "Got it. Claude will suggest something else."
+DONE = "Marked done."
 BACK = "It's back."
-FIELDS = {"answer": {"question", "pick", "on", "words"}, "unanswer": {"question", "pick"},  # as column.json declares them
-          "not-useful": {"app", "id"}, "useful": {"app", "id"}}
+FIELDS = {"answer": {"question", "pick", "on", "words"}, "unanswer": {"question", "pick"},  # as column.json declares
+          "not-useful": {"app", "id"}, "useful": {"app", "id"}, "did-it": {"app", "id"}, "not-done": {"app", "id"},
+          "tell": {"words"}, "untell": {"row"}, "forget": {"row"}, "bring-back": {"row"}}
+PRESSES = {"not-useful": (not_useful, "Mark that suggestion not useful.", MARKED),  # a press: its kind, check, said
+           "did-it": (did_it, "Mark that suggestion done.", DONE)}
+UNDOS = {"useful": not_useful, "not-done": did_it}  # each press's Undo, and the kind it takes a mark out of
+DREAMS = {"untell": ("Take that back.", "Taken back.", dreams.untell),  # Dreams' changes by a line: check, said, run
+          "forget": ("Have Claude forget that line.", "Claude will forget that.", dreams.forget),
+          "bring-back": ("Bring that line back.", BACK, dreams.bring_back)}
 
 
-def say(ok, said):
-    print(json.dumps({"ok": ok, "said": said}))
+def say(ok, said, **more):
+    print(json.dumps(dict({"ok": ok, "said": said}, **more)))
     return 0 if ok else 2
+
+
+def dream(verb, root, opts, yes):
+    """Dreams' changes of theirs: tell, with its Undo untell, and forget ("Not right?"), with its Undo bring-back. The
+    check says what the save would do. An Undo of a line already back, or a forget of one already forgotten, answers as
+    done, with nothing to write."""
+    if verb == "tell":
+        try:
+            line = dreams.said_line(opts.get("words", ""))
+        except dreams.Refused as e:
+            return say(False, str(e))
+        if not yes:
+            return say(True, "Tell Claude to keep that in mind.")
+        said, mid = dreams.tell(root, line)
+        return say(True, said, undo={"row": mid})  # its Undo takes the new line's id, not their words
+    row = opts.get("row", "")
+    at = dreams.where(root, row)
+    if at is None:
+        return say(False, "That isn't one of Dreams' lines.")
+    if verb == "untell" and at == "learned":
+        return say(False, "That line came from your pages, not from you.")
+    check, done, run = DREAMS[verb]
+    if not yes:
+        return say(True, check)
+    run(root, row)
+    return say(True, done)
 
 
 def pages(root):
@@ -64,28 +108,32 @@ def suggestions(root, app):
         if isinstance(got, list) else {}
 
 
-def useful(verb, root, opts, yes):
-    """not-useful and its Undo, useful: the check says what it would do, and the save does it."""
+def press(verb, root, opts, yes):
+    """A mark on a suggestion, not-useful or did-it, and each one's Undo, useful or not-done: the check says what it
+    would do, and the save does it."""
     app, sid = opts.get("app", ""), opts.get("id", "")
-    if verb == "not-useful":
+    if verb in PRESSES:
+        kind, check, marked = PRESSES[verb]
         said = suggestions(root, app).get(sid)
         if said is None:
             return say(False, "That suggestion isn't on that page now.")
         if not yes:
-            return say(True, "Mark that suggestion not useful.")
-        return say(True, MARKED) if not_useful.mark(root, app, sid, said) else \
+            return say(True, check)
+        return say(True, marked) if kind.mark(root, app, sid, said) else \
             say(False, "That suggestion has no words to keep.")
     if sid not in takeback(root, app):
         return say(False, "That suggestion isn't on that page.")
     if not yes:
         return say(True, "Put that suggestion back.")
-    not_useful.unmark(root, app, sid)  # one that isn't marked is back already: nothing to write
+    UNDOS[verb].unmark(root, app, sid)  # one that isn't marked is back already: nothing to write
     return say(True, BACK)
 
 
 def takeback(root, app):
-    """The ids Undo may name for a page: its marks, and its suggestions in say.json, which a mark may not hold yet."""
-    return {m["id"] for m in not_useful.read(root) if m["app"] == app} | set(suggestions(root, app))
+    """The ids an Undo may name for a page: its marks of either kind, and its suggestions in say.json, which a mark
+    may not hold yet."""
+    marked = {m["id"] for kind in UNDOS.values() for m in kind.read(root) if m["app"] == app}
+    return marked | set(suggestions(root, app))
 
 
 def main(argv):
@@ -119,8 +167,16 @@ def main(argv):
     if verb == "takeback":
         print(json.dumps(sorted(takeback(root, opts.get("app", "")))))
         return 0
-    if verb in ("not-useful", "useful"):
-        return useful(verb, root, opts, yes)
+    if verb in PRESSES or verb in UNDOS:
+        return press(verb, root, opts, yes)
+    if verb == "rows":
+        print(json.dumps(dreams.rows(root)))
+        return 0
+    if verb == "told":
+        print(json.dumps(dreams.told(root)))
+        return 0
+    if verb == "tell" or verb in DREAMS:
+        return dream(verb, root, opts, yes)
     selftest = os.path.join(record, "selftest")
     asked = os.path.isfile(os.path.join(selftest, "question.json"))
     if verb == "questions":

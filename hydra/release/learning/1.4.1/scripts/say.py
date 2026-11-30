@@ -30,7 +30,7 @@ STALE_HOURS = 26
 # One truth on when Research works, said the same way wherever it says when; Home's tile takes one sentence of 60
 WHEN = "Research looks into your goals once a week."
 FIRST = WHEN   # any day: the first review after a project has a topic
-TILE_NO_GOAL = "Looks things up for your goals. Tell Claude a goal to start."   # Home's tile, before any goal
+TILE_NO_GOAL = "Looks into your goals. Tell Claude one in the chat."   # Home's line, before any goal
 FIRST_DONE = "First look done. Next one Monday."   # Home's tile, after the first look until the next
 TILE_NO_TOPIC = "No general searches fit yet. You don't need to do anything."   # Home's tile, with no searches yet
 NAME_ONE = "No projects yet."
@@ -43,7 +43,7 @@ NOTHING = "Nothing new for your projects this week."
 COULDNT = "This week's scout couldn't search."
 NO_TOPIC = "Research has no searches for your goals or projects yet."
 NEXT = {FIRST: "One move for each project lands here.",
-        NAME_ONE: "Your goals and the projects you tell Claude about show here.",
+        NAME_ONE: "Your goals and what you tell Claude about in the chat show here.",
         NOTHING: "Research looks into your goals once a week.", COULDNT: "It tries again tomorrow morning.",
         NO_TOPIC: "Finds show here once a project has a general topic."}
 # The same lines said of goals, on a page where only goals exist: someone with only personal goals never reads

@@ -106,7 +106,7 @@ def source_lines(rec, runs, now) -> list:
                             if upload else f"read {clock(t)}"))
         elif upload and last["sources"][sid] is not True:
             out.append(line(name, False, "a note dropped on the page couldn't be read on the newest run",
-                            "Drop it again as a .md or .txt file, or tell Claude."))
+                            "Drop it again as a text file, or tell Claude in the chat."))
         else:
             read = [r for r in tried if r["sources"][sid] is True]
             since = f"not read since {clock(when(read[-1]['started_at']))}" if read else "never read"
@@ -226,7 +226,7 @@ def private_line(rec) -> dict:
         return line("private", False, "STATUS.md can't be read", "It's written again at the next run.")
     found = privacy.check_text(text, privacy.markers(rec))
     return line("private", not found, f"{len(found)} finding{'s' if len(found) != 1 else ''}" if found else "states and counts only",
-                "STATUS.md is written again at the next run. If it happens again, tell Claude.")
+                "STATUS.md is written again at the next run. If it happens again, tell Claude in the chat.")
 
 
 def store_line(rec) -> dict:

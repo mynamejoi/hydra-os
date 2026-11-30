@@ -131,12 +131,16 @@ def source(rec, sid: str):
 
 
 def strip(rec, root, now):
-    """Home's strip: {"topic", "day", "again"} for the first row on Research's page that's looked into again, its topic
-    in Research's own general words, never anything typed; None when nothing is being looked into."""
-    first = next((r for r in looking.rows(rec, root, now)["rows"] if r["next"] and len(r["words"]) <= TOPIC), None)
-    if first is None:
+    """Home's strip: {"topic", "day", "again"} for the first row on Research's page, its topic what
+    Research looks into in its own general words, never anything typed, 40 characters at most: a name longer than that
+    gives its topic's own shorter words ("handmade marketplace selling"). None when nothing is being looked into."""
+    first = next(iter(looking.rows(rec, root, now)["rows"]), None)
+    if first is None or first["next"] is None:
         return None
-    return {"topic": first["words"], "day": first["next"].isoformat(), "again": first["again"]}
+    words = first["words"] if len(first["words"]) <= TOPIC else search.topics(search.load()).get(first["topic"], "")
+    if not 1 <= len(words) <= TOPIC:
+        return None
+    return {"topic": words, "day": first["next"].isoformat(), "again": first["again"]}
 
 
 def angles(rec, root, now) -> dict:

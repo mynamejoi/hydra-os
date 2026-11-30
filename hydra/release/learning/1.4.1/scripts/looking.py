@@ -176,5 +176,5 @@ def untopiced_line(n: dict) -> str:
     if n["goals"] > 1:
         return "Some of your goals have no general searches yet. You don't need to do anything."
     if n["added"]:
-        return "Research has no general searches for something you added yet. Tell Claude what it's about."
+        return "Research has no general searches for something you added yet. Tell Claude in the chat what it's about."
     return ""

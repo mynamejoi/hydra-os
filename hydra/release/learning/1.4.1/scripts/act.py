@@ -186,7 +186,7 @@ def do_add_project(rec, root, f: dict, yes: bool, now) -> int:
     doc = search.load()
     tid = next(iter(search.added_topics(name, doc)), None)
     if tid is None and by() == "page":
-        raise Refused("Research has no general searches near that yet. Try other words, or tell Claude.")
+        raise Refused("Research has no general searches near that yet. Try other words, or tell Claude in the chat.")
     if tid and same(tid, store.stopped(rec)):
         raise Refused(f"You stopped looking into {row_words(rec, root, now, tid, 'stopped')}. Start it again under Stopped.")
     if tid and same(tid, looking_ids(rec, root)):

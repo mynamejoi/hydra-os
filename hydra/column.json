@@ -150,6 +150,147 @@
           "of": "app"
         }
       }
+    },
+    {
+      "name": "did-it",
+      "script": [
+        "scripts/act.py",
+        "did-it"
+      ],
+      "confirm": "undo",
+      "undo": "not-done",
+      "writes": [
+        "think/did-it.json"
+      ],
+      "fields": {
+        "app": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "apps"
+          ]
+        },
+        "id": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "suggestions"
+          ],
+          "of": "app"
+        }
+      }
+    },
+    {
+      "name": "not-done",
+      "script": [
+        "scripts/act.py",
+        "not-done"
+      ],
+      "confirm": "once",
+      "writes": [
+        "think/did-it.json"
+      ],
+      "fields": {
+        "app": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "apps"
+          ]
+        },
+        "id": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "takeback"
+          ],
+          "of": "app"
+        }
+      }
+    },
+    {
+      "name": "tell",
+      "script": [
+        "scripts/act.py",
+        "tell"
+      ],
+      "confirm": "undo",
+      "undo": "untell",
+      "writes": [
+        "dreams/memory.json",
+        "dreams/answers.jsonl"
+      ],
+      "fields": {
+        "words": {
+          "kind": "words",
+          "max": 120
+        }
+      }
+    },
+    {
+      "name": "untell",
+      "script": [
+        "scripts/act.py",
+        "untell"
+      ],
+      "confirm": "once",
+      "writes": [
+        "dreams/memory.json",
+        "dreams/answers.jsonl"
+      ],
+      "fields": {
+        "row": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "told"
+          ]
+        }
+      }
+    },
+    {
+      "name": "forget",
+      "script": [
+        "scripts/act.py",
+        "forget"
+      ],
+      "confirm": "undo",
+      "undo": "bring-back",
+      "writes": [
+        "dreams/memory.json",
+        "dreams/archive/lines.jsonl",
+        "dreams/answers.jsonl"
+      ],
+      "fields": {
+        "row": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "rows"
+          ]
+        }
+      }
+    },
+    {
+      "name": "bring-back",
+      "script": [
+        "scripts/act.py",
+        "bring-back"
+      ],
+      "confirm": "once",
+      "writes": [
+        "dreams/memory.json",
+        "dreams/answers.jsonl"
+      ],
+      "fields": {
+        "row": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "rows"
+          ]
+        }
+      }
     }
   ],
   "fits": null

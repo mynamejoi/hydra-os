@@ -124,6 +124,51 @@ def rate_reading(goal: dict, entry, last: dt.date, told: bool = False):
     return {"state": "behind" if done < needed else "on", "caption": f"{said[0]} of {said[1]}, {span}"}
 
 
+def late_words(days):
+    """How late a goal at its pace lands, in plain words: "a day late", "a few days late", "about a week late", "about 3
+    weeks late", "about a month late", "about 2 months late"."""
+    if days <= 1:
+        return "a day late"
+    if days <= 5:
+        return "a few days late"
+    if days <= 10:
+        return "about a week late"
+    if days <= 24:
+        return "about %d weeks late" % round(days / 7)
+    if days <= 45:
+        return "about a month late"
+    return "about %d months late" % round(days / 30.44)
+
+
+def _lower(text):
+    """A caption after the dot, in the line's own flow: its last full stop gone, and its first word small when it starts
+    a phrase ("due Mar 31", "reached Mar 23", "as of Jun 13"), never a date's month ("Jan 4")."""
+    text = (text or "").strip().rstrip(".")
+    return text[:1].lower() + text[1:] if text.split(" ", 1)[0] in ("Due", "Reached", "As", "Its") else text
+
+
+def goal_said(state, word, caption, figure, lands, reaches, by, unit, today, rated=False):
+    """A goal's whole status line: the number first, then the plain pace, with no Behind, On pace or Ahead. "6.5 of 10 km ·
+    about a month late", "$11,500 of $20,000 · on track for Jun 13", "10 of 12, last 4 weeks" for a goal said as a rate,
+    "Just started · due Mar 31". A goal past its date, one that can't be told, done or set aside keeps its word."""
+    if state == "new":
+        return caption
+    if state in ("behind", "on", "ahead"):
+        if rated:
+            return caption
+        if lands and by:
+            pace = late_words((lands - by).days) if lands > by else "on track for %s" % common.day_words(lands, today)
+        elif common.number(reaches) and by:
+            pace = "on track for %s by %s" % (common.with_unit(common.dollars(reaches), unit) if unit and not any(c.isalnum() for c in unit)
+                                               else "%s %s" % (common.figure(reaches), unit) if unit else common.figure(reaches), common.day_words(by, today))
+        else:
+            return figure or word
+        return "%s \u00b7 %s" % (figure, pace) if figure else pace[:1].upper() + pace[1:]
+    if state == "missed" and figure:
+        return "%s \u00b7 %s" % (figure, _lower(caption))
+    return "%s \u00b7 %s" % (word, _lower(caption)) if caption else word
+
+
 def who_measures(goal: dict, app) -> str:
     """Who counts a goal that isn't counted yet, in one line: the first row that holds. Every word a person reads about
     a goal says count, and Hydra-OS's pages are pages."""
@@ -181,7 +226,7 @@ def read_goal(goal: dict, entry, app, today: dt.date, stale: bool = False) -> di
     value = entry.get("value") if isinstance(entry, dict) else None
     has_value = is_read and common.number(value)
     upto = counted_to(entry, today)  # its first window and plan mark run to the last day its app read
-    to = common.day(entry.get("to")) if isinstance(entry, dict) else None  # the entry's own, said as "Counted to"
+    to = common.day(entry.get("to")) if isinstance(entry, dict) else None  # the last day the entry's app read
     # a goal said as a rate is read by its own weeks, to the last whole day read: its entry's `to`, else yesterday
     rated = rate_reading(goal, entry, upto if to is not None else today - dt.timedelta(days=1),
                          told=bool(app) and app.get("id") == common.ID) if is_read and entry else None
@@ -227,15 +272,14 @@ def read_goal(goal: dict, entry, app, today: dt.date, stale: bool = False) -> di
     else:
         state = pace
         if lands is not None:
-            caption = f"Lands {common.day_words(lands, today)}, due {common.day_words(by, today)}"
+            caption = f"On track for {common.day_words(lands, today)}, due {common.day_words(by, today)}"
         elif reaches is not None:
             percent = int(share_of(goal, reaches) * 100 + 0.5)
             caption = f"Reaches {percent}% by {common.day_words(by, today)}"
         else:
             caption = ""
     if to is not None and (today - to).days > 1 and state in ("behind", "on", "ahead", "unknown", "started"):
-        caption = f"Counted to {common.weekday_day(to)}."  # an export that ends before yesterday, and a fresh one offered
-        do = dict(drop, words="Add a fresh export") if drop else None
+        do = dict(drop, words="Add a newer file") if drop else None  # an export that ends before yesterday: how fresh, the foot says
     shown = state not in ("aside", "done", "new")
     if not (shown or state == "done"):
         share = plan = None  # a goal set aside or not measured yet has no small plot
@@ -246,17 +290,20 @@ def read_goal(goal: dict, entry, app, today: dt.date, stale: bool = False) -> di
     figure = ""
     if has_value:
         unit = goal.get("unit")
-        figure = (f"{common.with_unit(value, unit)} of {common.with_unit(goal['target'], unit)}" if common.is_sign(unit)
+        figure = (f"{common.with_unit(common.dollars(value), unit)} of {common.with_unit(common.dollars(goal['target']), unit)}"
+                  if common.is_sign(unit)  # money to the dollar
                   else f"{common.figure(value)} of {common.with_unit(goal['target'], unit)}")
     in_hand = status == "active" and state != "done"
     if state == "done" and status != "aside":
         in_hand = done_on is None or 0 <= (today - done_on).days <= DONE_DAYS
     measured = isinstance(entry, dict)  # what its app wrote is passed on as given, whatever the goal's state
+    said = goal_said(state, word, caption, figure, lands, reaches, by,
+                     (goal.get("unit") or "").strip(), today, rated=bool(rated) and state in ("behind", "on"))
     return {
         "id": goal["id"], "text": goal["text"], "why": goal.get("why", ""),
         "app": app["id"] if app else None, "app_title": app["title"] if app else "",
         "accent": app.get("accent") if app else None, "installed": bool(app and app.get("installed")),
-        "state": state, "word": word, "caption": caption,
+        "state": state, "word": word, "caption": caption, "said": said,
         "share": share, "plan": plan, "figure": figure,
         "measured": "" if state != "new" else how_read(goal, today) if is_read or not no_page(app) else
                     common.CHECKS_IN.rstrip("."),
