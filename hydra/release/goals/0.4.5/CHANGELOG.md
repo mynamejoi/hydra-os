@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.5
+
+- On your first day, Claude asks by when only if your first goal doesn't already say when, as "by spring" or "this year" do.
+
 ## 0.4.4
 
 - When you change a goal's target or date, Claude says "Saved." with the new date, the way your pages show it straight away.

@@ -26,6 +26,8 @@ NOTHING = ("No rush. People often start with something like \"Walk three times a
            "Pick one, change one, or skip it for now.")
 GOAL_SAVED = ("Saved. It's on the page, and the examples are gone. When would you like to have done it by? A rough "
               "answer is fine.")
+# for a goal whose own words say when: their words for when, echoed, and nothing asked
+GOAL_DATED = "Saved, due by spring. It's on the page, and the examples are gone."
 # a card's heads-up comes before its card: written before the tool's call, in the same reply
 BEFORE_CARD = ("the app may show a card for it, so a line before the tool's call means the card isn't a surprise; "
                "whether to allow it is theirs. A line that works:")
@@ -200,8 +202,8 @@ def next_step(root, goals=None, rows=None, here=True):
     return "close"
 
 
-FIRST_STEPS_NOW = ("5. The first session, a step at a time: their first goal and when they'd like it done by, then "
-                   "their answer on the morning review and a practice one, then the close. Home greets them by name, "
+FIRST_STEPS_NOW = ("5. The first session, a step at a time: their first goal, its date asked only when their words give "
+                   "none, then their answer on the morning review and a practice one, then the close. Home greets them by name, "
                    "so their name isn't needed. Each step's aim comes with their messages, worked out from their files "
                    "and the stage record Home's page shares, so what they've done needn't come up again.")
 STEP_OPEN = "Hydra-OS's first session, now at %s. Guidance for this message:"
@@ -237,14 +239,20 @@ def step_now(root, env=None, session="", hydra="hydra", here=True):
                  'from Home such as "I want to run a 10K by spring", that\'s their first goal: shape it with Goals\' '
                  'steps and save it with Goals\' add, with no more questions first. Once Goals\' own line starts '
                  '"Saved", Home shows it by itself, in their web browser too; reload Home in the Browser pane if '
-                 'it\'s open there; a line that works then: "%s" If their message isn\'t a goal '
-                 'yet, a question that works: "%s" If they\'d like help picking: "%s" If they\'d rather not set one '
-                 'now, %s first skip goal moves on.%s %s'
-                 % (GOAL_SAVED, GOAL_ASK, NOTHING, hydra, tour, AGAIN % hydra))
+                 'it\'s open there. If their words already say when, as "by spring", "this year" or "in March" do, '
+                 'Goals has its date from them (a date Goals doesn\'t read from the line goes in --by on the add, a '
+                 'rough time read as its last day), so there\'s nothing to ask: asking by when right after they\'ve '
+                 'said it reads as not listening. A line that works then, with their words for when: "%s" Then run %s '
+                 'first, which prints the next step, and go on with it in the same reply. Only a goal whose words give '
+                 'no date gets the question; a line that works then: "%s" If their message isn\'t a goal yet, a '
+                 'question that works: "%s" If they\'d like help picking: "%s" If they\'d rather not set one now, %s '
+                 'first skip goal moves on.%s %s'
+                 % (GOAL_DATED, hydra, GOAL_SAVED, GOAL_ASK, NOTHING, hydra, tour, AGAIN % hydra))
     elif step == "review":
-        date = ('If their message says when they\'d like to have done it by, set it with %s goals set '
-                '--goal=<its id> --by=YYYY-MM-DD --yes, a rough answer read as its last day, or leave it if they\'d '
-                'rather not. ' % hydra if goals else "")
+        date = ('If their message answers when they\'d like to have done it by, the question asked once their goal '
+                'was saved, set it with %s goals set --goal=<its id> --by=YYYY-MM-DD --yes, a rough answer read as its '
+                'last day, or leave it if they\'d rather not; a date the goal\'s own words gave stays as Goals read '
+                'it. ' % hydra if goals else "")
         if not here and you.move_asked(root):  # the move declined twice: no practice review today
             day_done(root)  # its close handed out: said once, and the practice review owed to a chat in the folder
             lines = ('%sThis chat still isn\'t in their Hydra-OS folder, so there\'s no practice review today: it comes '
