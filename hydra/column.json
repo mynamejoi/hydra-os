@@ -93,6 +93,63 @@
           "optional": true
         }
       }
+    },
+    {
+      "name": "not-useful",
+      "script": [
+        "scripts/act.py",
+        "not-useful"
+      ],
+      "confirm": "undo",
+      "undo": "useful",
+      "writes": [
+        "think/not-useful.json"
+      ],
+      "fields": {
+        "app": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "apps"
+          ]
+        },
+        "id": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "suggestions"
+          ],
+          "of": "app"
+        }
+      }
+    },
+    {
+      "name": "useful",
+      "script": [
+        "scripts/act.py",
+        "useful"
+      ],
+      "confirm": "once",
+      "writes": [
+        "think/not-useful.json"
+      ],
+      "fields": {
+        "app": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "apps"
+          ]
+        },
+        "id": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "takeback"
+          ],
+          "of": "app"
+        }
+      }
     }
   ],
   "fits": null

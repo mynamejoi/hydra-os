@@ -2,6 +2,13 @@
 
 Each version's notes, newest first. Home's What's new shows a version's first three lines once, after an update.
 
+## 1.3.0
+
+- **A simpler Home: today's one suggestion and question, your goals, and the pages you've added.**
+- **Goals opens each goal in place, and shows what tracks it.**
+- **Research shows what it's looking into, in one list you can steer.**
+- **Mark a suggestion Not useful, and Claude suggests something else.**
+
 ## 1.2.3
 
 - **A welcome and a short tour of Home.** Help's Show me around plays it again.

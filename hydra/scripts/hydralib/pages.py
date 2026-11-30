@@ -6,8 +6,9 @@ page is as new as what it's drawn from.
 - **An app's page** is built when it's missing, was built on another day, or is older than any installed app's
   `say.json`, `yours/goals.json`, `yours/sources.json`, `yours/settings.json`, the app's layout,
   `yours/layouts/<app>.json`, the registry, `hydra/registry.json`, or `hydra/home/you.json` (so a page added or removed
-  puts every rail right, and their name or place reaches every page): the app's
-  `scripts/page.py --record <record>`, from its installed release.
+  puts every rail right, and their name or place reaches every page), or `hydra/think/not-useful.json` (so a suggestion
+  marked Not useful leaves the page at once): the app's `scripts/page.py --record <record>`, from its installed
+  release.
 
 Each build is at most once a second for each page, never two at once, and stopped after 30 seconds. Home's goes past
 that limit when anything it reads changed after its last build started, told to the nanosecond, so a press on a page or
@@ -36,7 +37,8 @@ HOME_EVERY = 60.0  # seconds: while a page polls, Home's fresh(root) runs at lea
 PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 HOME = "home"
 YOURS = ("goals.json", "sources.json", "settings.json")
-SHARED = (("hydra", "registry.json"), ("hydra", "home", "you.json"))  # what every page's rail, sky and words take
+SHARED = (("hydra", "registry.json"), ("hydra", "home", "you.json"),  # what every page's rail, sky and words take
+          ("hydra", "think", "not-useful.json"))  # and the suggestions marked Not useful, which every page leaves out
 
 _BUILD = threading.Lock()
 BUILD_LOCK = (".build.lock",)  # <root>/hydra/.build.lock: held by each page build, and by an update from before its
@@ -253,15 +255,16 @@ def home_newest(root, ns=False):
     """The newest time among what Home reads, in seconds, or with ns in nanoseconds, as Home's page.py inputs() lists
     it: the registry, config.json (the helpers' state, for Help), health.json, the person's goals, sources, settings and
     Home layout, Home's own you.json and quote.json (the name and the quote, set in the chat, which fresh(root) never
-    writes: it writes only hydra/home/page/), the morning review's run, the Shop's catalog and what was bought, and each
-    app's home.json, say.json, offers under shared/ and its upload folder, inbox/, whose time moves on a drop (a name
-    saved with Home open showed only at the once-a-minute run)."""
+    writes: it writes only hydra/home/page/), the morning review's run, the suggestions marked Not useful, the Shop's
+    catalog and what was bought, and each app's home.json, say.json, offers under shared/ and its upload folder,
+    inbox/, whose time moves on a drop (a name saved with Home open showed only at the once-a-minute run)."""
     paths = [os.path.join(root, "hydra", "registry.json"), os.path.join(root, "hydra", "config.json"),
              os.path.join(root, "hydra", "health.json"),
              os.path.join(root, "yours", "goals.json"), os.path.join(root, "yours", "sources.json"),
              os.path.join(root, "yours", "settings.json"), os.path.join(root, "yours", "layouts", "home.json"),
              os.path.join(root, "hydra", "home", "you.json"), os.path.join(root, "hydra", "home", "quote.json"),
-             os.path.join(root, "hydra", "think", "ran.json"), os.path.join(root, "hydra", "shop", "catalog.json"),
+             os.path.join(root, "hydra", "think", "ran.json"), os.path.join(root, "hydra", "think", "not-useful.json"),
+             os.path.join(root, "hydra", "shop", "catalog.json"),
              os.path.join(root, "hydra", "shop", "bought.json")]
     for a in registry.read(root).get("apps", []):
         rec = a.get("record")

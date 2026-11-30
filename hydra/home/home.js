@@ -9,12 +9,12 @@
      with no run today, from its first morning on), the tile says so in its own hidden line, which says how to run it
      now, in place of an older suggestion or its empty line, under the head for this morning's. Once the review has
      run, Home builds again. */
-  { const tile = $('main [data-block=suggestion]'), late = tile && $('.sgt-late', tile), head = tile && $('#sgt-h', tile);
+  { const tile = $('main [data-block=today]'), late = tile && $('.sgt-late', tile), head = tile && $('#sgt-h', tile);
     const was = head ? head.textContent : '';
     if (tile && late) kit.onPanel(p => {
       const on = !!(p && p.review && p.review.state === 'late');
       late.hidden = !on;
-      for (const e of $$('.sgx:not(.sgt-late), .sgm', tile)) e.hidden = on;
+      for (const e of $$('.sgx:not(.sgt-late), .sgm, .sgb', tile)) e.hidden = on;  /* the older suggestion, its because and its links */
       if (head && head.dataset.late) head.textContent = on ? head.dataset.late : was;
     });
   }
@@ -166,7 +166,7 @@
       if (d && d.working) { setTimeout(() => wait(then), 1000); return; }
       then(d && typeof d === 'object' ? d : {});
     });
-    const placed = () => !!$(`.rail a[href="/${page}/"]`) || !!$(`.card[data-app="${page}"]`);  /* the page in its place on Home */
+    const placed = () => !!$(`.rail a[href="/${page}/"]`) || !!$(`.card[data-app="${page}"], .m-tile[data-app="${page}"]`);  /* the page in its place on Home */
     const finish = kind => wait(d => {  /* how it went: an add's line has Undo while it says the page is added */
       const p = (Array.isArray(d.pages) ? d.pages : []).find(x => x && x.id === page), text = typeof d.said === 'string' && d.said ? d.said : '';
       const added = kind === 'add' && !!p && text.startsWith(`${p.title} is added.`), removed = kind === 'undo' && !!p && text.startsWith(`${p.title} is removed.`);
@@ -237,7 +237,7 @@
   const web = $('.web'); if (!web) return;
   const NEW = web.classList.contains('new');
   const band = $('.gband', web), grid = $('.grid', web), add = $('.add', web), gbar = $('.gbar', web), gl5 = $('.gl5', web);
-  const rows = $$('.g[data-g]', web), cards = $$('.card', web), engs = $$('.sp', web);
+  const rows = $$('.g[data-g]', web), cards = $$('.card, .m-tile', web), engs = $$('.sp', web);
   const app = n => cards.find(c => c.dataset.app === n), feeds = c => (c.dataset.feeds || '').split(' ').filter(Boolean);
   const goal = g => rows.find(r => r.dataset.g === g), col = el => getComputedStyle(el).getPropertyValue('--c').trim();
 
@@ -305,13 +305,13 @@
     el.addEventListener('keydown', e => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pin = pin === el ? null : el; light(pin); } });
   });
   bars.forEach(s => { s.addEventListener('mouseenter', () => light(s._row)); s.addEventListener('mouseleave', () => light(pin)); });
-  document.addEventListener('click', e => { if (pin && !e.target.closest('.g,.card,.sp')) { pin = null; light(null); } });
+  document.addEventListener('click', e => { if (pin && !e.target.closest('.g,.card,.m-tile,.sp')) { pin = null; light(null); } });
 
   /* Scrub. A day pointed at in one chart is the day in all of them: one line, that day's bars lit, the rest quiet,
      and the day read out beside Your pages, in each app's own words. While it runs it takes over from the lighting;
      leaving hands it back. */
   const dayEl = $('.day', web), DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const charts = $$('.card .ins', web).map(el => { let says = []; try { says = JSON.parse(el.dataset.says || '[]'); } catch (e) {} return { el, pl: $('.pl', el), bars: $$('.pl > *', el), says, name: el.closest('.card').dataset.name || '' }; }).filter(c => c.pl);
+  const charts = $$('.card .ins, .m-tile .ins', web).map(el => { let says = []; try { says = JSON.parse(el.dataset.says || '[]'); } catch (e) {} return { el, pl: $('.pl', el), bars: $$('.pl > *', el), says, name: el.closest('.card, .m-tile').dataset.name || '' }; }).filter(c => c.pl);
   /* The 14 days end on the charts' own last day, an old export's included, and only that day of today says so. */
   const last14 = web.dataset.to ? new Date(web.dataset.to + 'T12:00:00') : null, isToday = (web.dataset.today || web.dataset.to) === web.dataset.to;
   const dayName = i => { if (!last14) return ''; const d = new Date(last14); d.setDate(d.getDate() - (13 - i)); return `${DOW[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}${i === 13 && isToday ? ', today' : ''}`; };

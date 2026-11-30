@@ -1,0 +1,17 @@
+{
+ "contract": "layout/v1",
+ "blocks": [
+  {
+   "id": "header",
+   "type": "header",
+   "width": "full",
+   "fixed": true
+  },
+  {
+   "id": "goals",
+   "type": "goals",
+   "width": "full",
+   "fixed": true
+  }
+ ]
+}

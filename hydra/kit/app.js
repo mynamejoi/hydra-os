@@ -278,26 +278,32 @@
     const was = pending().find(x => x.key === key); if (was) offer(was);
   });
 
-  /* Goals' page. A goal's name in the list shows its detail and hides the rest; the address keeps the pick (?g=), so
-     a reload and a link land on it. On a phone the detail sits under the list, so a pick brings it into view. */
-  const goalPicks = $$('button.gn[data-pick]');
-  if (goalPicks.length) {
-    const still = matchMedia('(prefers-reduced-motion:reduce)'), narrow = matchMedia('(max-width:839px)');
-    const pickGoal = (id, user) => {
-      const d = document.getElementById('d-' + id); if (!d || !d.matches('.detail[data-goal]')) return;
-      $$('.detail[data-goal]').forEach(x => { x.hidden = x !== d; });
-      goalPicks.forEach(b => { const on = b.dataset.pick === id; b.setAttribute('aria-pressed', String(on)); b.closest('.gr').classList.toggle('sel', on); });
+  /* Goals' page: a stack of goal cards, one of them open. Pressing a closed goal opens it in place and closes the open
+     one; the address keeps it (?g=), so a reload and a link land on it, and the opened card takes the focus. The fold
+     opens the goals done and set aside, and a goal in it opens the same way. */
+  const stack = $('.m-goals');
+  if (stack) {
+    const still = matchMedia('(prefers-reduced-motion:reduce)');
+    const fold = $('.m-closed.fold', stack), ended = fold && document.getElementById(fold.getAttribute('aria-controls'));
+    const showEnded = on => { if (!ended) return; ended.hidden = !on; fold.setAttribute('aria-expanded', String(on)); };
+    const openGoal = (id, user) => {
+      const card = document.getElementById('d-' + id); if (!card || !card.matches('.m-goal[data-goal]') || !stack.contains(card)) return;
+      $$('.m-goal[data-goal]', stack).forEach(x => { x.hidden = x !== card; });
+      $$('.m-closed[data-goal]', stack).forEach(r => { r.hidden = r.dataset.goal === id; });
+      if (ended && ended.contains(card)) showEnded(true);
       if (!user) return;
       try { const u = new URL(location.href); u.searchParams.set('g', id); history.replaceState(history.state, '', u); } catch (e) {}
-      if (narrow.matches) d.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' });
+      const h = $('h2', card); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+      card.scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'nearest' });
     };
-    goalPicks.forEach(b => b.addEventListener('click', () => pickGoal(b.dataset.pick, true)));
-    if (q.get('g')) pickGoal(q.get('g'), false);
+    stack.addEventListener('click', e => { const r = e.target.closest('.m-closed[data-goal]'); if (r && stack.contains(r)) openGoal(r.dataset.goal, true); });
+    if (fold) fold.addEventListener('click', () => showEnded(fold.getAttribute('aria-expanded') !== 'true'));
+    if (q.get('g')) openGoal(q.get('g'), false);
   }
   /* Change target or date: the line opens in place of the one it changes, holding it as it stands, selected. Return
      saves it through Goals' own action; Cancel or Escape close it. The saved line and its Undo show under the target. */
   $$('.tb[data-edit]').forEach(b => {
-    const ent = document.getElementById(b.dataset.edit), meta = b.closest('.meta'); if (!ent || !meta) return;
+    const ent = document.getElementById(b.dataset.edit), meta = b.closest('.meta, .m-ga'); if (!ent || !meta) return;
     const box = $('.edit', ent), inp = box && $('input', box); if (!inp) return;
     const close = focus => { box.hidden = true; meta.hidden = false; if (focus) b.focus(); };
     b.addEventListener('click', () => { meta.hidden = true; box.hidden = false; inp.value = ent.dataset.value || ''; inp.dispatchEvent(new Event('input')); inp.focus(); inp.select(); });
@@ -354,12 +360,11 @@
     land(); addEventListener('hashchange', land);
   }
 
-  /* One click anywhere does the small things: an example fills its field, a Connect files its request, a glyph count holds its note open. */
+  /* One click anywhere does the small things: an example fills its field, and a Connect files its request. */
   let tipT = 0;
   const tip = (el, text) => { $$('.tip').forEach(t => t.remove()); const t = document.createElement('span'); t.className = 'tip'; t.setAttribute('role', 'status'); t.textContent = text; el.append(t); clearTimeout(tipT); tipT = setTimeout(() => t.remove(), 2600); };
-  const pins = $$('button.bd');
   document.addEventListener('click', e => {
-    const f = e.target.closest('[data-fill]'), c = e.target.closest('[data-connect]'), b = e.target.closest('button.bd');
+    const f = e.target.closest('[data-fill]'), c = e.target.closest('[data-connect]');
     if (f) { const i = $(f.dataset.fill); if (i) { i.value = f.textContent; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); } }
     /* A tap can't type into Claude's panel. It files the request, and the note says what to do next. */
     if (c && !c.disabled) {
@@ -370,10 +375,8 @@
       send('POST', '/api/request', r).then(a => { c.disabled = false;  /* what the server answers: "Claude sees it with your next message." */
         tip(c, a && a.ok ? (typeof a.said === 'string' && a.said ? a.said : 'Claude sees it with your next message.') : NOT[r.kind] || NOT.connect); });
     }
-    pins.forEach(p => { if (p !== b) p.classList.remove('open'); });
-    if (b) b.classList.toggle('open');
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { pins.forEach(p => p.classList.remove('open')); $$('.tip').forEach(t => t.remove()); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.tip').forEach(t => t.remove()); });
 
   /* Telling Claude where the person is: a tap on a block, or on an item in it, sends their ids, at most one a second. Nothing is outlined for it. */
   let sent = 0;
@@ -397,6 +400,13 @@
     block.append(n);
     const r = block.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) block.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   };
+
+  /* A row with more than one action opens in place, as Goals' closed cards do: its name shows the others. */
+  $$('.m-rn').forEach(b => {
+    const box = document.getElementById(b.getAttribute('aria-controls'));
+    if (!box) return;
+    b.addEventListener('click', () => { const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(open)); box.hidden = !open; });
+  });
 
   /* A button that saves on its tap, as Goals' "Set it aside" does, and an item's own buttons:
      its app's action with its fixed fields, then what the app said in the button's place, with Undo for
@@ -627,7 +637,7 @@
     const had = read(mine, []), seen = Array.isArray(had) ? had : [];
     const shown = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && Number(getComputedStyle(e).opacity) > 0;
     const filled = b => !b.matches('.new, .quiet') && !$('.es, .new, .g0l:empty', b);  /* drawn, not its empty state */
-    const PART = { block: b => $('h2', b) || b, acts: b => $('.act0, .lact, .acts', b), field: b => $('input, textarea', b), drop: b => $('[data-drop]', b) };
+    const PART = { block: b => $('.m-focal', b) || $('h2', b) || b,  /* a card with its 20px line: the tip sits under that line */ acts: b => $('.act0, .lact, .acts', b), field: b => $('input, textarea', b), drop: b => $('[data-drop]', b) };
     const part = t => {
       const b = t.dataset.for ? $(`[data-block="${CSS.escape(t.dataset.for)}"]`) : null;
       if (t.dataset.for && (!shown(b) || (t.dataset.when === 'data' && !filled(b)))) return null;

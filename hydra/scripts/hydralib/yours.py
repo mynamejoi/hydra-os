@@ -21,7 +21,8 @@ import re
 from . import files, registry
 
 CONTRACT = "yours/v1"
-TYPES = ("today", "suggestions", "chart", "note", "list", "table")  # the kit's blocks a person may add (kit.TYPES less fixed)
+# The kinds a person may add: never a fixed block, and none of breakdown, rows and long, which a page has its own of.
+TYPES = ("today", "suggestions", "chart", "note", "list", "table")
 FIXED = ("header", "goals", "questions", "connections")
 WIDTHS = ("full", "half", "third")
 KEPT = datetime.timedelta(minutes=30)  # an unanswered preview, dropped after (panel.PREVIEW_KEPT)

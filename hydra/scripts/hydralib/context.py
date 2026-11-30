@@ -293,17 +293,38 @@ def step_now(root, env=None, session="", hydra="hydra", here=True):
 CHECKIN_FILE = "checkin.json"  # <root>/hydra/panel/checkin.json: {"day", "sessions"}, the chats told today
 
 
-def checkin_now(root, session="", today=None):
+def lapsed(question, say=None, now=None, today=None):
+    """Whether a question has lapsed: at its `ends`, a day, or at its say.json's `stale_after`, whichever comes first,
+    so one left unanswered never comes back after days away."""
+    now = now or datetime.datetime.now().astimezone()
+    ends = question.get("ends") if isinstance(question, dict) else None
+    try:
+        if isinstance(ends, str) and (today or now.date()) >= datetime.date.fromisoformat(ends):
+            return True
+    except ValueError:
+        pass
+    after = say.get("stale_after") if isinstance(say, dict) else None
+    try:
+        after = datetime.datetime.fromisoformat(after) if isinstance(after, str) else None
+    except ValueError:
+        after = None
+    return bool(after and after.tzinfo and now >= after)
+
+
+def checkin_now(root, session="", today=None, now=None):
     """The day's check-in, once the first session is done: Goals' open question for today in its home.json, a "ci-"
     one with no "answer", asked once, in the day's first chat, at its first turn, and its answer saved at once with
     nothing more asked. A later turn, or another chat that day, saves an answer if one comes, and never asks again.
-    Answered on Home, it isn't open, so it isn't asked. "" when there's nothing to say."""
+    Answered on Home, it isn't open, so it isn't asked, and once it has lapsed (at its `ends` or Goals' say.json's
+    `stale_after`), it's never asked. "" when there's nothing to say."""
     if next_step(root) != "done":
         return ""
     entry = registry.app(root, "goals") or {}
     home = files.read_json(os.path.join(entry.get("record") or "", "home.json"), {})
+    say = files.read_json(os.path.join(entry.get("record") or "", "say.json"), {})
     asks = [x for x in (home.get("questions") or []) if isinstance(x, dict) and str(x.get("id", "")).startswith("ci-")
-            and "answer" not in x and isinstance(x.get("text"), str)] if isinstance(home, dict) else []
+            and "answer" not in x and isinstance(x.get("text"), str) and not lapsed(x, say, now, today)] \
+        if isinstance(home, dict) else []
     goal = {g.get("id"): g for g in _goals(root)}.get(asks[0].get("goal")) if asks else None
     if not goal:
         return ""

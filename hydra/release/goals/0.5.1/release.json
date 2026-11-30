@@ -1,0 +1,9 @@
+{
+  "contract": "release/v1",
+  "plugin": "goals",
+  "version": "0.5.1",
+  "tag": "goals--v0.5.1",
+  "commit": "961f2993f7c488a875016944428bc78fdd82e0e6",
+  "exported_at": "2026-11-30T08:45:38-05:00",
+  "marketplace": "hydra-pillars"
+}

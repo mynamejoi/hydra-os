@@ -60,6 +60,7 @@ ul{list-style:none;padding:0}
 :focus-visible{outline:2px solid #ffd25e;outline-offset:2px}
 .t :focus-visible,.t:focus-visible{outline-color:var(--ink)}
 ::selection{background:rgba(255,210,94,.5)}
+html{scrollbar-color:var(--rule) transparent}  /* the scroll bars wear the page's own quiet rule colour, by day and in dark */
 .wrap{max-width:1584px;margin:0 auto;padding:0 1rem 4rem;overflow-x:clip}
 /* Every page's own slim left rail: Home, then each installed app, the current one marked. It floats where the
    frame had it, and the page starts where the frame's canvas did. Narrow, hovering or focusing it opens the labels over
@@ -196,7 +197,7 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
 @media (hover:hover){.h a:hover,a.gn:hover{text-decoration:underline}}
 .hh{--bar:var(--app)}
 /* Caption: every axis, label and status line. */
-.lb,.st,.gs,.mv,.nt,.gl,.tally,.un,.how,.tag,.sv,.pop em,.gi,.u,.ct,.svl,.meta,.key,.yl,.axl,.src,.msg{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
+.lb,.st,.gs,.mv,.nt,.gl,.tally,.un,.how,.tag,.sv,.gi,.u,.ct,.svl,.meta,.key,.yl,.axl,.src,.msg{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
 .lb,.yl,.axl{white-space:nowrap;font-variant-numeric:tabular-nums}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
 
@@ -270,16 +271,6 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
 .card>*{transition:opacity .2s ease}
 .web.focus .card:not(.on)>*,.web.focus .add>*{opacity:.4}
 .card.on{box-shadow:inset 0 1px 0 var(--gloss),0 0 0 2px var(--ring,var(--c)),var(--sh)}
-/* What Research and Dreams brought: a small glyph and a count in a corner. Each opens its top item on hover, focus or a tap. */
-.bd{position:relative;display:inline-flex;align-items:center;gap:.1875rem;padding:0;border:0;border-radius:.25rem;background:none;font:var(--ca);letter-spacing:var(--ca-k);font-variant-numeric:tabular-nums;color:var(--ink2);cursor:pointer;-webkit-appearance:none;appearance:none;transition:color .15s ease}
-.bd::before{content:"";position:absolute;inset:-.75rem -.375rem}
-.bd .ic{width:.875rem;height:.875rem}
-.bd+.bd{margin-left:-.25rem}
-@media (hover:hover){.bd:hover{color:var(--ink)}}
-.bd.open,.bd:focus-visible{color:var(--ink)}
-.pop{position:absolute;z-index:6;top:calc(100% + .5rem);right:-.25rem;display:grid;gap:2px;width:max-content;max-width:min(16.5rem,72vw);padding:.5rem .75rem;border-radius:.75rem;border:1px solid var(--line);background:var(--solid);box-shadow:0 14px 30px -12px var(--shade);font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink);text-align:left;white-space:normal;text-wrap:pretty;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(-3px);transform-origin:100% 0;transition:opacity .15s ease,transform .15s var(--ease),visibility 0s .15s}
-.bd:focus-visible .pop,.bd.open .pop{opacity:1;visibility:visible;transform:none;transition-delay:0s}
-@media (hover:hover){.bd:hover .pop{opacity:1;visibility:visible;transform:none;transition-delay:0s}}
 /* Under Home's apps, Research and Dreams have a row each. Dreams works overnight, so its row keeps night glass at any hour. */
 .strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-top:var(--gap)}
 .sp{position:relative;display:flex;align-items:center;gap:.5rem;min-width:0;min-height:2.5rem;padding:.5rem 1rem;border:1px solid var(--edge);border-radius:.875rem;background:var(--tile);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);box-shadow:inset 0 1px 0 var(--gloss),var(--sh);text-align:left;color:var(--ink);cursor:pointer;transition:box-shadow .2s ease;-webkit-appearance:none;appearance:none}
@@ -299,7 +290,7 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
 :root[data-theme=dark] .ins{--bar:color-mix(in srgb,var(--ink) 30%,transparent)}
 .web .ins{border-radius:.375rem;cursor:default;container-type:inline-size;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .web .ins:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
-.pl{position:relative;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));align-items:end;height:var(--ph)}
+.pl{position:relative;display:grid;grid-template-columns:repeat(var(--bars,14),minmax(0,1fr));align-items:end;height:var(--ph)}
 .pl i{position:relative;justify-self:center;width:66%;height:max(.1875rem,calc(var(--h)*100%));border-radius:.25rem;background:var(--bar);transition:opacity .15s ease}
 .pl .a{background:var(--c)}
 .pl .z{opacity:.55}
@@ -350,7 +341,6 @@ main.pg{padding-top:1rem;--c:var(--app);--dot:color-mix(in srgb,var(--ink) 54%,t
 .duo{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:var(--gap);margin-top:var(--gap)}
 .duo>.sec{display:flex;flex-direction:column;margin-top:0}
 .fh{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.bds{position:relative;display:flex;align-items:center;gap:.75rem}
 .lead{margin-top:1rem;font:var(--hl);letter-spacing:var(--hl-k);text-wrap:balance}
 .bcap{margin-top:1rem;text-wrap:pretty;font-variant-numeric:tabular-nums}
 /* A suggestion: Claude's words and its why, and never a button. */
@@ -521,8 +511,6 @@ button.gn{cursor:pointer}
 button.gn::after{content:"";position:absolute;inset:0;border-radius:.75rem}
 button.gn:focus-visible{outline:none}
 button.gn:focus-visible::after{outline:2px solid var(--ink);outline-offset:-2px}
-.gr .bds{grid-area:1/2;z-index:1}
-.gr .bds:hover,.gr .bds:focus-within,.gr .bds:has(.open){z-index:3}
 .gr .gb{grid-area:2/1/3/3}
 .gr.sel .gb::before{background:color-mix(in srgb,var(--ink) 15%,transparent)}
 .gr .gs{grid-area:3/1/4/3}
@@ -576,6 +564,12 @@ button.gn:focus-visible::after{outline:2px solid var(--ink);outline-offset:-2px}
 .axl span{position:absolute;top:0}
 .axl .c{transform:translateX(-50%)}
 .axl .now{font-weight:600;color:var(--ink)}
+/* The plot's labels never collide: where this pace gets to at the key's end, the due day's name ending at its line
+   near the edge, and Today's name giving way where it would land on the end's. */
+.key .kl{margin-left:auto;font-weight:600;color:var(--ink)}
+.axl .e{transform:translateX(-100%);padding-right:6px}
+.axl .now.nearer{visibility:hidden}
+@media (max-width:599px){.axl .now.near{visibility:hidden}}
 /* Under the plot: the next move, with the last changes beside it, then the target and the way to change it. */
 .btm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:.75rem 2rem;margin-top:1rem;padding-top:.75rem;border-top:1px solid var(--line)}
 .blk>.lb{display:block;margin-bottom:.125rem}
@@ -1017,3 +1011,479 @@ html.wlc-on{overflow:hidden}
 .exf b{display:block;padding-right:5rem;font:var(--hl);letter-spacing:var(--hl-k);color:var(--ink2)}
 .exf span:last-child{display:block;margin-top:.25rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
 .gadd.gslot .ic{color:var(--step)}
+
+/* The seven layout rules, and the parts every page draws with (kit.py, "The parts every page draws with").
+   Its parts start with m-, so no older part is restyled by accident while pages move over to them.
+   Rule 5, five text sizes: 28 the greeting and a page's name, 20 the focal line, 17 titles, 15 lines and becauses,
+   13 captions, and 16 inside fields. Rule 4, spacing: 24 inside a card, 16 between cards in a section, 32 between
+   sections, 12 from a heading to its cards. */
+:root{
+  --bo:400 .9375rem/1.4667 var(--font);--bo-k:-.014em;
+  --fo:600 1.25rem/1.3 var(--font);--fo-k:-.022em;
+  --pad:24px;--sec:32px;
+  --claude:#fff;--claude-ink:#10141f;--claude-line:rgba(16,20,31,.14);
+}
+:root[data-theme=dark]{--claude:rgba(255,255,255,.14);--claude-ink:#f5f5f7;--claude-line:rgba(255,255,255,.22)}
+
+/* Rule 1, one grid: the rail, then 24 at each side. At 1060 the page is a 952 box, and it never grows past 1200. */
+body:has(> .rail){padding-left:var(--rail)}
+.wrap{max-width:1248px;padding:0 24px 48px}
+.head{padding-top:16px}
+
+/* The rail's three quiet groups: Home, Goals and the pages added; Research and Dreams; Shop and Help at the foot. */
+.rail .nav .sep{flex:none;height:1px;margin:8px 12px;background:rgba(0,0,0,.12)}
+:root[data-theme=dark] .rail .nav .sep{background:rgba(255,255,255,.16)}
+
+/* A page: its sections 32 apart. A section: its cards 16 apart, its name 12 above them. */
+.m{display:grid;gap:var(--sec);margin-top:var(--sec);min-width:0;--c:var(--app);--dot:color-mix(in srgb,var(--ink) 54%,transparent)}
+:root[data-theme=dark] .m{--dot:color-mix(in srgb,var(--ink) 56%,transparent)}
+main.pg.m{padding-top:0}
+.m>*{min-width:0}
+.m-sec{display:grid;gap:var(--gap);min-width:0}
+.m-sec>*{min-width:0}
+.m-sec>.lane{padding:0;margin-bottom:-4px}
+.m-row{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:var(--gap)}
+.m-row>*{min-width:0}
+.m .strip,.m .foot,.m .conn,.m .asks{margin-top:0}
+.m>.sec,.m>.duo,.m>.rm{margin-top:0}  /* an older part, on a page that hasn't moved over yet */
+.m input[type=text]{font-size:1rem;letter-spacing:-.011em}
+.m a{text-underline-offset:3px}
+
+/* Text roles the older kit has no name for. */
+.m-focal{font:var(--fo);letter-spacing:var(--fo-k);text-wrap:balance}
+.m-line{font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2);text-wrap:pretty}
+.m-cap{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
+.m-cap a,.m-line a{color:inherit}
+
+/* Whose words. Claude's carry its small light mark. The person's carry the dark one. A page's facts carry none. */
+.m-who{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font:600 .8125rem/1 var(--font);letter-spacing:-.006em;white-space:nowrap}
+.m-who.c{background:var(--claude);color:var(--claude-ink);box-shadow:0 0 0 1px var(--claude-line),0 1px 2px rgba(10,30,70,.08)}
+.m-who.y{background:var(--key);color:var(--keyink)}
+.m-says{display:flex;align-items:center;gap:6px;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--ink2)}
+.m-sug{font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}
+.m-sug .m-who{margin-right:5px;vertical-align:2px}
+
+/* Rule 2, card kinds. The Goals band, Home's alone: 112. Each goal once: its name, one bar with the plan's tick, two words and a date. */
+.m-band.gband{grid-template-columns:60px minmax(0,1fr);gap:0 12px;align-items:center;min-height:112px;padding:var(--pad)}
+.m-band .gt{align-self:start}
+/* The band's goals share their three rows, so a long name never knocks one bar out of line with the next. */
+.m-band .gl5{column-gap:16px;row-gap:0;grid-template-rows:auto auto auto}
+.m-band .gl5.one{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.m-band .g{grid-row:span 3;grid-template-rows:subgrid;row-gap:0;margin:-8px;padding:8px;border-radius:12px;color:inherit;text-decoration:none;cursor:pointer;transition:background .2s ease,opacity .2s ease}
+.m-band .g:nth-child(n+6){margin-top:8px}
+.m-band .m-slot{grid-row:span 3;align-self:center}
+.m-band .g.on{background:var(--well)}
+body.m-focus .m-band .g:not(.on){opacity:.42}
+.m-band .g:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+
+/* A quiet slot: dashed, never filled. In the band it holds the way to the next goal. */
+.m-slot{display:grid;align-content:center;gap:2px;min-height:62px;padding:10px 16px;border:1.5px dashed var(--rule);border-radius:14px;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);text-wrap:pretty}
+.m-slot b{font:var(--hl);letter-spacing:var(--hl-k);color:var(--ink)}
+
+/* Rule 3, Home's focal card: Today. Claude's one suggestion on the left, the one question on the right. */
+.m-today{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-content:start;gap:12px 0;min-height:160px;padding:var(--pad)}
+/* Its name, then the one goal both sides are about (only when there are two or more to tell apart), then when Claude wrote it. */
+.m-th{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.m-th .m-stamp{margin-left:auto}
+.m-tq input.km{max-width:220px}
+.m-stamp{display:inline-flex;align-items:center;gap:6px;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);white-space:nowrap}
+.m-stamp .ic{color:#a86412}
+:root[data-theme=dark] .m-stamp .ic{color:#f5c86b}
+.m-ts{display:grid;align-content:start;gap:8px;padding-right:24px}
+.m-tq{display:grid;align-content:start;gap:8px;padding-left:24px;border-left:1px solid var(--line)}
+.m-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:4px}
+.m-q{font:var(--ti);letter-spacing:var(--ti-k);text-wrap:pretty}
+.m-tq input{width:100%;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--well)}
+.m-tq input::placeholder,.m-entry input::placeholder,.m-field input::placeholder{color:var(--ink2)}
+.m-tq input:focus-visible,.m-entry input:focus-visible,.m-field input:focus-visible{outline:2px solid var(--c,var(--goals));outline-offset:1px}
+
+/* A tile: 200. Four things at most: its page's name, one finding, one picture, one footer. */
+.m-tile{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:200px;padding:var(--pad);color:inherit;text-decoration:none;transition:box-shadow .2s ease}
+.m-tile>*{transition:opacity .2s ease}
+.m-tile .say{margin-top:8px}
+.m-tile .ins{margin-top:12px}
+/* A tile's footer, a button or a line, takes its room from the chart, never from the tile: the bars give way, down to
+   20, so the tile stays 200, as the page's own reading cards do. */
+.m-tile .ins{align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.m-tile .ins>.pl{align-self:end;height:100%;min-height:1.25rem;max-height:var(--ph)}
+.m-tile .m-sug{margin-top:12px}
+.m-tile.on{box-shadow:inset 0 1px 0 var(--gloss),0 0 0 2px var(--c),var(--sh)}
+body.m-focus .m-tile:not(.on)>*,body.m-focus .m-add>*{opacity:.4}
+a.m-tile:focus-visible{outline:2px solid #ffd25e;outline-offset:2px}
+article.m-tile .kh a{color:inherit;text-decoration:none}
+article.m-tile .kh a:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+@media (hover:hover){article.m-tile .kh a:hover{text-decoration:underline}}
+
+/* The dashed place where the next page joins, the same size as a tile. As a strip it is one line: 56. */
+.m-add.add{min-height:200px;padding:var(--pad);color:var(--ink2);text-decoration:none;cursor:pointer}
+.m-add.add b{color:var(--ink)}
+.m-strip.add{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px;min-height:56px;padding:12px var(--pad);border-radius:14px;text-align:left;color:var(--ink);cursor:default;background:color-mix(in srgb,var(--tile) 78%,transparent)}
+.m-strip.add>span{display:flex;align-items:center;gap:10px;min-width:0;text-wrap:pretty}
+.m-strip.add .ic{flex:none;width:1.125rem;height:1.125rem;margin:0;color:var(--c,var(--step))}
+.m-go{font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:color-mix(in srgb,var(--c,var(--goals)) 82%,var(--ink));white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+
+/* The background lines: what Research is looking into, and what Dreams learned. A strip each: 56. */
+.m .strip.one{grid-template-columns:minmax(0,1fr)}
+.m .sp{min-height:56px;padding:8px var(--pad);gap:10px;text-decoration:none;font:var(--bo);letter-spacing:var(--bo-k)}
+.m .sp .ic{width:1.125rem;height:1.125rem}
+.m .sp .tx{flex:1 1 auto;min-width:0;text-wrap:pretty}
+.m .sp .pg{display:inline-flex;align-items:center;gap:2px;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--c);white-space:nowrap}
+.m .sp .pg .ic{width:.875rem;height:.875rem;rotate:-90deg}
+.m .sp .tx b{color:inherit}
+/* Dreams' quiet line on Home is light glass, as every other line: the older night row's glass and colours give way here. */
+.m .sp[data-eng=dreams]{--ink:inherit;border-color:var(--edge);background:var(--tile);box-shadow:inset 0 1px 0 var(--gloss),var(--sh)}
+.m .sp[data-eng=dreams] b{color:inherit}
+.m .sp[data-eng=dreams] .ic{color:var(--c)}
+.m .sp[data-eng=dreams].on{box-shadow:inset 0 1px 0 var(--gloss),0 0 0 2px var(--c),var(--sh)}
+.m-hd .sub{margin-top:2px}
+
+/* Goals. Every goal a card, 16 apart. The open one is the focal card. A closed one is a strip: 56. */
+.m-goal{padding:var(--pad);--c:var(--goals)}
+.m-gh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px}
+.m-gst{font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2)}
+.m-gst b{font-weight:600;color:var(--ink)}
+.m-goal>.m-line{margin-top:4px}
+.m-goal .pic{margin-top:20px;grid-template-rows:auto 220px auto}
+.m-under{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 32px;align-items:start;margin-top:24px}
+.m-said{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px;font:var(--bo);letter-spacing:var(--bo-k)}
+.m-said .m-who{align-self:center}
+.m-by{display:flex;align-items:flex-start;gap:8px;font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2);text-wrap:pretty}
+.m-by .ic{margin-top:3px;color:var(--c)}
+.m-by b{font-weight:600;color:var(--c)}
+.m-by a{white-space:nowrap}
+.m-field{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px}
+.m-field label{font:var(--hl);letter-spacing:var(--hl-k)}
+.m-field input{flex:0 1 220px;min-width:0;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--well)}
+.m-ga{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:20px;padding-top:8px;border-top:1px solid var(--line)}
+.m-ga .tb{min-height:44px}
+.m-closed{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 24px;min-height:56px;padding:12px var(--pad);border-radius:14px;color:inherit;text-decoration:none;cursor:pointer}
+.m-closed .nm{font:var(--ti);letter-spacing:var(--ti-k)}
+.m-closed .rt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2)}
+.m-closed .rt b{font-weight:600;color:var(--ink)}
+.m-closed .who{display:inline-flex;align-items:center;gap:6px;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--c)}
+.m-closed>.ic.ch{width:1.125rem;height:1.125rem;color:var(--ink2)}
+.m-closed.fold{grid-template-columns:minmax(0,1fr) auto}
+.m-closed.fold .nm{font:var(--bo);letter-spacing:var(--bo-k);font-weight:400;color:var(--ink2)}
+
+/* Research and Dreams, one anatomy: a field first, then a row for each thing. A row with two lines is 72. People's
+   This week is the same card, with its one 20px line under its name. */
+.m-list{padding:var(--pad)}
+.m-list>.h{font:var(--fo);letter-spacing:var(--fo-k)}
+.m-list>.h::before{height:1.125rem}
+/* A list card with its own 20px line (People's This week) keeps its name at a title's size: one 20px line a page. */
+.m-list:has(>.m-focal)>.h{font:var(--ti);letter-spacing:var(--ti-k)}
+.m-list>.m-focal{margin-top:12px}
+.m-entry{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px}
+.m-entry>.mf{flex:1 1 320px;min-width:0}
+.m-entry .got{flex:1 0 100%}
+.m-entry .got:not(:has(span:not(:empty))){display:none}  /* what was saved, under the field: no room at all while it says nothing */
+.m-entry input{flex:1 1 320px;min-width:0;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--well)}
+.m-rows{margin-top:20px}
+.m-r{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr) 10.5rem;gap:4px 24px;align-items:start;min-height:72px;padding:14px 0;border-top:1px solid var(--line)}
+.m-r .nm{font:600 .9375rem/1.4667 var(--font);letter-spacing:var(--hl-k);text-wrap:pretty}
+.m-r.w .nm{font-weight:400;color:var(--ink2)}
+.m-r .fd{font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}
+.m-r .fd.q{color:var(--ink2)}
+.m-r .rt{display:grid;justify-items:end;gap:0;text-align:right;white-space:nowrap}
+.m-r .lk{min-height:28px}
+.m-r .rt .cta{margin-top:4px}
+/* A row with several actions (People's): the first on its line, the rest together under it, in a wider end. */
+.m-r.many{grid-template-columns:minmax(0,4fr) minmax(0,6fr) auto}
+.m-ra{display:grid;justify-items:end}
+/* A row with more than one action: its name opens it in place, and the others show under it, at its end. */
+.m-rn{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.m-rn .ch{flex:none;width:14px;height:14px;color:var(--ink2);transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.m-rn[aria-expanded=true] .ch{transform:rotate(180deg)}
+.m-rn:focus-visible{outline:2px solid var(--c);outline-offset:3px;border-radius:4px}
+.m-rx{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 16px}
+.m-rx[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.m-rn .ch{transition:none}}
+.m-r.w{min-height:56px}
+.m-none{margin-top:16px}
+.m-rcap{margin-top:12px}
+.m-sub{margin-top:20px;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--ink2)}
+.m-sub+.m-r{margin-top:8px}
+.m-fold{display:flex;align-items:center;gap:8px;min-height:56px;border-top:1px solid var(--line);font:var(--bo);letter-spacing:var(--bo-k);cursor:pointer}
+.m-fold .ic{width:1rem;height:1rem;color:var(--ink2);transition:rotate .2s var(--ease)}
+.m-fold b{font-weight:600}
+.m-fold .pv{margin-left:auto;color:var(--ink2)}
+.m-fd>summary{list-style:none}
+.m-fd>summary::-webkit-details-marker{display:none}
+.m-fd[open]>.m-fold .ic{rotate:180deg}
+.m-fd[open]>.m-fold .pv{visibility:hidden}
+.m-fd>.m-rows{margin-top:0}
+.m-list>.m-fd:last-child:not([open]){margin-bottom:-12px}
+/* A row's last 26 weeks (People's): a slim strip, a mark a week, filled for a week in touch. */
+.m-wk{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:2px;width:min(100%,15.5rem);height:10px;margin-top:6px}
+.m-wk i{border-radius:2px;background:var(--well)}
+.m-wk i.y{background:var(--dot)}
+.m-wk i.a{background:var(--c)}
+/* Dreams keeps its night glass at any hour: the kit's own night recipe, on the whole list. */
+.m-list.night{--ink:#eef0fb;--ink2:rgba(238,240,251,.76);--line:rgba(238,240,251,.16);--rule:rgba(238,240,251,.42);--well:rgba(255,255,255,.1);
+  --key:#f5f5f7;--keyink:#10141f;--claude:rgba(255,255,255,.14);--claude-ink:#f5f5f7;--claude-line:rgba(255,255,255,.22);--c:#b4baff;
+  color:var(--ink);border-color:rgba(163,171,255,.42);background:linear-gradient(165deg,rgba(38,42,118,.94),rgba(26,28,86,.96));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),var(--sh)}
+.m-list.night>.h::before{background:#b4baff}
+.m-list.night .lk{color:var(--ink2)}
+
+/* A paid page. The goal it counts, broken down, is the focal card: its name, where it stands, the why, one picture. */
+.m-brk{padding:var(--pad)}
+.m-bh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px}
+a.m-gst{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
+a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
+.m-brk>.m-focal{margin-top:12px}
+.m-runs{margin-top:16px;--bar:color-mix(in srgb,var(--ink) 24%,transparent)}
+:root[data-theme=dark] .m-runs{--bar:color-mix(in srgb,var(--ink) 32%,transparent)}
+.m-runs .key .k1{width:.625rem;height:.625rem;border:0;border-radius:2px;background:var(--bar)}
+.m-runs .key .k3{width:.625rem;height:.625rem;border:1.5px solid var(--c);border-radius:2px}
+.m-runs .key .k4{width:.625rem;height:.625rem;border:1.5px dashed var(--ink2);border-radius:2px}
+.m-runs .key .k5{width:1.25rem;height:0;border:0;border-top:1.5px dashed var(--ink);border-radius:0;opacity:.6}
+/* A page that counts sessions: a block a session, per planned to a week, with no heights to read. */
+.m-runs .pic.bk{margin-top:0;grid-template-rows:auto 96px auto}
+.m-runs .pic.bk .axl .now{transform:translateX(-100%);padding-right:6px}  /* Today's name ends at its line, clear of the last date */
+.m-bks{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n,12),minmax(0,1fr))}
+.m-bk{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.m-bk i{width:min(28px,62%);height:calc((100% - (var(--per,3) - 1) * 6px)/var(--per,3));border-radius:5px;background:var(--bar)}
+/* A session not taken is an empty outline, in the page's colour where the finding names it. Dashed is only what's still to come, as the kit has it. */
+.m-bk i.a{background:var(--c)}
+.m-bk i.o{border:1.5px solid var(--ink2);background:none}
+.m-bk i.o.a{border-color:var(--c)}
+.m-bk i.p{border:1.5px dashed var(--ink2);background:none}
+/* Columns over months or weeks (Finance's kept a month): a column a period, a dashed line at what's needed each one,
+   and the periods still to come as dashed outlines at the needed height. */
+.m-runs .pic.cl{grid-template-rows:auto 120px auto}
+.m-cols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n,12),minmax(0,1fr))}
+.m-col{display:flex;align-items:flex-end;justify-content:center;min-width:0}
+.m-col i{width:min(28px,62%);height:calc(var(--h)*100%);border-radius:5px 5px 0 0;background:var(--bar)}
+.m-col i.a{background:var(--c)}
+.m-col i.p{border:1.5px dashed var(--ink2);border-bottom:0;background:none}
+.m-need{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--ink);opacity:.6;pointer-events:none}
+/* Each thing against its own mark (Finance's month by category): its name, a bar on a hairline with a tick at its
+   mark, and its words. */
+.m-ag{display:grid;gap:10px;margin-top:16px}
+.m-ag li{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr) minmax(0,11rem);align-items:center;gap:0 16px;min-height:24px}
+.m-ag .nm{font:var(--hl);letter-spacing:var(--hl-k);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-ag .br{position:relative;height:10px}
+.m-ag .br::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
+.m-ag .br b{position:absolute;left:0;top:0;bottom:0;width:calc(var(--w)*100%);border-radius:3px;background:color-mix(in srgb,var(--ink) 24%,transparent)}
+.m-ag .br b.a{background:var(--c)}
+.m-ag .br i{position:absolute;top:-4px;bottom:-4px;left:calc(var(--x)*100%);width:2px;margin-left:-1px;border-radius:1px;background:var(--ink)}
+
+/* What moves it, and the page's own readings: the kit's reading cards, at a tile's height. */
+.m-rd.rd{grid-template-rows:auto auto minmax(0,1fr) auto;min-height:200px}
+.m-rd .say{margin-top:8px}
+.m-rd .ins{margin-top:12px}
+.m-rd .m-sug{margin-top:12px}
+/* A tile that ends in a footer gives its picture a little less room, so it stays a tile: 200. */
+.m-rd.mv .ins{margin-top:8px;--ph:2.75rem}
+/* A footer of two lines takes its room from the chart, never from the tile: the bars give way, down to 20, so the
+   tile stays 200. */
+.m-rd.mv .ins{align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.m-rd.mv .ins>.pl{align-self:end;height:100%;min-height:1.25rem;max-height:var(--ph)}
+.m-rd.mv .m-g14{margin-top:8px;gap:4px}
+.m-rd.mv .m-g14 .mr2{min-height:18px}
+.m-rd.mv .m-sug{margin-top:8px}
+.m-rd .pl .pln{border:1.5px solid var(--c)}  /* on a page that counts sessions, the open slot is a session not taken */
+/* Two kinds on the same fourteen days, a row each, in the kit's dots: a filled dot is a yes. */
+.m-g14{align-self:end;display:grid;gap:6px;margin-top:12px}
+.m-g14 .mr2{display:grid;grid-template-columns:9.5rem minmax(0,1fr);align-items:center;gap:0 12px;min-height:20px}
+.m-g14 .ax{margin:0 0 0 calc(9.5rem + 12px)}
+.m-g14 .dz i.o{background:none;box-shadow:inset 0 0 0 1.5px var(--c)}
+.m-g14 .ky i.o{width:.625rem;height:.625rem;border:0;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--c)}
+/* In a narrow tile each row's name sits over its fourteen days, so the days, their dates and the key use the tile's whole
+   width. By the tile's own width, not the window's: a half-width tile at 750 is as narrow as a phone's. */
+.m-rd.mv{container-type:inline-size}
+@container (max-width:400px){
+  .m-g14 .mr2{grid-template-columns:minmax(0,1fr);gap:2px;min-height:0}
+  .m-g14{gap:8px}
+  .m-g14 .ax{margin-left:0}
+}
+
+/* The long view: a row a kind, and a column a day over six weeks or a column a month. A filled dot is a yes, a faint
+   one a no. Colour only on what the finding names. */
+.m-lanes{padding:var(--pad);display:grid;gap:10px}
+.m-ln{display:grid;grid-template-columns:7.5rem minmax(0,1fr) 11.5rem;align-items:center;gap:0 16px;min-height:24px}
+.m-ln .nm{font:var(--hl);letter-spacing:var(--hl-k)}
+.m-ln .sm{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
+.m-ln .sm b{font-weight:600;color:var(--ink)}
+.m-days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 8px}
+.m-days>span{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));place-items:center;min-width:0}
+.m-days i{width:8px;height:8px;border-radius:50%;background:var(--well)}
+.m-days i.y{background:var(--dot)}
+.m-days i.a{background:var(--c)}
+.m-days i.x{visibility:hidden}
+/* Sessions as ticks: one height, since a page that counts sessions has no distance to draw. */
+.m-days.bars>span{align-items:end;height:18px}
+.m-days.bars i{width:6px;height:100%;border-radius:2px;background:var(--dot)}
+.m-days.bars i.a{background:var(--c)}
+.m-days.bars i.n{height:2px;background:var(--well);border-radius:1px}
+.m-days.bars i.o{background:none;border:1.5px solid var(--c)}
+.m-days.bars i[style]{height:calc(var(--h)*100%);min-height:2px}
+.m-days.wkl>span{display:block;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);white-space:nowrap}
+.m-ln.hd{min-height:0}
+/* By month: a column a month, under its name. */
+.m-days.mo{grid-template-columns:repeat(var(--n,12),minmax(0,1fr));gap:0 6px}
+.m-days.mo>span{grid-template-columns:minmax(0,1fr)}
+.m-days.wkl.mo>span{text-align:center}
+.m-days.bars.mo>span{height:24px}
+.m-days.bars.mo i{width:min(14px,60%)}
+
+/* Claude asks, at the foot of a page: each question on one line with its field, its answer under
+   the field. */
+.m-asks{padding:var(--pad)}
+.m-asks .qs{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+.m-asks .ask{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;align-items:center;gap:8px 32px}
+.m-asks .ask>.q{grid-column:1;font:var(--ti);letter-spacing:var(--ti-k)}
+.m-asks .ask>.fld,.m-asks .ask>.ans,.m-asks .ask>.picks{grid-column:2;margin-top:0}
+.m-asks .ask>.msg,.m-asks .ask>.sv{grid-column:1/-1}
+.m-ask1{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px 32px;margin-top:16px}
+.m-ask1 input{width:100%;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--well)}
+.m-ask1 input::placeholder{color:var(--ink2)}
+
+/* Where this comes from: quiet, outside sources only. */
+.m .conn{padding:16px var(--pad)}
+.m .conn>.cn{gap:6px}
+.m .conn .cn li{font:var(--ca);letter-spacing:var(--ca-k)}
+.m .conn .cta{margin-top:6px}
+/* A foot row that is its page's drop place: its small button opens the file panel, and a file dropped on the row
+   comes in too; what happened shows under it. */
+.m .conn .cdrop{border-radius:10px;transition:background .15s ease}
+.m .conn .cdrop .cta{justify-self:start}
+.m .conn .cdrop .dmsg{grid-column:2;font:var(--ca);letter-spacing:var(--ca-k)}
+.m .conn .cdrop.over{background:color-mix(in srgb,var(--c,var(--goals)) 8%,transparent)}
+.m-nw{white-space:nowrap}
+/* The page's own Remove: the foot's very last quiet line. */
+.foot>.rm{margin-top:8px}
+.foot>.rm .alt{min-height:1.5rem;padding:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (hover:hover){.foot>.rm .alt:hover{color:var(--ink)}}
+
+/* Pressing and pointing, for the parts this layer adds. The kit gives every part its focus ring. */
+@media (hover:hover){.m-closed:hover,.m .sp:hover,a.m-tile:hover,article.m-tile:hover{box-shadow:inset 0 1px 0 var(--gloss),0 0 0 1px var(--rule),var(--sh)}.m-band .g:hover{background:var(--well)}.m-fold:hover b{text-decoration:underline;text-underline-offset:3px}}
+.m-closed:active,.m .sp:active,a.m-tile:active,.m-add.add:active{transform:scale(.99)}
+.m input[type=text]{caret-color:var(--c,var(--goals))}
+
+/* The phone's bar: the rail, at the foot of the window. */
+.m-bar{display:none}
+
+/* Widths. From 600 to 899 thirds become halves. Under 600 it is one column, 16 at each side and 16 inside a card. */
+@media (max-width:899px){
+  .m-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .m-ln{grid-template-columns:6rem minmax(0,1fr) 9.5rem}
+}
+@media (max-width:839px){
+  .m-band.gband{grid-template-columns:minmax(0,1fr);row-gap:12px;align-items:start}
+  .m-today{grid-template-columns:minmax(0,1fr);gap:16px}
+  .m-ts{padding-right:0}
+  .m-tq{padding:16px 0 0;border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:719px){
+  .m-under,.m-ask1,.m-asks .ask{grid-template-columns:minmax(0,1fr)}
+  .m-asks .ask>*,.m-asks .ask>.fld,.m-asks .ask>.ans,.m-asks .ask>.picks{grid-column:1}
+  .m-r,.m-r.many{grid-template-columns:minmax(0,1fr);gap:4px}
+  .m-ra{justify-items:start}
+  .m-r .m-more{justify-content:flex-start}
+  .m .sp{flex-wrap:wrap;padding:12px var(--pad)}
+  .m .sp .tx{flex:1 1 0}
+  .m .sp .pg{flex:1 0 100%;padding-left:28px}
+  .m-strip.add .m-go{margin-left:28px}
+  .m-r .rt{display:flex;flex-wrap:wrap;align-items:center;justify-items:start;gap:0 16px;text-align:left}
+}
+@media (max-width:559px){body:has(> .rail){padding-left:0}}
+@media (max-width:599px){
+  :root{--pad:16px;--sec:24px}
+  .m-stamp{white-space:normal}
+  .m-th>.m-cap{order:3;flex:1 0 100%}  /* the goal Today is about, on its own line under the name and the stamp */
+  .wrap{padding:0 16px 104px}
+  .m-row{grid-template-columns:minmax(0,1fr)}
+  .m-band .gl5,.m-band .gl5.one{grid-template-columns:minmax(0,1fr);row-gap:16px}
+  .m-goal .pic{grid-template-rows:auto 180px auto}
+  .m-tile,.m-rd.rd{min-height:0}
+  .m-add.add{min-height:96px}
+  .m-ln{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+  .m-ln .m-days{grid-column:1/-1;grid-row:2}
+  .m-ln.hd{display:none}
+  .m-days{gap:0 4px}
+  .m-days i{width:5px;height:5px}
+  .m-days.bars i{width:4px}
+  .m-ag li{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+  .m-ag .br{grid-column:1/-1;grid-row:2}
+  .m-ga{gap:0 20px}
+  .m-r .lk,a.m-gst{min-height:44px}
+  .m-strip.add .m-go{display:inline-flex;align-items:center;min-height:44px}
+  .m-strip.add:has(.m-go){padding-bottom:4px}
+  .m-closed{grid-template-columns:minmax(0,1fr) auto;gap:2px 16px}
+  .m-closed .rt{grid-column:1;grid-row:2}
+  .m-closed>.ic.ch{grid-column:2;grid-row:1/span 2}
+  .m-closed.fold>.ic.ch{grid-row:1}
+  .m-bar{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);background:var(--solid);font:600 .8125rem/1.2 var(--font);letter-spacing:-.006em}
+  .m-bar a{display:grid;justify-items:center;gap:3px;min-height:52px;padding:6px 0;border-radius:12px;color:var(--ink2);text-decoration:none}
+  .m-bar a.on{color:var(--ink);background:var(--well)}
+  .m-bar svg{width:22px;height:22px;fill:none;stroke:var(--c,currentColor);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+}
+@media (prefers-reduced-motion:reduce){.m-fold .ic{transition:none}}
+/* Home. Its parts sit in one wrapper that lays out as the page's own sections. A goal rings the tiles that count it,
+   in the page's colour, and the rest go quiet. Today's question is Claude asks' own, a line at the title's size. */
+.m>.web{display:contents}
+.web.focus .m-tile:not(.on)>*,.web.focus .m-add>*{opacity:.4}
+.m-tile.on{box-shadow:inset 0 1px 0 var(--gloss),0 0 0 2px var(--ring,var(--c)),var(--sh)}
+.m-tq .ask{gap:8px}
+.m-tq .ask .q{font:var(--ti);letter-spacing:var(--ti-k);text-wrap:pretty}
+.m-tq .ask .fld{margin-top:0}
+.m-ts .m-focal .extag{margin-left:8px;vertical-align:3px}
+.m-ts .m-acts .cta{text-decoration:none}
+@media (max-width:599px){.day{bottom:calc(76px + env(safe-area-inset-bottom))}}
+
+/* More, on a phone: every page in a sheet over the bar, opened by its link and closed by Close. On a phone the bar
+   takes the rail's place, from 599 down. */
+.m-all{display:none}
+@media (max-width:599px){
+  .rail{display:none}
+  body:has(> .rail){padding-left:0}
+  .m-all:target{position:fixed;z-index:31;left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));display:grid;gap:2px;max-height:70vh;overflow:auto;
+    padding:8px;border:1px solid var(--line);border-radius:16px;background:var(--solid);box-shadow:var(--sh);font:400 1rem/1.3 var(--font)}
+  .m-all a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);text-decoration:none}
+  .m-all a.on{background:var(--well);font-weight:600}
+  .m-all svg{flex:none;width:20px;height:20px;color:var(--c,currentColor);fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  .m-all .lbl{opacity:1}
+  .m-all .m-x{justify-content:center;color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+  .m-all .sep{height:1px;margin:4px 12px;background:var(--line)}
+}
+
+/* Goals' stack, beside mock.css's Goals rules: what the kit's own markup brings. A closed goal is a button; the fold
+   opens the goals done and set aside; the plot's note; the number field's own field and saved line; a line that
+   opens in place of the actions keeps their rule above it. */
+button.m-closed{width:100%;font:inherit;color:inherit;text-align:left;-webkit-appearance:none;appearance:none}
+.m-closed.fold[aria-expanded=true]>.ic.ch{rotate:180deg}
+.m-ended{display:grid;gap:var(--gap);min-width:0}
+.m-ended>*{min-width:0}
+.m-goal>.m-cap{margin-top:16px}
+.m-field .fld{flex:0 1 220px}
+.m-field .got{flex:1 0 100%}
+.m-goal>.ent>.edit:not([hidden]){margin-top:20px;padding-top:8px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:no-preference){.m-closed.fold>.ic.ch{transition:rotate .2s cubic-bezier(.23,1,.32,1)}}
+
+/* Not useful: the quiet press after one of Claude's suggestions, in the suggestion's own line. */
+.m-sug .nu,.nmv .nu{min-height:0;padding:0;font:var(--ca);letter-spacing:var(--ca-k);vertical-align:baseline}
+/* A picture's side makes room for its longest label, so a word unit ("5 workouts") stays inside the card. */
+.m-runs .pic{grid-template-columns:minmax(2.75rem,max-content) minmax(0,1fr)}
+.yl .ylw{display:block;height:0;overflow:hidden;visibility:hidden;padding-right:.5rem;font-weight:inherit;white-space:nowrap}
+/* A reading's card that holds the category bars: the row's width, growing to fit them. */
+.m-row>.m-rd.ag{grid-column:1/-1}
+.m-rd.ag .m-ag{margin-top:12px}
+/* The long view by calendar week: a column a week, every fourth named. */
+.m-days.mo.wk{gap:0 3px}
+.m-days.wkl.mo.wk>span{text-align:left;overflow:visible}
+/* The weeks ahead as a plan holds them: a row a week, its Monday and its title; a week the plan doesn't reach, dashed. */
+.m-plan{display:grid;gap:4px;margin-top:12px;list-style:none;padding:0}
+.m-plan li{display:grid;grid-template-columns:3.25rem minmax(0,1fr);align-items:center;gap:0 12px;min-height:22px}
+.m-plan .d{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.m-plan .w{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-plan li.p i{display:block;height:14px;border:1.5px dashed var(--ink2);border-radius:4px;opacity:.7}
+/* Today's source: "Source: <title>", then its quiet Not useful. */
+.m-cap>.nu{margin-left:12px}
+/* An answer in a unit ("km, then Return") is a short one: its field is short too. */
+.ask input.u{max-width:220px}
+/* With the review off, Today's line says so, with its Turn on, as the page's one 20px line, in the page's ink. */
+.m-today .m-focal.nrv{color:var(--ink)}
+/* A goal's status lines up digit for digit: "10 of 12, last 4 weeks" over "Lands Jun 13". */
+.m-gst,.m-closed .rt,.m-band .gs{font-variant-numeric:tabular-nums}

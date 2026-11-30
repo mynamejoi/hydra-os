@@ -13,6 +13,7 @@ puts back what came before it and says why in one plain line.
   update(config, page=None)    each bought page the catalog has newer, with its kept key, one version kept back
   remove(config, page)         a bought page out of Claude Code and the store; its records stay
   state(root)                  each catalog page and where it stands, for Home's Shop page and `hydra shop`
+  slot(goals, pages)           what Home's dashed slot says: the first page on sale that can show or count a goal
   bought_entries(root)         the store's marketplace entries for bought pages, for setup's store step to keep
 
 The shop's catalog is signed: <catalog>.sig beside it holds the base64 of
@@ -121,6 +122,7 @@ def _page(p, base=""):
     out["price"] = price(p.get("price"))
     out["shows"] = shows(p.get("shows"))
     out["highlights"] = highlights(p.get("highlights"))
+    out["goal_topics"] = goal_topics(p.get("goal_topics"), out["title"])
     return out
 
 
@@ -175,6 +177,83 @@ def shows(value):
                 not any(ord(c) < 32 or c in "<>" for c in text):
             out.append(text)
     return out
+
+
+TOPICS_MOST, TOPIC_WORDS_MOST, TOPIC_LINE_MOST = 4, 24, 120  # a card's "goal_topics", for Home's dashed slot
+TOPIC_WORD = re.compile(r"[a-z0-9]{1,24}|[$€£¥]")  # or one currency sign: $, euro, pound or yen
+NO_PAGE = "More pages, when you want them."  # Home's slot when no page on sale can show or count a goal
+
+
+def _names_title(line, title):
+    """Whether a line starts with a page's title as a whole word: "Wellbeing can show …" or "Wellbeing's …" for
+    Wellbeing, never "Wellbeingness"."""
+    return bool(title) and line.startswith(title) and (len(line) == len(title) or not line[len(title)].isalnum())
+
+
+def goal_topics(value, title):
+    """A card's "goal_topics": the kinds of goal its page can show or count, for Home's dashed slot. At most 4, each
+    {"words", "line"}: 1 to 24 words, each lowercase letters and digits (24 at most) or one currency sign, and the line
+    the slot says for a goal one fits, as it's written: one plain line of at most 120 characters that starts with the
+    page's title, with no address, control character, < > or { }. A word that isn't one, or one said twice, is dropped,
+    and so is a topic with no word left or a line that breaks the rules; [] for anything else."""
+    title = _plain(title)
+    if not isinstance(value, list) or not title:
+        return []
+    out = []
+    for item in value:
+        if not isinstance(item, dict):
+            continue
+        given = item.get("words") if isinstance(item.get("words"), list) else []
+        words = []
+        for word in given:
+            if isinstance(word, str) and TOPIC_WORD.fullmatch(word) and word not in words:
+                words.append(word)
+        line = _plain(item.get("line"))
+        if not words or len(line) > TOPIC_LINE_MOST or not _clean(line) or any(c in line for c in "{}@") or \
+                not _names_title(line, title):
+            continue
+        out.append({"words": words[:TOPIC_WORDS_MOST], "line": line})
+        if len(out) == TOPICS_MOST:
+            break
+    return out
+
+
+def goal_words(goal):
+    """A goal's words, for matching a card's goal topics: its text, lowercased and split at anything that isn't a letter
+    or a digit ("10K" is "10k", "half-marathon" is "half" and "marathon"), and its unit, lowercased and whole ("$",
+    "km", "runs")."""
+    goal = goal if isinstance(goal, dict) else {}
+    text, unit = goal.get("text"), goal.get("unit")
+    words = set(re.findall(r"[^\W_]+", text.lower())) if isinstance(text, str) else set()
+    if isinstance(unit, str) and unit.strip():
+        words.add(unit.strip().lower())
+    return words
+
+
+def topic_line(goal, page):
+    """The line of a page's first goal topic that fits a goal, one of its words being one of the goal's words, whole;
+    None when none fits."""
+    words = goal_words(goal)
+    for topic in goal_topics(page.get("goal_topics"), page.get("title")) if isinstance(page, dict) else []:
+        if words.intersection(topic["words"]):
+            return topic["line"]
+    return None
+
+
+def slot(goals, pages, installed=()):
+    """What Home's dashed slot says: the goals in the band's order, and for each the catalog's pages on sale (a pack and
+    a sha256) and not installed, in the catalog's order; the first page with a goal topic that fits names itself, as
+    (its id, the line of its first topic that fits), and the slot adds "See it in the Shop". A page that fits but is
+    installed is passed over for the next. None when no page fits, and the slot says NO_PAGE."""
+    for goal in goals if isinstance(goals, list) else []:
+        for page in pages if isinstance(pages, list) else []:
+            if not isinstance(page, dict) or page.get("id") in installed or not all(
+                    isinstance(page.get(k), str) and page[k].strip() for k in ("pack", "sha256")):
+                continue
+            line = topic_line(goal, page)
+            if line:
+                return page["id"], line
+    return None
 
 
 def price(value):
