@@ -373,7 +373,7 @@
       const r = { kind: c.dataset.kind || 'connect', app: 'app' in c.dataset ? c.dataset.app : APP }; if (c.dataset.service) r.service = c.dataset.service;
       c.disabled = true;
       const NOT = { connect: 'Not sent. Tell Claude what you use.', repair: 'Not sent. Try again in a moment.',
-                    setup: 'Not sent. Ask Claude to set it up, in the chat beside this page.', about: 'Not sent. Ask Claude about it, in the chat beside this page.' };
+                    setup: 'Not sent. Ask Claude to set it up, in the chat.', again: 'Not sent. Ask Claude to show you around again, in the chat.', about: 'Not sent. Ask Claude about it, in the chat.' };
       send('POST', '/api/request', r).then(a => { c.disabled = false;  /* what the server answers: "Claude sees it with your next message." */
         tip(c, a && a.ok ? (typeof a.said === 'string' && a.said ? a.said : 'Claude sees it with your next message.') : NOT[r.kind] || NOT.connect); });
     }

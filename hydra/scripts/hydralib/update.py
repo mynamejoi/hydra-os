@@ -613,24 +613,29 @@ def ready(root, env=None):
     core = shop.catalog(root, env).get("core") or {}
     return core["version"] if core.get("version") and shop.vt(core["version"]) > shop.vt(have) else ""
 PAGE_READY = "%s %s is ready."
+PAGE_AFTER = "%s %s comes after this update."  # a page's newer version that needs the core this update brings
 
 
 def check(config, env=None, now=None):
     """hydra update --check: what hydra update would bring, from the shop's signed catalog read fresh, changing nothing
     else: Hydra-OS's next version and its notes, or that it's up to date, then each page added from the shop that has a
-    newer version. The shop's own line when it can't be read or doesn't check out."""
+    newer version for this core, and each whose newer version needs the core this update brings, which comes after it.
+    One that needs a newer core still isn't said. The shop's own line when it can't be read or doesn't check out."""
     root = config["root"]
     env = os.environ if env is None else env
     have = str((registry.app(root, registry.MAIN) or {}).get("version") or "")
     got = shop.read_catalog(config, now=_now(now), force=True, env=env)
     if got in ("none", "offline", "refused"):
         return [{"none": NO_SHOP, "offline": OFFLINE, "refused": NOT_CHECKED}[got]]
-    want = shop.catalog(root, env).get("core") or {}
-    if want.get("version") and shop.vt(want["version"]) > shop.vt(have):
-        out = [READY % want["version"]] + ["- %s" % n for n in want.get("notes") or []]
-    else:
-        out = [UP_TO_DATE % have]
-    return out + [PAGE_READY % (p["title"], p["version"]) for p in shop.state(root)["pages"] if p["state"] == "update"]
+    doc = shop.catalog(root, env)
+    want = doc.get("core") or {}
+    to = want.get("version") if want.get("version") and shop.vt(want["version"]) > shop.vt(have) else ""
+    out = [READY % to] + ["- %s" % n for n in want.get("notes") or []] if to else [UP_TO_DATE % have]
+    needs = {p["id"]: p.get("min_hydra") or "" for p in doc.get("pages") or []}
+    pages = shop.state(root)["pages"]
+    return out + [PAGE_READY % (p["title"], p["version"]) for p in pages if p["state"] == "update"] + \
+        [PAGE_AFTER % (p["title"], p["version"]) for p in pages if p["state"] == "needs-hydra" and p["have"] and to
+         and shop.vt(to) >= shop.vt(needs.get(p["id"]) or "0")]
 
 
 def core(config, env=None, now=None, load=None):

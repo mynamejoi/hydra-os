@@ -86,15 +86,15 @@ CHAT_DONE = "Hydra-OS is set up."
 # folder, so the chat that runs setup has only these. Claude tells the person in its own words
 CHAT_NEXT = ("Setup finished. The download check's result is the line install.sh printed before setup's own, "
              "to tell them as it is. They may be new to Claude, so everyday words help; nothing here is private, "
-             "so answer anything they ask in full. %s The morning review isn't made here: the first day asks them, "
-             "and it's made only at their yes, from their Hydra-OS folder, so it runs there. If they tell you their "
-             "goal here instead, `%s first` prints the first day's next step.")
+             "so answer anything they ask in full. %s Their first goal comes next, here in this chat, in the same "
+             "reply, with no new chat to open: `%s first` gives each step's aim and a question that works. The morning "
+             "review comes after their goal, made only at their yes, from their Hydra-OS folder, so it runs there.")
 # what setup's last step did: Home opened in their own web browser, or, with Home's server not answering or nothing
 # opened, its address for them to open
-HOME_OPENED = ("Home has opened in their web browser, at %s, and its walkthrough starts there; its last button opens a "
-               "Claude chat in their Hydra-OS folder for their first goal.")
-HOME_NOT_OPENED = ("Home didn't open by itself, so it's theirs to open in their web browser, at %s; its walkthrough starts "
-                   "there, and its last button opens a Claude chat in their Hydra-OS folder for their first goal.")
+HOME_OPENED = ("Home has opened in their web browser, at %s: their pages are there, and they fill in from what they "
+               "tell you here.")
+HOME_NOT_OPENED = ("Home didn't open by itself, so it's theirs to open in their web browser, at %s: their pages are "
+                   "there, and they fill in from what they tell you here.")
 CHAT_FAILED = ("This step didn't finish, and nothing was changed. Running this same hydra-setup again, at "
                "their yes, picks it up from here.")
 CHAT_SAY_IT = ("Once they've renamed it, running this same hydra-setup again, at their yes, picks it up.")
@@ -250,7 +250,7 @@ class Setup:
                 unfinished = True
                 print("Something didn't finish setting up: %s." % mid(said))
         home = "http://localhost:%d" % self.config["home"]["port"]
-        # at its very end, Home in their own web browser, its walkthrough the first thing they see: only with Home's
+        # at its very end, Home in their own web browser, their first goal next in this chat: only with Home's
         # server answering, and through the one opener, which records it under a test switch and opens nothing for a test
         shown = self.checks.get("server", (True, ""))[0] and browser.opened(home, self.env, "Home")
         print(CHAT_DONE, flush=True)

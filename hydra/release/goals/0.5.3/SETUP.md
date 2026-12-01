@@ -4,7 +4,7 @@ Goals comes with Hydra-OS. Its setup installs it with the rest and draws its pag
 
 ## Your first goal
 
-Tell Claude, in the conversation beside your pages, what you're working toward: "I want to swim twice a week again", or "save $5,000 for a trip by June". Claude saves it as you say it, and asks only for a number when you gave none. With no date, a habit runs 12 weeks and anything else a year: you can change the date on the goal any time. Every save has an Undo.
+Tell Claude, in the chat, what you're working toward: "I want to swim twice a week again", or "save $5,000 for a trip by June". Claude saves it as you say it, and asks only for a number when you gave none. With no date, a habit runs 12 weeks and anything else a year: you can change the date on the goal any time. Every save has an Undo.
 
 Each goal names the page that counts it. Until that page has what it reads, the goal says what it's waiting for, such as "Wellbeing counts it once your health export is in."
 

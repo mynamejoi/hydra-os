@@ -78,7 +78,7 @@
     mend(where, a, '');
     if (a && a.ok) { where.textContent = ''; working = body.id || '?'; look(); return; }  // the card says it's adding, once
     where.textContent = a && typeof a.said === 'string' && a.said ? a.said
-      : path === '/api/shop/key' ? 'Not sent. Paste the key in the chat beside this page.' : 'Not sent. Try again in a moment.';
+      : path === '/api/shop/key' ? 'Not sent. Paste the key in the chat.' : 'Not sent. Try again in a moment.';
   });
 
   cards.forEach(c => {

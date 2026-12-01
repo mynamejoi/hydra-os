@@ -71,6 +71,7 @@ class Refused(Exception):
 
 WRONG_KEY = "That key doesn't open it. Check the key on your receipt."
 AGAIN = "Add %s again from the Shop to get its updates."
+NEEDS_CORE = "%s %s needs Hydra-OS %s first."  # a page's newer version, left for the core's update to come first
 
 
 class WrongKey(Refused):
@@ -956,7 +957,7 @@ def add(config, key, pack_file=None, env=None):
     return "%s is added." % want["title"]  # its Set up, on its tile and its page, hands Claude the rest
 
 
-SET_UP = "Type 'set up %s' in the chat beside this page."  # where to go next, after an add from a page
+SET_UP = "Type 'set up %s' in the chat."  # where to go next, after an add from a page
 OFFER = "%s is added. Ready to set it up? It takes about two minutes."  # the chat's own, after an add in the chat
 
 
@@ -983,7 +984,9 @@ def _keys_keep(root, page, key):
 
 
 def update(config, page=None, env=None):
-    """Each bought page the catalog has newer, with its kept key, one version kept back. Returns the lines to say."""
+    """Each bought page the catalog has newer, with its kept key, one version kept back. Returns the lines to say.
+    A newer version that needs a newer core than this one waits for the core's update: with no page named it's
+    left with its line and the rest go on; named, it's refused, Update Hydra-OS first."""
     root = config["root"]
     out = []
     for p, have in sorted(bought(root).items()):
@@ -993,10 +996,14 @@ def update(config, page=None, env=None):
         if not want or not vt(want.get("version")) or vt(want["version"]) <= vt(have["version"]):
             out.append("%s is up to date." % (want or {}).get("title", p))
             continue
+        need = want.get("min_hydra")
+        if not page and need and vt(hydra_version(root)) < vt(need):  # every page's update: this one waits for the core
+            out.append(NEEDS_CORE % (want["title"], want["version"], need))
+            continue
         key = _keys(root).get(p)
         if not key:
             raise Refused("%s's key isn't kept here. Paste it in the Shop, or give it with hydra add --key." % want["title"])
-        _listed(root, p, env)
+        _listed(root, p, env)  # named, a page that needs a newer core is refused: Update Hydra-OS first
         try:
             version, inner, work = _open(config, p, key, None, want, env)
         except WrongKey:  # its key from a test meets the real key's pack: it stays at its version, as it was
@@ -1096,7 +1103,8 @@ def state(root):
     {"pages": [{"id", "title", "version", "have", "state", "checkout", "price"}], "working": <the page being added or updated,
     or "">, "said": <the last add's or update's line>, and "repair": true when Repair goes beside that line}. A state is
     one of: "available", "not-ready" (no pack yet),
-    "needs-hydra" (Update Hydra-OS first), "in-rail", "update" (a newer version is ready), "adding"."""
+    "needs-hydra" (Update Hydra-OS first: a page on sale, or a newer version of one bought, that needs a newer core),
+    "in-rail", "update" (a newer version is ready for this core), "adding"."""
     have = bought(root)
     installed = {a["id"]: a for a in registry.read(root).get("apps", []) if a.get("kind") != "main" and a.get("id")}
     now_doc = files.read_json(_p(root, "state.json"), {})
@@ -1107,8 +1115,8 @@ def state(root):
         h = have.get(p["id"], {}).get("version", "")
         if working == p["id"]:
             st = "adding"
-        elif h and vt(p.get("version")) > vt(h):
-            st = "update"
+        elif h and vt(p.get("version")) > vt(h):  # a newer version: offered only on the core it needs
+            st = "needs-hydra" if p.get("min_hydra") and vt(mine) < vt(p["min_hydra"]) else "update"
         elif h or p["id"] in installed:  # bought, or installed with the rest, never offered again
             st = "in-rail"
             h = h or str(installed.get(p["id"], {}).get("version") or "")

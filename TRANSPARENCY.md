@@ -1,6 +1,6 @@
 # What Hydra-OS installs
 
-Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.4.0.
+Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.4.1.
 
 ## The folder
 
@@ -56,7 +56,7 @@ Hydra-OS's own code reaches only these:
 - **The hydra-<version>.zip file,** Hydra-OS itself. `install.sh`, published beside the README, fetches `catalog.json` and its signature, `catalog.json.sig`, checks the signature with the Mac's own `/usr/bin/openssl` against the public key written out in it (The signing key, below), then fetches the zip the catalog names and checks it against the sha256 the catalog gives, before it's unpacked with the Mac's own `ditto`, and says "The download matches what this repo publishes." That confirms the download matches what this repo publishes, not that the code is safe: install.sh is short, and you can read it before it runs. The signature check prints nothing of its own. `hydra update` fetches a newer one the same way, for a folder already set up, keeps a backup, and puts everything back if a step fails.
 - **Its own Python,** CPython 3.12.16, the `install_only` build of Astral's python-build-standalone for your Mac's chip, release 20261124, from `https://github.com/astral-sh/python-build-standalone/releases/tag/20261124`. `hydra-setup` fetches it with the Mac's own `curl` and checks it against the sha256 Astral publishes for it in that release's `SHA256SUMS`, `https://github.com/astral-sh/python-build-standalone/releases/download/20261124/SHA256SUMS`, written in the zip's `scripts/python.pins`, before anything is unpacked. It runs with its signatures as Astral made them: on Apple chips each of its programs is signed and verifies as shipped, and on Intel they're unsigned, as Intel allows. If it doesn't start, setup says so in one line and uses nothing. It's kept in `~/Hydra-OS/hydra/python/`, and every hook, helper and `hydra` command runs on it.
 
-**At its end, setup opens Home in your web browser,** with the Mac's own `/usr/bin/open` and Home's address on this Mac, `http://localhost:<its port>`, so its walkthrough is the first thing you see. The walkthrough's last button opens a new Claude chat in your Hydra-OS folder, with the Claude app's own `claude://code/new` link, once the app has asked you to confirm the folder.
+**At its end, setup opens Home in your web browser,** with the Mac's own `/usr/bin/open` and Home's address on this Mac, `http://localhost:<its port>`. Your first goal comes next, in the chat you installed in, with no new chat to open.
 
 **An update to a folder an older Hydra-OS set up on the Mac's own `python3`** fetches Hydra-OS's own Python the same way, from the same pinned address, checked by the same sha256 before it's unpacked, keeps it in `~/Hydra-OS/hydra/python/`, and moves the folder onto it. If any step of the update fails, everything is put back as it was.
 

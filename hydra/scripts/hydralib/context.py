@@ -22,13 +22,15 @@ from . import catalog, files, panel, registry, review_fence, settings, sources, 
 
 # The first day's lines: what each step aims for, and a question or a line that works, for Claude to say in its own
 # words. Home greets them by their account's first name, so their name isn't needed here.
-GOAL_ASK = "What's one thing you want to make happen in the next few months? Big or small."
-NOTHING = ("No rush. People often start with something like \"Walk three times a week\" or \"Read 12 books this year\". "
-           "Pick one, change one, or skip it for now.")
-GOAL_SAVED = ("Saved. It's on the page, and the examples are gone. When would you like to have done it by? A rough "
-              "answer is fine.")
+GOAL_ASK = "What's one thing you'd like to make happen in the next few months?"
+# three everyday goals to tap with the goal question: no money or body figures, each countable by hand on the free
+# pages and one Research can look into
+EXAMPLES = ("Walk three times a week", "Read 12 books this year", "Cook something new every week")
+EXAMPLE_LINES = "; ".join('"%s"' % e for e in EXAMPLES)
+NOTHING = "No rush. Any of those makes a good start, and you can change it any time. Or skip it for now."
+GOAL_SAVED = "Saved. It's on Home now. When would you like to have done it by? A rough answer is fine."
 # for a goal whose own words say when: their words for when, echoed, and nothing asked
-GOAL_DATED = "Saved, due by spring. It's on the page, and the examples are gone."
+GOAL_DATED = "Saved, due by spring. It's on Home now."
 # a card's heads-up comes before its card: written before the tool's call, in the same reply
 BEFORE_CARD = ("the app may show a card for it, so a line before the tool's call means the card isn't a surprise; "
                "whether to allow it is theirs. A line that works:")
@@ -229,15 +231,14 @@ def step_now(root, env=None, session="", hydra="hydra", here=True):
     at = you.first_at(root)
     if step != at and (step != "done" or at):
         you.mark_first(root, step)
-    stage = stages.read(root)
     goals = _goals(root)
     close = DAY_CLOSE if goals else DAY_CLOSE.replace(" Next Monday, Research adds more for your goal.", "")
     if step == "goal":
-        tour = ("" if "tour" in stage or "welcome" in stage else " Home's tour, Show me around, isn't done: if they "
-                "ask what to do, it's on the page.")
-        lines = ('They have no goal yet. Aim: one goal, in their words, saved. You can\'t see Home, so go by their '
-                 'message: if it already is a goal, as the walkthrough\'s last button starts one, or a line they copied '
-                 'from Home such as "I want to run a 10K by spring", that\'s their first goal: shape it with Goals\' '
+        lines = ('They have no goal yet. Aim: one goal, in their words, saved, and on Home within a couple of minutes. '
+                 'Your first turn, if you haven\'t said it yet in this chat: their pages are open in their web browser '
+                 'and fill in from what they tell you, in a sentence or two, with no list of pages, no welcome words '
+                 'and no emoji; then the goal question. You can\'t see Home, so go by their message: if it already is '
+                 'a goal, such as "I want to run a 10K by spring", that\'s their first goal: shape it with Goals\' '
                  'steps and save it with Goals\' add, with no more questions first. Once Goals\' own line starts '
                  '"Saved", Home shows it by itself, in their web browser too; reload Home in the Browser pane if '
                  'it\'s open there. If their words already say when, as "by spring", "this year" or "in March" do, '
@@ -246,9 +247,11 @@ def step_now(root, env=None, session="", hydra="hydra", here=True):
                  'said it reads as not listening. A line that works then, with their words for when: "%s" Then run %s '
                  'first, which prints the next step, and go on with it in the same reply. Only a goal whose words give '
                  'no date gets the question; a line that works then: "%s" If their message isn\'t a goal yet, a '
-                 'question that works: "%s" If they\'d like help picking: "%s" If they\'d rather not set one now, %s '
-                 'first skip goal moves on.%s %s'
-                 % (GOAL_DATED, hydra, GOAL_SAVED, GOAL_ASK, NOTHING, hydra, tour, AGAIN % hydra))
+                 'question that works: "%s", with three examples to tap on the Claude app\'s question card '
+                 '(AskUserQuestion) where it has one, its own choice for their own words, or as lines they can copy '
+                 'without one: %s. If they\'d like help picking: "%s" If they\'d rather not set one now, %s first '
+                 'skip goal moves on. %s'
+                 % (GOAL_DATED, hydra, GOAL_SAVED, GOAL_ASK, EXAMPLE_LINES, NOTHING, hydra, AGAIN % hydra))
     elif step == "review":
         date = ('If their message answers when they\'d like to have done it by, the question asked once their goal '
                 'was saved, set it with %s goals set --goal=<its id> --by=YYYY-MM-DD --yes, a rough answer read as its '
@@ -257,16 +260,14 @@ def step_now(root, env=None, session="", hydra="hydra", here=True):
         if not here and you.move_asked(root):  # the move declined twice: no practice review today
             day_done(root)  # its close handed out: said once, and the practice review owed to a chat in the folder
             lines = ('%sThis chat still isn\'t in their Hydra-OS folder, so there\'s no practice review today: it comes '
-                     'at their first message in a chat there, the one Home\'s walkthrough opens included. A close that '
-                     'works: "%s"' % (date, DAY_CLOSE_OFF))
+                     'at their first message in a chat there. A close that works: "%s"' % (date, DAY_CLOSE_OFF))
         elif not here:  # the review's fence, its searches and its task all need the chat in the Hydra-OS folder
             you.mark_move_asked(root, datetime.datetime.now().astimezone().replace(microsecond=0).isoformat())
             lines = ('%sAim: this chat in their Hydra-OS folder, as the practice review needs a chat there for its '
                      'fence and its searches; it comes at their next message, once the chat is there. The Claude app\'s '
                      'own folder change moves it, and the app may show a card for it, so a line before the call means '
                      'the card isn\'t a surprise; whether to allow it is theirs. A line that works: "%s" Then, in the '
-                     'same reply, move this chat into %s with the Claude app\'s own folder change. If they\'d rather, '
-                     'the chat Home\'s walkthrough opens is in the folder already. %s'
+                     'same reply, move this chat into %s with the Claude app\'s own folder change. %s'
                      % (date, MOVE, files.tilde(root), AGAIN % hydra))
         else:  # asked for in every chat, and made only at their yes there
             anyway = ('; then run %s think --practice anyway and follow what it prints, so they see it work, and once '
@@ -621,6 +622,8 @@ def _request_line(r, titles, root=None):
         return '- They tapped Update on Home: "Update Hydra-OS." Its request id is %s.' % r.get("id", "")
     if r.get("kind") == "remove":  # "Remove Hydra-OS…" on Help
         return '- They tapped Remove Hydra-OS on Help: "Remove Hydra-OS." Its request id is %s.' % r.get("id", "")
+    if r.get("kind") == "again":  # Help's "Show me again": the guided first chat again
+        return '- They tapped Show me again on Help: "Walk me through Hydra-OS again." Its request id is %s.' % r.get("id", "")
     if not r.get("app"):  # Help's Repair, for Hydra-OS itself
         return '- They tapped Repair on Help: "Repair Hydra-OS." Its request id is %s.' % r.get("id", "")
     return "- They tapped Repair on %s. Its request id is %s." % (app, r.get("id", ""))
@@ -654,6 +657,10 @@ TAPS = {  # what Claude does with each kind of tap, said outside the page contex
               "is done or they've said no."),
     "update": "Update on Home: hydra update --check says what's new; run hydra update only after their yes.",
     "remove": "Remove Hydra-OS on Help: ask first, as hydra remove hydra does.",
+    "again": ("Show me again on Help: a sentence or two on what Hydra-OS is, their pages open in their web browser and "
+              "filled in from what they tell you, with no list of pages. With no goal kept, then the goal question, "
+              "with its three examples to tap on the Claude app's question card, or as lines without one: %s. With "
+              "goals, offer to add another or open a page. Their first day stays done." % EXAMPLE_LINES),
 }
 TAPS_OPEN = "Guidance for the taps in the page context:"
 TAPS_DONE = "Once one is done, or they say no, run hydra panel done <its request id>."

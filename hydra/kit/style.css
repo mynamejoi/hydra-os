@@ -65,26 +65,26 @@ html{scrollbar-color:var(--rule) transparent}  /* the scroll bars wear the page'
 /* Every page's own slim left rail: Home, then each installed app, the current one marked. It floats where the
    frame had it, and the page starts where the frame's canvas did. Narrow, hovering or focusing it opens the labels over
    the page, so the page never reflows; from 1800 wide it shows them. A phone goes without. */
-:root{--rail:60px;--rail-bg:#ecebe6;--rail-ink:#3a3936;--rail-sel:#dfddd6;--rail-hov:#e4e2db;--rail-side:#f3f2ee;--rail-lift:0 12px 32px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06)}
+:root{--rail:76px;--rail-bg:#ecebe6;--rail-ink:#3a3936;--rail-sel:#dfddd6;--rail-hov:#e4e2db;--rail-side:#f3f2ee;--rail-lift:0 12px 32px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.06)}
 :root[data-theme=dark]{--rail-bg:#1b1b1a;--rail-ink:#d4d1ca;--rail-sel:#2c2b29;--rail-hov:#262523;--rail-side:#202020;--rail-lift:0 12px 32px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.06)}
 body:has(> .rail){padding-left:calc(var(--rail) + 8px)}
 .rail{position:fixed;z-index:30;left:0;top:8px;bottom:8px;width:var(--rail);font:400 14px/1.45 var(--font)}
-.rail .nav{position:absolute;inset:0;width:var(--rail);display:flex;flex-direction:column;gap:4px;padding:12px 8px;border-radius:0 14px 14px 0;background:var(--rail-bg);transition:width .2s cubic-bezier(.23,1,.32,1),box-shadow .2s ease}
+.rail .nav{position:absolute;inset:0;width:var(--rail);display:flex;flex-direction:column;gap:2px;padding:10px 6px;border-radius:0 14px 14px 0;background:var(--rail-bg);transition:width .2s cubic-bezier(.23,1,.32,1),box-shadow .2s ease}
 .rail .nav a.shop,.rail .nav a.help{margin-top:auto}.rail .nav a.shop+a.help{margin-top:0}  /* the Shop, set apart at the rail's foot */
-.rail .nav a{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;color:var(--rail-ink);text-decoration:none;white-space:nowrap;overflow:hidden;font-size:14px;letter-spacing:-.011em;transition:background .15s ease}
+/* Each page's symbol with its name under it, at 13: every name always there, and the rail no wider than its longest. */
+.rail .nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:6px 0;border-radius:10px;color:var(--rail-ink);text-decoration:none;white-space:nowrap;overflow:hidden;font-size:13px;letter-spacing:0;transition:background .15s ease}
 .rail .nav a:active{background:var(--rail-sel)}
 .rail .nav a:hover{background:var(--rail-hov)}
 .rail .nav a.on{background:var(--rail-sel);font-weight:600}
 .rail .nav a:focus-visible{outline:2px solid #0e6b74;outline-offset:1px}
 .rail .nav svg{flex:0 0 auto;width:20px;height:20px;color:var(--c,currentColor);stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-.rail .nav .lbl{opacity:0;transition:opacity .15s ease}
-.rail .nav .mark{display:flex;align-items:center;gap:10px;height:40px;padding:0 10px;margin-bottom:8px;color:var(--rail-ink);font-weight:600;font-size:15px;letter-spacing:-.016em;white-space:nowrap;overflow:hidden}
+.rail .nav .lbl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:16px;text-align:center}
+.rail .nav .mark{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;padding:0;margin-bottom:6px;color:var(--rail-ink);font-weight:600;font-size:15px;letter-spacing:-.016em;white-space:nowrap;overflow:hidden}
 .rail .nav .mark b{flex:0 0 auto;width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#0e6b74,#4149b5)}
-@media (min-width:1800px){:root{--rail:196px}.rail .nav .lbl{opacity:1}}
-@media (max-width:1799px){.rail:hover .nav,.rail:focus-within .nav{width:196px;box-shadow:var(--rail-lift);background:var(--rail-side)}.rail:hover .lbl,.rail:focus-within .lbl{opacity:1}}
+.rail .nav .mark .lbl{display:none}
 @media (min-width:560px) and (max-width:680px){body:has(> .rail) .day{left:calc(var(--rail) + 1.5rem)}}
 @media (max-width:559px){.rail{display:none}body:has(> .rail){padding-left:0}}
-@media (prefers-reduced-motion:reduce){.rail .nav,.rail .nav .lbl{transition:none}}
+@media (prefers-reduced-motion:reduce){.rail .nav,.rail .nav a{transition:none}}
 /* One symbol style: Tabler outline, drawn at the size of the text it sits with. */
 .ic{flex:none;width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 /* The sky is the page: one smooth gradient for the hour, which the script blends from the sun's height. The upper sky stays deep, so white type holds 4.5:1 with nothing behind it. */
@@ -885,112 +885,6 @@ details.qa summary:focus-visible{outline:2px solid var(--goals);outline-offset:2
 details.qa .ha{margin:0;padding:0 0 .875rem}
 @media (prefers-reduced-motion:reduce){details.qa summary::after{transition:none}}
 
-/* Home's first run. The welcome, full-frame on the first open: its title, its line, a picture of three beats in a calm
-   twelve-second loop (each part rising into place in under a second, transform and opacity only, then all fading
-   together), its three captions, Show me around in lime and Skip for now. Under reduced motion the picture holds all
-   three beats, still, and every caption reads alike. */
-html.wlc-on{overflow:hidden}
-.wlc{position:fixed;inset:0;z-index:70;display:grid;place-items:center;overflow:auto;padding:3rem 1.5rem;color:var(--ink);
-  background:radial-gradient(140% 90% at 50% -10%,color-mix(in srgb,var(--goals) 12%,var(--solid)) 0%,var(--solid) 62%)}
-.wlc[hidden]{display:none}
-.wlc-in{width:min(100%,62rem);text-align:center}
-.wlc h1{font:700 2.25rem/1.12 var(--font);letter-spacing:-.025em;text-wrap:balance}
-.wlc-sub{margin-top:.625rem;font:400 1.0625rem/1.5 var(--font);letter-spacing:-.011em;color:var(--ink2);text-wrap:balance}
-.wlc-pic{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);height:23rem;max-width:60rem;margin:2rem auto 0;overflow:hidden;
-  border:1px solid var(--line);border-radius:1.5rem;background:var(--solid);box-shadow:0 1px 2px rgba(10,30,70,.06),0 28px 56px -30px var(--shade);text-align:left}
-.wlc-chat{display:flex;flex-direction:column;gap:.75rem;padding:1.5rem 1.25rem;border-right:1px solid var(--line);background:color-mix(in srgb,var(--ink) 3%,var(--solid))}
-.wlc-who{font:600 .875rem/1 var(--font);letter-spacing:.01em;color:var(--ink2)}
-.wlc-ln{height:.6875rem;border-radius:999px;background:var(--well)}.wlc-ln.a{width:86%}.wlc-ln.b{width:64%}.wlc-ln.c{width:40%}
-.wlc-bub{align-self:flex-end;max-width:94%;margin-top:auto;padding:.75rem 1.125rem;border-radius:1.25rem 1.25rem .375rem 1.25rem;background:var(--ink);color:var(--solid);
-  font:500 1.1875rem/1.35 var(--font);letter-spacing:-.011em}
-.wlc-inp{display:flex;align-items:center;height:2.75rem;margin-top:.75rem;padding:0 1rem;border:1px solid var(--line);border-radius:1rem;font:1rem/1 var(--font);color:var(--ink2)}
-.wlc-home{position:relative;display:flex;flex-direction:column;gap:.875rem;padding:1.5rem;background:linear-gradient(180deg,#2f6fd0 0%,#6aa3e8 100%)}
-:root[data-theme=dark] .wlc-home{background:linear-gradient(180deg,#0b1430 0%,#1d3566 100%)}
-.wlc-hi{font:700 1.5rem/1.2 var(--font);letter-spacing:-.02em;color:#fff}
-.wlc-sky{position:absolute;top:1.125rem;right:1.5rem;display:flex;align-items:center;gap:.625rem}
-.wlc-orb{width:2rem;height:2rem;border-radius:50%;background:#ffd572;box-shadow:0 0 0 .5rem rgba(255,213,114,.22),0 0 2.25rem .375rem rgba(255,213,114,.5)}
-.wlc-clock{font:600 1.1875rem/1 var(--font);letter-spacing:.01em;color:#fff;font-variant-numeric:tabular-nums}
-.wlc-card{display:block;padding:.875rem 1.125rem;border-radius:1.125rem;background:rgba(255,255,255,.9);color:#10141f;box-shadow:0 12px 28px -18px rgba(0,0,0,.5)}
-:root[data-theme=dark] .wlc-card{background:rgba(28,30,37,.92);color:#f5f5f7}
-.wlc-card b{display:block;font:600 1.1875rem/1.3 var(--font);letter-spacing:-.016em}
-.wlc-bar{display:block;height:.5rem;margin:.75rem 0 .375rem;border-radius:999px;background:rgba(16,20,31,.1);overflow:hidden}
-:root[data-theme=dark] .wlc-bar{background:rgba(255,255,255,.14)}
-.wlc-bar i{display:block;width:8%;height:100%;border-radius:inherit;background:var(--goals)}
-.wlc-goal>span:last-child{font:.9375rem/1.3 var(--font);opacity:.72}
-.wlc-idea{display:flex;align-items:center;gap:.75rem}.wlc-idea b{font-weight:500}
-.wlc-idea .ic{flex:none;width:1.375rem;height:1.375rem;color:#a86412}:root[data-theme=dark] .wlc-idea .ic{color:#f5c86b}
-.wlc-caps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;max-width:60rem;margin:1.5rem auto 0;padding:0;list-style:none;text-align:left}
-.wlc-caps li{padding-top:.875rem;border-top:2px solid var(--line);font:500 1.0625rem/1.4 var(--font);letter-spacing:-.011em;color:var(--ink2);text-wrap:balance}
-.wlc-acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.75rem 1.5rem;margin-top:2.25rem}
-.wlc-go{min-height:2.75rem;padding:0 1.5rem;border:0;border-radius:999px;background:var(--stepfill);color:#10141f;font:600 1rem/1 var(--font);letter-spacing:-.011em;cursor:pointer;
-  transition:transform .12s var(--ease)}
-.wlc-go:active{transform:scale(.97)}.wlc-go:focus-visible,.wlc-skip:focus-visible{outline:2px solid var(--step);outline-offset:3px}
-.wlc-skip{min-height:2.75rem;padding:0 .25rem;border:0;background:none;font:500 1rem/1 var(--font);letter-spacing:-.011em;color:var(--ink2);text-decoration:underline;
-  text-underline-offset:4px;cursor:pointer}
-.wlc-bub{animation:wlcBub 12s var(--ease) infinite}.wlc-goal{animation:wlcGoal 12s var(--ease) infinite}
-.wlc-sky{animation:wlcSun 12s var(--ease) infinite}.wlc-idea{animation:wlcIdea 12s var(--ease) infinite}
-.wlc-caps li:nth-child(1){animation:wlcCap1 12s ease infinite}.wlc-caps li:nth-child(2){animation:wlcCap2 12s ease infinite}
-.wlc-caps li:nth-child(3){animation:wlcCap3 12s ease infinite}
-@keyframes wlcBub{0%,3%{opacity:0;transform:translateY(.75rem)}9%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
-@keyframes wlcGoal{0%,33%{opacity:0;transform:translateX(-1.5rem)}41%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
-@keyframes wlcSun{0%,63%{opacity:0;transform:translateY(1.125rem)}71%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
-@keyframes wlcIdea{0%,67%{opacity:0;transform:translateY(.5rem)}75%,90%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
-@keyframes wlcCap1{0%,31%{border-top-color:var(--stepfill);color:var(--ink)}35%,100%{border-top-color:var(--line);color:var(--ink2)}}
-@keyframes wlcCap2{0%,31%{border-top-color:var(--line);color:var(--ink2)}35%,61%{border-top-color:var(--stepfill);color:var(--ink)}65%,100%{border-top-color:var(--line);color:var(--ink2)}}
-@keyframes wlcCap3{0%,61%{border-top-color:var(--line);color:var(--ink2)}65%,94%{border-top-color:var(--stepfill);color:var(--ink)}98%,100%{border-top-color:var(--line);color:var(--ink2)}}
-.wlc[data-beat] .wlc-pic *,.wlc[data-beat] .wlc-caps li{animation:none!important}  /* one beat held, for a still of it */
-.wlc[data-beat="1"] :is(.wlc-goal,.wlc-sky,.wlc-idea),.wlc[data-beat="2"] :is(.wlc-sky,.wlc-idea){opacity:0}
-.wlc[data-beat="1"] .wlc-caps li:nth-child(1),.wlc[data-beat="2"] .wlc-caps li:nth-child(2),.wlc[data-beat="3"] .wlc-caps li:nth-child(3){border-top-color:var(--stepfill);color:var(--ink)}
-@media (prefers-reduced-motion:reduce){
-  .wlc-pic *,.wlc-caps li{animation:none!important}
-  .wlc-caps li{border-top-color:var(--stepfill);color:var(--ink)}
-  .wlc-go,.pill,.hspot,.htb{transition:none}
-}
-@media (max-width:40rem){
-  .wlc{place-items:start center;padding:2.5rem 1rem 2rem}
-  .wlc h1{font-size:1.75rem}
-  .wlc-pic{height:15rem;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);border-radius:1.25rem}
-  .wlc-chat{gap:.5rem;padding:1rem .75rem}.wlc-who{font-size:.8125rem}.wlc-ln{height:.5rem}
-  .wlc-bub{padding:.5rem .75rem;font-size:.8125rem;border-radius:1rem 1rem .25rem 1rem}.wlc-inp{height:2rem;padding:0 .625rem;font-size:.8125rem;border-radius:.75rem}
-  .wlc-home{gap:.5rem;padding:1rem .75rem}.wlc-hi{font-size:1rem}.wlc-sky{top:.75rem;right:.75rem;gap:.375rem}
-  .wlc-orb{width:1.25rem;height:1.25rem;box-shadow:0 0 0 .3125rem rgba(255,213,114,.22),0 0 1.25rem .25rem rgba(255,213,114,.5)}.wlc-clock{font-size:.8125rem}
-  .wlc-card{padding:.5rem .625rem;border-radius:.75rem}.wlc-card b{font-size:.8125rem}.wlc-bar{height:.375rem;margin:.375rem 0 .25rem}
-  .wlc-goal>span:last-child{font-size:.8125rem}.wlc-idea{gap:.5rem}.wlc-idea .ic{width:1rem;height:1rem}
-  .wlc-caps{grid-template-columns:1fr;gap:.625rem}.wlc-caps li{padding-top:.5rem;font-size:.9375rem}
-  .wlc-acts{flex-direction:column;gap:.5rem}.wlc-go{width:100%}
-}
-/* Show me around's tour: one part lit, the rest dimmed, and its bubble with n of 5, Back and Next. */
-.hspot{position:absolute;z-index:61;border-radius:var(--r);box-shadow:0 0 0 3px var(--stepfill),0 0 0 200vmax rgba(6,10,24,.56);pointer-events:none;opacity:0;transition:opacity .2s ease}
-:root[data-theme=dark] .hspot{box-shadow:0 0 0 3px var(--stepfill),0 0 0 200vmax rgba(0,0,0,.64)}
-.hspot.on{opacity:1}.hspot.fixed,.htb.fixed{position:fixed}
-.htb{position:absolute;z-index:62;width:min(22rem,calc(100vw - 2rem));padding:1rem 1rem .875rem;border-radius:1rem;background:var(--solid);color:var(--ink);
-  box-shadow:0 0 0 1px var(--line),0 24px 56px -16px rgba(0,0,0,.5);opacity:0;transform:translateY(.25rem);transition:opacity .2s var(--ease),transform .2s var(--ease)}
-.htb.on{opacity:1;transform:none}
-.htb-n{display:flex;align-items:center;gap:.5rem;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--step)}
-.htb-n i{display:grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--stepfill);color:#10141f;font-style:normal;font-variant-numeric:tabular-nums}
-.htb h2{margin:.5rem 0 .25rem;font:var(--ti);letter-spacing:var(--ti-k)}
-.htb p#htb-p{font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2);text-wrap:pretty}
-.htb-acts{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;margin-top:1rem}
-.htb-back{min-height:2.75rem;padding:0 .75rem;border:0;border-radius:999px;background:none;font:600 .875rem/1 var(--font);color:var(--ink2);cursor:pointer}
-.htb-back[disabled]{visibility:hidden}
-.htb-next{min-height:2.75rem;padding:0 1.125rem;border:0;border-radius:999px;background:var(--stepfill);color:#10141f;font:600 .875rem/1 var(--font);cursor:pointer}
-.htb-back:focus-visible,.htb-next:focus-visible{outline:2px solid var(--step);outline-offset:2px}
-/* The hand-off to the chat for the first goal, at Home's top in lime, the one step: its pills copy a goal to paste. */
-.hoff{display:flex;align-items:flex-start;gap:.75rem;margin-bottom:var(--gap);padding:1.125rem 1.25rem 1.25rem;background:var(--stepbg)}
-.hoff[hidden]{display:none}
-.hoffw{flex:1;min-width:0}
-.hoff h2{display:flex;align-items:center;min-height:2rem;font:var(--ti);letter-spacing:var(--ti-k)}
-.hoffw>p:first-of-type{margin-top:.25rem;font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2);text-wrap:pretty}
-.pills{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.875rem}
-.pill{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 1rem;border:1px solid color-mix(in srgb,var(--step) 28%,transparent);border-radius:999px;
-  background:var(--solid);font:500 .875rem/1.25 var(--font);letter-spacing:-.011em;color:var(--ink);cursor:pointer;transition:transform .12s var(--ease),border-color .2s ease}
-@media (hover:hover) and (pointer:fine){.pill:hover{border-color:var(--ink2)}}
-.pill:active{transform:scale(.97)}.pill:focus-visible{outline:2px solid var(--step);outline-offset:2px}
-.pill.copied{border-color:var(--step)}
-.hsaid{margin-top:.625rem;font:var(--bo);font-weight:600;letter-spacing:var(--bo-k);color:var(--step)}
-.hsaid:empty{margin-top:0}  /* no room under the pills until it says Copied */
-.hoff-ex{margin-top:.75rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
-@media (max-width:40rem){.hoff{flex-direction:column;gap:.5rem}}
 /* The suggestion tile, full width under the goals band: the morning review's one suggestion. */
 .sgt{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.875rem;row-gap:.25rem;align-items:start;margin-top:var(--gap);padding:1rem 1.125rem 1.125rem}
 .sgsun{grid-row:1/span 4;display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;background:color-mix(in srgb,#f0a93b 16%,transparent);color:#a86412}
@@ -1003,17 +897,6 @@ html.wlc-on{overflow:hidden}
 .sgm{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);text-wrap:pretty}.sgm a{color:inherit;text-underline-offset:3px}
 .sgn{display:inline-flex;align-items:center;gap:.375rem;font:var(--ca);font-weight:600;color:var(--step)}
 .sgn i{width:.5rem;height:.5rem;border-radius:50%;background:var(--stepfill)}
-/* The examples, from the tour until the first real goal: each a step quieter, with a clearly legible Example tag. */
-.extag{display:inline-flex;align-items:center;height:1.5rem;padding:0 .625rem;border:1px solid var(--rule);border-radius:999px;background:var(--solid);
-  font:600 .8125rem/1 var(--font);letter-spacing:.02em;color:var(--ink)}
-.exm{position:relative}.g.exm>.extag,.exf>.extag{position:absolute;top:.75rem;right:.75rem}
-.gcards>.g.exm{border-style:dashed;background:color-mix(in srgb,var(--solid) 22%,transparent)}
-.g.exm .gn{padding-right:5rem;color:var(--ink2)}.g.exm .gs{color:var(--ink2);opacity:.85}.g.exm .gb{opacity:.55}
-.sgt.exm .sgx{color:var(--ink2)}.sgt.exm .sgsun{opacity:.7}
-.exf{margin-top:.75rem;padding:.75rem .875rem;border:1px dashed var(--rule);border-radius:.875rem;background:color-mix(in srgb,var(--solid) 22%,transparent)}
-.exf b{display:block;padding-right:5rem;font:var(--hl);letter-spacing:var(--hl-k);color:var(--ink2)}
-.exf span:last-child{display:block;margin-top:.25rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
-.gadd.gslot .ic{color:var(--step)}
 
 /* The seven layout rules, and the parts every page draws with (kit.py, "The parts every page draws with").
    Its parts start with m-, so no older part is restyled by accident while pages move over to them.
@@ -1034,7 +917,7 @@ body:has(> .rail){padding-left:var(--rail)}
 .head{padding-top:16px}
 
 /* The rail's three quiet groups: Home, Goals and the pages added; Research and Dreams; Shop and Help at the foot. */
-.rail .nav .sep{flex:none;height:1px;margin:8px 12px;background:rgba(0,0,0,.12)}
+.rail .nav .sep{flex:none;height:1px;margin:6px 10px;background:rgba(0,0,0,.12)}
 :root[data-theme=dark] .rail .nav .sep{background:rgba(255,255,255,.16)}
 
 /* A page: its sections 32 apart. A section: its cards 16 apart, its name 12 above them. */
@@ -1072,6 +955,14 @@ main.pg.m{padding-top:0}
 /* The band's goals share their three rows, so a long name never knocks one bar out of line with the next. */
 .m-band .gl5{column-gap:16px;row-gap:0;grid-template-rows:auto auto auto}
 .m-band .gl5.one{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.m-band .gl5.zero{grid-template-columns:minmax(0,1fr)}  /* before the first goal: the strip that says where it goes */
+/* The first goal, the day it lands: a soft ring in its page's colour, once, fading in about a second (opacity only;
+   under reduced motion, simply there and gone), and one quiet line right under it, before the slot for the next. */
+.m-band .g.landed{position:relative}
+.m-band .g.landed::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 2px var(--c);opacity:0;pointer-events:none;animation:landed 1.2s ease both}
+@keyframes landed{from{opacity:1}25%{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.m-band .g.landed::after{opacity:1}}  /* held still: there, then gone (home.js), with no fade */
+.m-band .m-landed{grid-column:1;grid-row:4;margin-top:12px;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);text-wrap:pretty}  /* 4 under its goal's box */
 .m-band .g{grid-row:span 3;grid-template-rows:subgrid;row-gap:0;margin:-8px;padding:8px;border-radius:12px;color:inherit;text-decoration:none;cursor:pointer;transition:background .2s ease,opacity .2s ease}
 .m-band .g:nth-child(n+6){margin-top:8px}
 .m-band .m-slot{grid-row:span 3;align-self:center}
@@ -1400,6 +1291,7 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
   .wrap{padding:0 16px 104px}
   .m-row{grid-template-columns:minmax(0,1fr)}
   .m-band .gl5,.m-band .gl5.one{grid-template-columns:minmax(0,1fr);row-gap:16px}
+  .m-band .m-landed{margin-top:-4px}  /* still 4 under its goal, with the 16 between rows here, and the slot 16 under it */
   .m-goal .pic{grid-template-rows:auto 180px auto}
   .m-tile,.m-rd.rd{min-height:0}
   .m-add.add{min-height:96px}
@@ -1434,7 +1326,6 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
 .m-tq .ask{gap:8px}
 .m-tq .ask .q{font:var(--ti);letter-spacing:var(--ti-k);text-wrap:pretty}
 .m-tq .ask .fld{margin-top:0}
-.m-ts .m-focal .extag{margin-left:8px;vertical-align:3px}
 .m-ts .m-acts .cta{text-decoration:none}
 @media (max-width:599px){.day{bottom:calc(76px + env(safe-area-inset-bottom))}}
 

@@ -215,15 +215,12 @@
   ],
   "foot": "Paid once, updates included. Works with your own Claude plan.",
   "core": {
-    "version": "1.4.0",
-    "zip": "hydra-1.4.0.zip",
-    "sha256": "ca886e50734862ec6d38ffdedb4b9cc6780fc2daf744cdafc9782b01d499c05a",
+    "version": "1.4.1",
+    "zip": "hydra-1.4.1.zip",
+    "sha256": "d4ea00c038d27ef21f64ba53e263a5aca3062afabf2f77326a7a45cb7dd8939d",
     "notes": [
-      "Simpler pages: your goals show their numbers first, in plain words, and every box has a Save button.",
-      "Dreams: what Claude has learned from your days, which you can add to or correct.",
-      "Tap I did it on a suggestion, and Claude builds on what you did.",
-      "Each day's suggestion and question show in one place, so nothing is said twice.",
-      "Every page says once, at its foot, how fresh its data is."
+      "Names under every icon on the left, so each page is easy to find.",
+      "The Shop says when Hydra-OS needs an update before a page can update."
     ]
   },
   "support": {

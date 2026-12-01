@@ -780,19 +780,19 @@ def saved_line(ident, undo=True):
             % ('<button type="button" class="undo" id="%s" hidden>Undo</button>' % esc(ident) if undo else ""))
 
 
-GOAL_LINE = "Tell Claude what you're working toward, in the chat beside this page."
+GOAL_LINE = "Tell Claude what you're working toward, in the chat."
 GOAL_ZERO = "No goals yet. Your goals show here, with how each one is going."  # day zero, under the next step that asks for one
 # Under goals already in hand, on Home's band and Goals' list.
-SOMETHING_ELSE = "Working toward something else? Tell Claude, in the chat beside this page."
+SOMETHING_ELSE = "Working toward something else? Tell Claude, in the chat."
 # Goals' day zero: its first line no longer says the first-visit
-# tip's sentence, "Goals are set by telling Claude, in the chat beside this page.", so it isn't said twice.
+# tip's sentence, "Goals are set by telling Claude, in the chat.", so it isn't said twice.
 DAY_ZERO = GOAL_LINE
 DAY_ZERO_EXAMPLES = ("Swim twice a week", "Walk three times a week", "Read 12 books this year")
 DAY_ZERO_ROWS = "Your goals show here, with how each one is going."  # day zero's last line: what shows here
 
 
 def goal_field(page_app=None, first=True, examples=False, label=None, placeholder=None, ident="e-goal", quiet=False):
-    """Where a new goal goes: one line pointing to Claude's conversation, in the chat beside this page,
+    """Where a new goal goes: one line pointing to Claude's conversation, in the chat,
     with no box. A goal needs Claude to shape it, find what measures it and save it, with the
     person's yes. With examples, a few goals in plain words, to show what one looks like. Under a next step (quiet),
     which already says the one thing to do, it says what shows here instead of asking again, as day zero does.
@@ -1016,7 +1016,7 @@ def connect(app_id, words="Connect", service=None, label=None, kind="connect"):
 # empty states wear.
 NEXT_LABEL = "Your next step:"
 NEXT_MOST = 140
-NEXT_FINISH = "Finish setting up %s: type 'set up %s' in the chat beside this page."  # a page from the Shop not yet set up
+NEXT_FINISH = "Finish setting up %s: type 'set up %s' in the chat."  # a page from the Shop not yet set up
 
 
 def next_step(step, app_id="", setup=False, here=None):
@@ -2003,21 +2003,22 @@ BACKGROUND = ("learning", "research", "dreams")  # Research and Dreams work in t
 
 
 def rail_apps(apps, root=None):
-    """The installed apps the rail holds, after Home: every registry app but the main one, in the rail's groups. Goals
-    leads, then the person's other pages, then Research and Dreams (BACKGROUND), which work in the background. Among the
-    person's pages, those that came with Hydra-OS lead, then those added. A page was added when it came from the Shop
-    (bought) or the Shop sells it (the main app's own catalog). In each, the kit's order of pages (APPS), then any other
-    in the registry's order, so the order they were installed in never counts."""
+    """The installed apps the rail holds, after Home, in one fixed order: Goals, then the person's pages in the order of
+    the main app's own catalog, then any page it doesn't sell in the kit's order of pages (APPS), then any other as the
+    registry lists them, and last Research and Dreams (BACKGROUND), which work in the background. Every registry app
+    but the main one; the order they were installed in never counts."""
     ids = [i for i, a in apps.items() if a.get("kind") != "main"]
-    sold = {p.get("id") for p in (read_json(CATALOG, {}) or {}).get("pages") or [] if isinstance(p, dict)}
-    added, order = sold | set(bought(root)), list(APPS)
-    return sorted(ids, key=lambda i: (i in BACKGROUND, i != "goals", i in added, order.index(i) if i in order else len(order), ids.index(i)))
+    sold = [p.get("id") for p in (read_json(CATALOG, {}) or {}).get("pages") or [] if isinstance(p, dict)]
+    order = list(APPS)
+    return sorted(ids, key=lambda i: (i in BACKGROUND, BACKGROUND.index(i) if i in BACKGROUND else 0, i != "goals",
+                                      sold.index(i) if i in sold else len(sold) + (order.index(i) if i in order else len(order)), ids.index(i)))
 
 
 def rail(apps, current, root=None):
-    """Every page's own slim left rail, in its three quiet groups: Home, Goals and the person's pages; then Research and
-    Dreams, after a hairline; then the Shop and Help at its foot (rail_apps). Each opens its own page in the same tab,
-    the current one marked, by the registry's titles. On a phone the rail is the bar at the window's foot (phone_bar).
+    """Every page's own left rail, each page's symbol with its name under it, in its three quiet groups: Home, Goals and
+    the person's pages; then Research and Dreams, after a hairline; then the Shop, always, and Help at its foot
+    (rail_apps). Each opens its own page in the same tab, the current one marked, by the registry's titles. On a phone
+    the rail is the bar at the window's foot (phone_bar).
 
     apps     the registry's apps by id (registry_apps), or None for a page built with no root, which has no rail.
     current  "home", "shop", or the id of the app whose page it is.
@@ -2033,9 +2034,7 @@ def rail(apps, current, root=None):
         entry = apps[app_id]
         cls, style = tint(app_id, entry.get("accent"))
         links.append(_rail_link("/%s/" % app_id, app_icon(app_id, entry.get("icon")), _title_of(app_id, entry), current == app_id, cls, style))
-    shop = current == "shop" or shop_open(apps, root)  # the Shop, set apart at the rail's foot, while it has something to do
-    if shop:
-        links.append(_rail_link("/shop/", "store", "Shop", current == "shop", "shop"))
+    links.append(_rail_link("/shop/", "store", "Shop", current == "shop", "shop"))  # the Shop, always, set apart at the rail's foot
     links.append(_rail_link("/help/", "help", "Help", current == "help", "help"))  # Help, the ? at the rail's very foot, on every page
     return ('<div class="rail"><nav class="nav" aria-label="Your pages"><div class="mark"><b aria-hidden="true"></b>'
             '<span class="lbl">Hydra-OS</span></div>%s</nav></div>%s') % ("".join(links), phone_bar(apps, ids, current, links))
@@ -2051,10 +2050,9 @@ def _rail_link(href, symbol, label, on, cls="", style=""):
 
 
 def phone_bar(apps, ids, current, links):
-    """The rail on a phone: a bar at the window's foot with Home, Goals, the first of the person's pages (else Research),
-    and More, which opens every page in a sheet over the bar. A page that isn't in the bar marks More."""
-    pages = [i for i in ids if i not in BACKGROUND and i != "goals"]
-    third = pages[0] if pages else next((i for i in ids if i in BACKGROUND), None)
+    """The rail on a phone: a bar at the window's foot with Home, Goals, Research and More, which never changes as
+    pages are added. More opens every page in a sheet over the bar, and a page that isn't in the bar marks it."""
+    third = next((i for i in ids if i in ("learning", "research")), None)  # Research, which comes with Hydra-OS
     shown = [("home", "/", "home", "Home", "", "")] + [
         (i, "/%s/" % i, app_icon(i, apps[i].get("icon")), _title_of(i, apps[i])) + tint(i, apps[i].get("accent"))
         for i in (["goals"] if "goals" in ids else []) + ([third] if third else [])]
@@ -2118,8 +2116,8 @@ def document(app_id, title, body, accent=205, built_at="", run="by-hand", as_of=
 
 # The seven layout rules, in numbers. The stylesheet holds them, and a page's checks can read them here.
 RULES = {
-    "grid": {"rail": 60, "side": 24, "side_on_a_phone": 16, "widest": 1200, "columns": 12, "between_columns": 16,
-             "widths_at_1060": {"full": 952, "half": 468, "third": 307}, "halves_under": 900, "one_column_under": 600},
+    "grid": {"rail": 76, "side": 24, "side_on_a_phone": 16, "widest": 1200, "columns": 12, "between_columns": 16,
+             "widths_at_1060": {"full": 936, "half": 460, "third": 301}, "halves_under": 900, "one_column_under": 600},
     "heights": {"strip": 56, "band": 112, "tile": 200, "focal_at_least": 160, "row": 56, "row_of_two_lines": 72},
     "focal": "One focal card a page, on the first screen. It holds the page's only 20px line.",
     "spacing": (4, 8, 12, 16, 24, 32, 48),
@@ -2334,22 +2332,25 @@ def tile_row(cards, n=None):
     return '<div class="m-row"%s>%s</div>' % (' style="--n:%d"' % n if n else "", "".join(cards))
 
 
-def band(readings, slot_html="", block="goals"):
-    """Home's Goals band, 112 tall: each goal once, its name, one bar with the plan's tick (only when there's something
-    on it), then its word and a date. One goal shares its row with a dashed slot, `slot_html`. Each goal opens its place
-    on Goals, and a goal a page counts names that page in data-by, for the tiles' ring."""
+def band(readings, slot_html="", block="goals", landed=None, note="", note_tip=""):
+    """Home's Goals band, 112 tall: each goal once, its name, one bar (only when there's something on it), then its
+    status line. One goal shares its row with a dashed slot, `slot_html`; with none, the slot is the band's one strip.
+    Each goal opens its place on Goals, and a goal a page counts names that page in data-by, for the tiles' ring. The
+    goal `landed` names wears a soft ring once, and `note` is one quiet line right under the first goal, before the
+    slot, kept as seen as the page goes, by its tip's id (`note_tip`)."""
     items = ""
     for r in readings:
         cls, style = _goal_style(r)
-        classes = " ".join(c for c in ("g", "off" if r["state"] in ("behind", "missed") else "", cls) if c)
+        classes = " ".join(c for c in ("g", "off" if r["state"] in ("behind", "missed") else "", "landed" if landed and r.get("id") == landed else "", cls) if c)
         items += '<a%s href="/goals/?g=%s" target="_top"><span class="gn">%s</span>%s%s</a>' % (
             _attrs(classes, style, data_g=r["id"] if r.get("app") else None, data_by=r.get("app") or None), esc(r["id"]), esc(r["text"]),
             goal_bar(r, tick=False) if has_track(r) else "", goal_status(r))  # no plan tick on Home's band
-    one = len(readings) == 1
+    one, zero = len(readings) == 1, not readings
+    line = '<p class="m-landed" data-tip="%s">%s</p>' % (esc(note_tip), esc(note)) if plain(note) else ""
     return ('<section class="t gband m-band" data-block="%s" aria-labelledby="h-%s"><div class="gt"><h2 class="h" id="h-%s">Goals</h2></div>'
-            '<div class="gl5%s"%s>%s%s</div></section>') % (
-        esc(block), esc(block), esc(block), " one" if one else "", ' style="--n:%d"' % len(readings) if len(readings) > 1 else "",
-        items, slot_html if one else "")
+            '<div class="gl5%s"%s>%s%s%s</div></section>') % (
+        esc(block), esc(block), esc(block), " one" if one else " zero" if zero else "", ' style="--n:%d"' % len(readings) if len(readings) > 1 else "",
+        items, line, slot_html if one or zero else "")
 
 
 def _nice(x):

@@ -7,14 +7,14 @@
   "plugins": [
     {
       "name": "hydra",
-      "source": "./hydra/1.4.0",
-      "version": "1.4.0",
+      "source": "./hydra/1.4.1",
+      "version": "1.4.1",
       "description": "Hydra-OS itself: it sets up your Hydra-OS folder, serves Home and each of your pages, and starts each page's daily read"
     },
     {
       "name": "goals",
-      "source": "./goals/0.5.2",
-      "version": "0.5.2",
+      "source": "./goals/0.5.3",
+      "version": "0.5.3",
       "description": "What you're working toward, with each goal's pace from the app that measures it"
     },
     {

@@ -5,7 +5,7 @@ description: Use whenever the person says a goal or what they're working toward,
 
 # Goals, through the conversation
 
-A new goal starts here, with you. The person says what they're working toward here, in the conversation beside their pages, often in answer to "What are you working toward?". Each page's goal line points them to you. You save it as they say it, tell them who counts it, and connect what counts it. Their pages keep the quick edits on a goal already saved: its target and date, its words, why it matters, set aside, done, back, removing it, and Undo.
+A new goal starts here, with you. The person says what they're working toward here, in the conversation, often in answer to "What are you working toward?". Their pages open in their web browser, and each page's goal line points them back to you. You save it as they say it, tell them who counts it, and connect what counts it. Their pages keep the quick edits on a goal already saved: its target and date, its words, why it matters, set aside, done, back, removing it, and Undo.
 
 What they tell you is their choice, so you save it at once. You never save a goal they didn't ask for, and you never add a target or an amount they didn't give. A date they didn't give, Goals gives itself, and the saved line says so.
 

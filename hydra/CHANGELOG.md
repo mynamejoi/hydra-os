@@ -1,6 +1,11 @@
 # Hydra-OS
 
-Each version's notes, newest first. Home's What's new shows a version's first three lines once, after an update.
+Each version's notes, newest first. Home's What's new shows them once, after an update: a version's first three lines after an update from the one before it, or, after a jump over several, each version's first line, newest first, three at most.
+
+## 1.4.1
+
+- **Names under every icon on the left, so each page is easy to find.**
+- **The Shop says when Hydra-OS needs an update before a page can update.**
 
 ## 1.4.0
 

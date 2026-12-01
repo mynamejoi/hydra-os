@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3
+
+- Goals' page, its README, its setup and Claude's instructions for it say "in the chat", with nothing about where the chat sits, since your pages open in your browser: "Tell Claude what you're working toward, in the chat."
+
 ## 0.5.2
 
 - Each goal says where it stands in one line, its number first and then its pace in plain words: "$11,500 of $20,000 · on track for Jun 13", "6.5 of 10 km · about a month late", "10 of 12, last 4 weeks". It no longer says Behind, On pace or Ahead.

@@ -563,6 +563,8 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
             if value.get("kind") == "setup":
                 title = (registry.app(root, value.get("app")) or {}).get("title") or value.get("app")
                 return self.answer({"ok": True, "said": shop.SET_UP % title})
+            if value.get("kind") == "again":
+                return self.answer({"ok": True, "said": "Claude starts it with your next message."})
             return self.answer({"ok": True, "said": "Claude sees it with your next message."})
 
         def note(self, value):

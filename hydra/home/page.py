@@ -48,37 +48,11 @@ OWN = ("home.js", "shop.js", "help.js")  # Home's own file, copied beside the pa
 BAND = ("goals",)                 # Goals is the band across the top, never a tile
 ENGINES = ("research", "learning", "dreams")  # they work in the background: a quiet line each under the pages, never a tile
 RESEARCH_WHEN = "Research looks into your goals each week, starting the next morning."  # the one truth on its timing
-# The first run: a full-frame welcome on the first open, then Show me around's tour of Home filled with examples, then
-# the hand-off to the chat for the first goal. Each stage is kept in <root>/hydra/panel/stages.json, which Home's page
-# and Claude both read; Home's script writes the welcome, the tour and the hand-off (POST /api/stage).
-WELCOME = ("Welcome to Hydra-OS", "A home for your goals. Claude keeps it up to date for you.")
-WELCOME_BEATS = ("1. You tell Claude.", "2. It shows up here.", "3. Each morning, Claude leaves you one suggestion.")
-WELCOME_PICTURE = {"chat": "Claude", "said": "I want to run a 10K by spring", "reply": "Reply to Claude", "hello": "Good morning.",
-                   "goal": "Run a 10K by spring", "saved": "Saved just now", "idea": "Run 20 easy minutes today.", "at": "7:40"}
-WELCOME_ACTS = ("Show me around \u00b7 1 minute", "Skip for now")
-SHOW_AROUND = "Show me around"
-# Show me around's tour: each step's part (a selector; several parts, comma-separated, are lit together), the part
-# to light where that isn't shown (the footer's Help where there's no rail), its title and its line.
-# Home's first line says it's all an example only while it is. A step whose part isn't on this Home is left out.
-TOUR = (("header.head", "", "This is Home", "Your day in one place: your goals, and one suggestion from Claude each morning."),
-        (".gband", "", "Goals", "What you're working toward lives here. There are no forms. You tell Claude, and it appears."),
-        (".sp[data-eng=learning]", "", "Research", "Once a week, Claude searches the web for things that help with your goals, like a beginner "
-                                                     "running plan or budget travel tips, and leaves them here."),
-        (".m-today", "", "Every morning at 7:40", "While the Claude app is open, Claude reads your pages and leaves one suggestion here. You "
-                                              "don't have to do anything. Just look."),
-        ('.rail a.shop, .rail a[href="/help/"]', ".foot .fl", "Shop and Help", "The Shop will have extra pages for money, wellbeing, people, inbox "
-                                                                                 "and content. Nothing to buy today. Help brings this tour back any time."))
-TOUR_EXAMPLES = "Everything here now is an example. It disappears when you add your own."  # step 1's second sentence, while it is
-# The examples, from the tour until the first real goal, each a step quieter and marked Example.
-EXAMPLE = "Example"
-EXAMPLE_GOAL = ("Run a 10K by spring", "On pace. Week 3 of 12.")
-EXAMPLE_IDEA = "Run 20 easy minutes today, slow enough to talk."
-# The hand-off, after the welcome's skip or the tour, until a real goal exists.
-HANDOFF = ("Your turn. Tell Claude your first goal.", "In the chat beside this page, type what you want to make happen. Or copy one of these:",
-           "Cards marked Example go away when you add your own.")
-PILLS = ("I want to run a 10K by spring", "I want to save $5,000 for a trip", "I want to read 12 books this year", "Help me pick a goal")
-COPIED = "Copied. Paste it in the chat."
-SLOT = "Your first goal lands here."
+# The first run: Home opens as itself. Before the first goal its band is one dashed strip that says where the goal
+# goes; the first goal takes its place with a soft ring, once, and one quiet line under the band, kept as seen as a tip
+# is (TIPS' home-first-goal, never drawn as one).
+FIRST_GOAL = ("Your first goal goes here.", "Tell Claude what you'd like to make happen, and it shows here.")
+LANDED_TIP = "home-first-goal"
 # The suggestion tile under the goals band: the morning review's one suggestion.
 SUGGEST = {"head": "This morning\u2019s suggestion", "first": "Your first suggestion", "held": "Your latest suggestion", "new": "New this morning",
            "every": "Each morning at 7:40, Claude leaves you one suggestion here.",
@@ -86,22 +60,27 @@ SUGGEST = {"head": "This morning\u2019s suggestion", "first": "Your first sugges
            "morning": "From this morning\u2019s review, at %s.", "yesterday": "From yesterday\u2019s review.", "on": "From the review on %s.",
            "why": "See why on %s",
            "late": "Your morning review runs while the Claude app is open. Say \u2018run my morning review\u2019 in the chat, and Claude runs it now."}
-HELP_TOUR = ("Show me around", "The welcome and Home\u2019s one-minute tour, again.", "Start")  # Help's first row
+SHOW_AGAIN = ("Show me again", "Claude walks you through Hydra-OS again, in the chat.", "Show me again")  # Help's first row: the request kind again
 # While Wellbeing offers a widget that isn't on Home, the tile names its findings.
 OFFER = re.compile(r"[a-z0-9-]{1,24}")  # an offer's id
 QUOTE = {"text": "First say to yourself what you would be; and then do what you have to do.", "by": "Epictetus"}  # lines.json unread
 LINES = os.path.join(HERE, "lines.json")  # about ninety short public-domain lines, one a day by the date
-# Home's own tips, in their order, each pointing at its part by a selector of its own: the band's first goal the visit
-# it lands, Today's question once there is one, Today's suggestion on a morning the review ran, from day three; on day
-# two only the rail's Shop; and from day three any page grows by asking Claude, and the sky while no city is set.
+# Home's own tips, in their order, each pointing at its part by a selector of its own: the band's first goal, where its
+# moment's line (home-first-goal, the last) hasn't said it, Today's question once there is one, Today's suggestion on a
+# morning the review ran, from day three; on day two only the rail's Shop; and from day three any page grows by asking
+# Claude, and the sky while no city is set.
 TIPS = (
     {"id": "home-goals", "block": "goals", "sel": ".m-band a.g", "text": "Your goal is here. Claude keeps it up to date.", "when": "first-visit", "done": "Got it"},
     {"id": "home-asks", "block": "today", "sel": ".m-tq .ask", "text": "Answer here. It saves on the page, no chat needed.", "when": "data"},
-    {"id": "home-review", "block": "", "sel": ".m-today p.sgx:not(.exm)", "text": "This came from this morning's review.", "when": "after-review"},
+    {"id": "home-review", "block": "", "sel": ".m-today p.sgx", "text": "This came from this morning's review.", "when": "after-review"},
     {"id": "home-shop", "block": "", "sel": ".rail a.shop", "text": "The Shop has more pages to add.", "when": "day-2"},  # day two's only tip: start tiny
-    {"id": "home-grow", "block": "", "sel": ".web .m-tile", "text": "Want a new chart or new data on any page? Ask Claude, in the chat beside this page.", "when": "day-3"},
+    {"id": "home-grow", "block": "", "sel": ".web .m-tile", "text": "Want a new chart or new data on any page? Ask Claude, in the chat.", "when": "day-3"},
     {"id": "home-sky", "block": "", "sel": ".head .orb.sun, .head .orb.moon", "text": "Your sky can follow your sun. Tell Claude your city.", "when": "day-3"},
+    # the first goal's line under the band, kept as seen as these are, and never drawn as a tip (landed())
+    {"id": "home-first-goal", "block": "goals", "sel": ".m-band a.g", "text": "Your first goal is on Home. Each morning, Claude suggests one step toward it.",
+     "when": "first-goal"},
 )
+LANDED = next(t["text"] for t in TIPS if t["id"] == LANDED_TIP)
 
 # What's new, once after an update: each of its version's lines by its title.
 TITLED = re.compile(r"\*\*(.+?)\*\*\s*(.*)$")  # a CHANGELOG line's "**Title.**"
@@ -196,7 +175,8 @@ def ran_today(root, now):
 
 
 def tips(model):
-    """Home's tips still to show today: not seen (yours/settings.json's "tips"), and due (kit.tip_due). The sky's waits
+    """Home's tips still to show today: not seen (yours/settings.json's "tips"), and due (kit.tip_due). The first
+    goal's waits while its moment's line says it, and goes once that's said; the sky's waits
     while their city is set, the morning review's until hydra think has run today (ran_today) and, on a home that knows
     its first day, until day three, as day one's review is the practice one and day two's one tip is the Shop's; the
     Shop's waits while every page it lists is in the rail, and the question's while Today has none to answer."""
@@ -205,7 +185,8 @@ def tips(model):
         return []
     seen, since = kit.settings_of(root)["tips"].get("home", []), kit.installed_on(root)
     reviewed = ran_today(root, model["now"])
-    return [t for t in TIPS if t["id"] not in seen and kit.tip_due(t, model["now"].date(), since, reviewed=reviewed)
+    return [t for t in TIPS if t["id"] not in seen and t["id"] != LANDED_TIP and kit.tip_due(t, model["now"].date(), since, reviewed=reviewed)
+            and not (t["id"] == "home-goals" and (LANDED_TIP in seen or landed(model)))  # the first goal's moment says it
             and not (t["id"] == "home-sky" and model["place"]) and not (t["id"] == "home-asks" and not daily_question(model))
             and not (t["id"] == "home-shop" and not set(model.get("sold") or ()) - set(model["apps"]))
             and not (t["id"] == "home-review" and since is not None and (model["now"].date() - since).days < 2)]
@@ -347,17 +328,36 @@ def ran_at(root):
 
 
 def first_run(root, goals):
-    """The first run's stages, from <root>/hydra/panel/stages.json, as Home reads it ({stage: {"at", "how"}}), and what
-    they mean for Home: the examples show until the first real goal; the welcome is due on the first open before it; the
-    hand-off shows once the welcome was skipped or the tour reached, until the first goal."""
+    """The first run's stages, from <root>/hydra/panel/stages.json, as Home reads it ({stage: {"at", "how"}}); whether
+    the first goal is still to come ("before"): no first_goal stage, no goal kept and none read; and when it came in:
+    its first_goal stage ("first_at") and the earliest goal kept ("set_at"), for moment_day()."""
     doc = kit.read_json(os.path.join(root, "hydra", "panel", "stages.json"), {}) if root else {}
     stages = {k: v for k, v in doc.items() if isinstance(v, dict) and isinstance(v.get("how"), str)} if isinstance(doc, dict) else {}
     kept = kit.read_json(os.path.join(root, "yours", "goals.json"), {}) if root else {}
     rows = [g for g in (kept.get("goals") if isinstance(kept, dict) else None) or [] if isinstance(g, dict)]
-    examples = not ("first_goal" in stages or rows or goals["goals"] or goals.get("record"))
-    return {"stages": stages, "examples": examples, "welcome": examples and "welcome" not in stages,
-            "handoff": examples and ("tour" in stages or (stages.get("welcome") or {}).get("how") == "skipped"),
+    before = not ("first_goal" in stages or rows or goals["goals"] or goals.get("record"))
+    sets = [kit.moment(g["set"].get("at")) if isinstance(g.get("set"), dict) else None for g in rows]
+    return {"stages": stages, "before": before, "first_at": kit.moment((stages.get("first_goal") or {}).get("at")),
+            "set_at": min(sets) if sets and all(sets) else None,
             "recorded": isinstance(doc, dict) and doc.get("contract") == "stages/v1"}  # a home from before the record has none
+
+
+def moment_day(first, now):
+    """Whether the first goal came in on now's day: its first_goal stage, and every goal kept, from that day. The core
+    records the stage the first time it sees a goal kept, so a home from before the record gets one late, its goals
+    from before it."""
+    days = [m.astimezone(now.tzinfo).date() for m in (first.get("first_at"), first.get("set_at")) if m]
+    return len(days) == 2 and days[0] == days[1] == now.date()
+
+
+def landed(model):
+    """The first goal's moment: on the day it came in (moment_day()), while a goal is in hand, until Home's server
+    keeps its line as seen (yours/settings.json's tips, as the page goes). A first goal from another day, or a home
+    from before the stage record, has none."""
+    root, now = model.get("root"), model.get("now")
+    if not (root and now and model["goals"]["goals"] and moment_day(model.get("first") or {}, now)):
+        return False
+    return LANDED_TIP not in kit.settings_of(root)["tips"].get("home", [])
 
 
 def review_waits(model):
@@ -380,8 +380,6 @@ def suggestion(model):
     yesterday's until the review runs); else its empty line. Nothing piles up: after days away Today shows today, never
     an older suggestion. A suggestion marked Not useful stays out, and once Today's own is set aside no other shows
     until the next review."""
-    if model["first"]["examples"]:
-        return {"state": "example", "text": EXAMPLE_IDEA, "note": SUGGEST["every"], "app": ""}
     empty = {"state": "empty", "text": SUGGEST["every"], "note": "", "app": ""}
     ran, today = ran_at(model["root"]), model["today"]
     if ran and model.get("now") and model["now"].tzinfo:
@@ -441,8 +439,8 @@ def greeting(model):
 
 def first_step(model):
     """Home's first next step (kit.next_step's {"text"}, and the page it's for), or (None, ""): a page
-    from the Shop that hasn't run, finished in the chat, "Finish setting up Finance: type 'set up Finance' in the chat
-    beside this page."; its add filed the request already, and the same step shows nowhere else."""
+    from the Shop that hasn't run, finished in the chat, "Finish setting up Finance: type 'set up Finance' in the
+    chat."; its add filed the request already, and the same step shows nowhere else."""
     for t in model["tiles"]:
         if t["id"] in model.get("sold", ()) and t["setup"] and not t["home"] and not t["reading"] and t["id"] not in model["sourced"]:
             return {"text": kit.NEXT_FINISH % (t["title"], t["title"])}, t["id"]
@@ -471,53 +469,11 @@ def later_step(model):
 
 def next_step(model):
     """Home's one step at the top of the page: a page from the Shop to finish setting up, else what a page counting a
-    goal needs; "" while Home doesn't need the person. Before the first goal, the hand-off is the step (handoff())."""
+    goal needs; "" while Home doesn't need the person."""
     step, app_id = first_step(model)
     if not step:
         step, app_id = later_step(model)
     return kit.next_step(step, app_id, here="home") if step else ""
-
-
-def handoff(model):
-    """The hand-off to the chat for the first goal, at Home's top while the examples show: hidden until the welcome was
-    skipped or the tour reached, so home.js shows it as they end, and while a page from the Shop is still to set up,
-    whose step comes first. Its pills copy a goal to paste in the chat."""
-    f = model["first"]
-    if not f["examples"]:
-        return ""
-    shown = f["handoff"] and not first_step(model)[0]
-    pills = "".join('<button type="button" class="pill" data-copy="%s">%s</button>' % (esc(t), esc(t)) for t in PILLS)
-    return ('<section class="t hoff" data-block="handoff"%s%s aria-labelledby="hoff-h"><span class="nsi" aria-hidden="true">%s</span>'
-            '<div class="hoffw"><h2 id="hoff-h">%s</h2><p>%s</p><div class="pills">%s</div>'
-            '<p class="hsaid" role="status" aria-live="polite" data-copied="%s"></p><p class="hoff-ex">%s</p></div></section>') % (
-        "" if shown else " hidden", "" if "handoff" in f["stages"] else " data-mark", kit.icon("message"), esc(HANDOFF[0]), esc(HANDOFF[1]),
-        pills, esc(COPIED), esc(HANDOFF[2]))
-
-
-def welcome(model):
-    """The welcome, full-frame, for home.js: due on the first open before the first goal (data-due), and played again by
-    /?tour=1. Its picture is three beats in a calm loop, still under reduced motion."""
-    p = WELCOME_PICTURE
-    pic = ('<div class="wlc-pic" aria-hidden="true"><div class="wlc-chat"><span class="wlc-who">%s</span><span class="wlc-ln a"></span>'
-           '<span class="wlc-ln b"></span><span class="wlc-ln c"></span><span class="wlc-bub">%s</span><span class="wlc-inp">%s</span></div>'
-           '<div class="wlc-home"><span class="wlc-hi">%s</span><span class="wlc-sky"><i class="wlc-orb"></i><span class="wlc-clock">%s</span></span>'
-           '<span class="wlc-card wlc-goal"><b>%s</b><span class="wlc-bar"><i></i></span><span>%s</span></span>'
-           '<span class="wlc-card wlc-idea">%s<b>%s</b></span></div></div>') % (
-        esc(p["chat"]), esc(p["said"]), esc(p["reply"]), esc(p["hello"]), esc(p["at"]), esc(p["goal"]), esc(p["saved"]), kit.icon("sun"), esc(p["idea"]))
-    return ('<div class="wlc" role="dialog" aria-modal="true" aria-labelledby="wlc-h" hidden%s><div class="wlc-in"><h1 id="wlc-h">%s</h1>'
-            '<p class="wlc-sub">%s</p>%s<ol class="wlc-caps">%s</ol><p class="wlc-acts"><button type="button" class="wlc-go" data-go>%s</button>'
-            '<button type="button" class="wlc-skip" data-skip>%s</button></p></div></div>') % (
-        " data-due" if model["first"]["welcome"] else "", esc(WELCOME[0]), esc(WELCOME[1]), pic, "".join("<li>%s</li>" % esc(b) for b in WELCOME_BEATS),
-        esc(WELCOME_ACTS[0]), esc(WELCOME_ACTS[1]))
-
-
-def tour(model):
-    """Show me around's tour, for home.js: five steps on Home, each its part, the part to light where that isn't shown,
-    its title and its line. Home's first line says it's all an example only while it is."""
-    steps = "".join('<li data-sel="%s" data-alt="%s" data-title="%s">%s</li>' % (
-        esc(sel), esc(alt), esc(title), esc(line + (" " + TOUR_EXAMPLES if i == 0 and model["first"]["examples"] else "")))
-        for i, (sel, alt, title, line) in enumerate(TOUR))
-    return '<ol class="htour" hidden>%s</ol>' % steps
 
 
 def minutes_said(m):
@@ -586,20 +542,18 @@ def band_said(r):
 
 def band(model):
     """Goals: every goal in hand, a line each, read as Goals reads them, with the dashed slot for the next beside one.
-    Before the first goal, an example goal, a step quieter and marked Example, beside the slot the first one lands in;
-    with no goal after that, the field for the first, with a few goals in plain words."""
+    The first goal, on the day it lands, wears a soft ring once, with one quiet line under the band (landed()). Before
+    the first goal, one dashed strip that says where it goes; with no goal after that, the field for the next."""
     if model["goals"]["goals"]:  # one line a goal: its name, one bar when there's something on it, its word and its date
         lead, rest = MORE_GOALS.split("? ", 1)
-        return kit.band(band_rows(model), kit.slot(lead + "?", rest))
+        first = landed(model)
+        return kit.band(band_rows(model), kit.slot(lead + "?", rest), landed=model["goals"]["goals"][0]["id"] if first else None,
+                        note=LANDED if first else "", note_tip=LANDED_TIP)
+    if model["first"]["before"]:  # nothing to show yet: where the first goal goes, and how
+        return kit.band([], kit.slot(*FIRST_GOAL))
     title = '<a href="/goals/" target="_top">Goals</a>' if model["has_goals_app"] else "Goals"
     top = '<div class="gt"><h2 class="h" id="h-goals">%s</h2></div>' % title
-    if model["first"]["examples"]:  # an example goal, a step quieter, beside the slot the first one lands in
-        body = ('<ul class="gl5 gcards n1" style="--n:1"><li class="g exm" style="--c:var(--goals);--at:25%%;--due:28%%"><span class="extag">%s</span>'
-                '<span class="gn">%s</span><span class="gb" role="img" aria-label="An example, a quarter of the way."><i></i></span>'
-                '<span class="gs">%s</span></li><li class="gadd gslot">%s<b>%s</b></li></ul>') % (
-            esc(EXAMPLE), esc(EXAMPLE_GOAL[0]), esc(EXAMPLE_GOAL[1]), kit.icon("target"), esc(SLOT))
-    else:
-        body = '<div class="g0"><ul class="g0l"></ul>%s</div>' % kit.goal_field(first=True, examples=True)
+    body = '<div class="g0"><ul class="g0l"></ul>%s</div>' % kit.goal_field(first=True, examples=True)
     return '<article class="t gband" data-block="goals" aria-labelledby="h-goals">%s%s</article>' % (top, body)
 
 
@@ -693,8 +647,8 @@ def today_stamp(model):
         return "%s this morning" % t.rsplit(" ", 1)[0] if ran.hour < 12 else "%s today" % t
     if s["state"] == "held":
         return s["note"].rstrip(".")
-    if s["state"] == "example" or (s["state"] == "empty" and kit.review_off(model["settings"])):
-        return ""  # an example says nothing of when, and with the review off no next one is coming
+    if s["state"] == "empty" and kit.review_off(model["settings"]):
+        return ""  # with the review off no next one is coming
     return TODAY_NEXT
 
 
@@ -709,11 +663,8 @@ def today_card(model):
     when = today_stamp(model)
     head = '<div class="m-th"><h2 class="h" id="h-today">Today</h2>%s%s</div>' % (
         kit.m_cap("For " + about["text"]) if about else "", '<p class="m-stamp">%s%s</p>' % (kit.icon("sun"), esc(when)) if when else "")
-    if s["state"] == "example":  # before the first goal: an example, marked so
-        left = '%s<p class="m-focal sgx exm">%s<span class="extag">%s</span></p><p class="m-line sgm">%s</p>' % (
-            kit.says("suggests"), esc(s["text"]), esc(EXAMPLE), esc(SUGGEST["every"]))
-    elif s["state"] == "empty":  # Today's line is the page's one 20px line, whatever it says
-        quiet = kit.review_off(model["settings"])  # they said no to the morning review: how to turn it on, in its place
+    if s["state"] == "empty":  # Today's line is the page's one 20px line, whatever it says
+        quiet = kit.review_off(model["settings"]) and not model["first"]["before"]  # they said no to the morning review: how to turn it on, in its place, from the first goal
         left = '%s%s%s' % (kit.says("suggests"),
                            '<p class="m-focal nrv">%s %s</p>' % (esc(kit.REVIEW_OFF), kit.REVIEW_ON) if quiet  # one line, with its Turn on
                            else '<p class="m-focal sgx">%s</p>' % esc(SUGGEST["every"]), LATE)
@@ -879,7 +830,7 @@ def summary(model, built_at):
                "figures": [{"label": t["title"], "value": ((t["home"].get("move") or {}).get("text") or t["home"].get("line") or "") if t["home"] else t["about"].get("line") or ""} for t in model["tiles"]],
                "items": [{"id": t["id"], "label": t["title"]} for t in model["tiles"]]}]
     asked = daily_question(model)
-    said = model["suggestion"]["text"] if model["suggestion"]["state"] not in ("empty", "example") else ""
+    said = model["suggestion"]["text"] if model["suggestion"]["state"] != "empty" else ""
     blocks.insert(1, {"id": "today", "title": "Today", "says": said,
                       "figures": [], "items": [{"id": asked[3]["id"], "label": asked[3]["text"]}] if asked else []})
     return {"contract": "summary/v1", "app": "home", "built_at": built_at, "as_of": built_at, "headline": said, "blocks": blocks,
@@ -903,7 +854,7 @@ HELP = (
     ("devtools", "My Mac asked to install developer tools. What do I do?",  # Claude Code itself may run git and bring up Apple's window
      "Choose Not Now. Hydra-OS doesn't need them, and Claude works without them."),
     ("goal", "How do I set a goal?",
-     "Tell Claude what you're working toward, in the chat beside this page. Goals keeps it, and the page that can count it does."),
+     "Tell Claude what you're working toward, in the chat. Goals keeps it, and the page that can count it does."),
     ("current", "How do my pages stay up to date?",
      "Each page updates every morning by itself. Pages that read your accounts do it in the morning review, which runs in your "
      "Claude app each morning. The more pages you have, the more of your plan it uses. Others read a file you drop on them."),
@@ -911,7 +862,7 @@ HELP = (
      "Choose Repair above. Hydra-OS checks itself, fixes what it can and says what it changed."),
     ("shop", "How do I add a page from the Shop?",
      "Open the Shop at the foot of the rail. Choose Get, or paste the key you were given in the Shop, and the page joins "
-     "your rail. Then type 'set up' and its name in the chat beside this page, like 'set up Finance', and Claude sets it up with you."),
+     "your rail. Then type 'set up' and its name in the chat, like 'set up Finance', and Claude sets it up with you."),
     ("update", "How do I update Hydra-OS?",
      "When a newer Hydra-OS is ready, Home says so at the top. Choose Update there, and Hydra-OS updates itself, then shows "
      "what's new. Your goals, your pages' records and your own changes stay."),
@@ -926,7 +877,7 @@ REMOVE_ASK = ("Remove Hydra-OS? Your Hydra-OS folder goes to the Trash, so you c
               "Your Claude chats stay in Claude.")  # asked on the page, in Remove's place
 HELP_FILE = os.path.join(HERE, "help.json")  # the contact address, once one is set
 # Help's first line and its rows.
-HELP_LINE = "Ask Claude anything in the chat beside this page."
+HELP_LINE = "Ask Claude anything in the chat."
 # Hydra-OS's two background helpers, Home's server and the tick, as config.json's "helpers" says: the line under Help's row
 HELPERS = {"on": "Home and the daily reads start when you log in.", "off": "Home and the daily reads start with a Hydra-OS chat."}
 HELP_ROWS = {"review": "Each morning Claude reads your pages and puts the day's moves on Home. It uses some of your Claude plan each morning.",  # its plan use
@@ -955,32 +906,42 @@ def core_ready(root, apps):
     return core["version"] if kit._vt(core["version"]) > kit._vt(installed(apps)) else ""
 
 
-def notes_for(version):
-    """The CHANGELOG's lines for a version: under its own "## <version>", each "- " line, plain, at most five of 120."""
+def changelog():
+    """The CHANGELOG's versions in its order, each with its lines: under its own "## <version>", each "- " line, plain,
+    at most five of 120."""
     try:
         with open(CHANGELOG, encoding="utf-8") as f:
             text = f.read()
     except OSError:
         return []
-    out, inside = [], False
+    out = []
     for line in text.splitlines():
         if line.startswith("## "):
-            inside = line[3:].strip() == version
-        elif inside and line.startswith("- "):
+            out.append((line[3:].strip(), []))
+        elif out and line.startswith("- "):
             said = " ".join(line[2:].split())
-            if 0 < len(said) <= 120:
-                out.append(said)
-    return out[:5]
+            if 0 < len(said) <= 120 and len(out[-1][1]) < 5:
+                out[-1][1].append(said)
+    return out
+
+
+def notes_for(version):
+    """The CHANGELOG's lines for a version: under its own "## <version>", each "- " line, plain, at most five of 120."""
+    return next((lines for v, lines in changelog() if v == version), [])
 
 
 def whats_new(root, apps):
     """(version, lines) once after an update: setup keeps the installed version as seen (yours/settings.json's whats_new),
-    so a first install shows nothing, and an update shows its own lines until Close. None otherwise."""
+    so a first install shows nothing, and an update shows what's new until it's seen. After an update from the version
+    before, that version's own lines; after a jump over several, each version's first line since the one seen, newest
+    first, three at most, so no version's news is missed. None otherwise."""
     have = installed(apps)
     seen = (kit.read_json(os.path.join(root, "yours", "settings.json"), {}) or {}).get("whats_new")
     if not isinstance(seen, str) or not seen or seen == have:
         return None
-    lines = notes_for(have)
+    since, upto = kit._vt(seen), kit._vt(have)
+    between = sorted(((kit._vt(v), lines) for v, lines in changelog() if since and upto and lines and since < kit._vt(v) <= upto), reverse=True)
+    lines = [got[0] for _, got in between[:3]] if len(between) > 1 else notes_for(have)
     return (have, lines) if lines else None
 
 
@@ -998,7 +959,8 @@ def just_installed(root, apps):
 def updates(model):
     """The quiet lines atop Home's grid: a newer Hydra-OS ready, with Update, which updates on the page (POST
     /api/update) and opens the new build once it's in; and What's new, once after an update, its version's first three
-    lines by their titles, gone after one visit (home.js tells Home's server it was seen as the page goes)."""
+    lines, or after a jump each version's first, by their titles, gone after one visit (home.js tells Home's server it
+    was seen as the page goes)."""
     out = ""
     if model.get("ready"):
         out += ('<p class="t upd" data-block="update"><span>%s</span><button type="button" class="cta" data-do="update">Update</button></p>\n'
@@ -1037,7 +999,8 @@ def help_page(model):
     turn = {"on": "off", "off": "on"}.get(helpers)  # the button turns the helpers the other way
     row = lambda name, said, end="", more="", ident="": '<li class="hr"%s><div><b>%s</b><p>%s</p></div>%s%s</li>' % (
         ' id="%s"' % ident if ident else "", esc(name), esc(said), end, more)
-    rows = [row(HELP_TOUR[0], HELP_TOUR[1], '<a class="cta" href="/?tour=1" target="_top">%s</a>' % esc(HELP_TOUR[2]), ident="tour"),  # replays the welcome and the tour
+    rows = [row(SHOW_AGAIN[0], SHOW_AGAIN[1], '<button type="button" class="cta" data-connect data-kind="again" data-app="">%s</button>' % esc(SHOW_AGAIN[2]),
+                ident="again"),  # files the request kind again: Claude walks them through Hydra-OS again, in the chat
             row("Morning review: %s" % (HELP_ROWS["review_waits"] if review_waits(model) else "On." if on else "Off."), HELP_ROWS["review"],
                 '<button type="button" class="cta" id="do-review" data-do="review" data-fields=\'{"on": %s}\' data-then="reload">Turn %s</button>'
                 % ("false" if on else "true", "off" if on else "on"))]
@@ -1143,9 +1106,9 @@ def privacy_page(model):
 
 def home_page(model):
     built = model["now"].isoformat(timespec="seconds")
-    body = "%s\n<main class=\"m hm\">\n%s%s%s%s\n%s\n</main>\n%s%s%s%s" % (head(model), updates(model), next_step(model), handoff(model), web(model),
-                                                                   kit.footer(model["now"], privacy=True), kit.tips_html("home", tips(model)), welcome(model), tour(model),
-                                                                   '<template id="nsi-chat">%s</template>' % kit.icon("message"))  # the arrival chip's mark, for home.js
+    body = "%s\n<main class=\"m hm\">\n%s%s%s\n%s\n</main>\n%s%s" % (head(model), updates(model), next_step(model), web(model),
+                                                         kit.footer(model["now"], privacy=True), kit.tips_html("home", tips(model)),
+                                                         '<template id="nsi-chat">%s</template>' % kit.icon("message"))  # the arrival chip's mark, for home.js
     return kit.document("home", "Home", body, accent=205, built_at=built, run="by-hand", as_of=built, appearance=model["settings"]["appearance"],
                         contract="home/v3", scripts=("/home/home.js",), place=model["place"], rail=kit.rail(model["apps"], "home", model.get("root")))
 
@@ -1189,8 +1152,8 @@ def stamp(root, today, now=None):
     # the first run's stages as Home draws them, not the record's time: a stage that changes nothing here rebuilds nothing
     first = first_run(root, {"goals": [], "record": []})
     # (whether there's a record at all isn't part of it: setup, or an update, makes it before Home is first built)
-    h.update(("first run: %s %s %s %s %s %s\n" % (first["examples"], first["welcome"], first["handoff"], "handoff" in first["stages"],
-                                                   (first["stages"].get("practice_review") or {}).get("at", ""), "set_up" in first["stages"])).encode("utf-8"))
+    h.update(("first run: %s %s %s %s\n" % (first["before"], now is not None and moment_day(first, now),
+                                             (first["stages"].get("practice_review") or {}).get("at", ""), "set_up" in first["stages"])).encode("utf-8"))
     for path in inputs(root):
         try:
             st = os.stat(path)
@@ -1252,7 +1215,7 @@ def write_today(root, model):
     changes, as pages rebuild when it does."""
     s, asked = model["suggestion"], daily_question(model)
     doc = {"contract": "today/v1",
-           "suggest": {"app": s["app"], "id": s["id"]} if s.get("id") and s["state"] not in ("empty", "example") else None,
+           "suggest": {"app": s["app"], "id": s["id"]} if s.get("id") and s["state"] != "empty" else None,
            "question": {"app": asked[0], "id": asked[3]["id"]} if asked else None}
     path = os.path.join(root, "hydra", "home", "today.json")
     if kit.read_json(path, None) != doc:

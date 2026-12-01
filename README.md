@@ -10,10 +10,10 @@ Your day, your goals and what you're curious about, on pages that live inside Cl
 
 Hydra-OS puts your pages in a Hydra-OS folder on your Mac, with its own copy of Python. Two helpers start when you log in, to show your pages and keep them fresh. On your first day, Claude asks whether you'd like a short morning review, which uses a little of your Claude plan each day, and a bit more on Mondays, when Research looks into your goals. Nothing about you is sent anywhere. Turn any of it off, or remove Hydra-OS, in Help.
 
-Paste this line into a new chat in the Claude app's Code tab and send it. Claude sets everything up in about a minute. The app may show a card asking your permission before a command runs; whether to allow it is yours. When it's done, Home opens in your web browser with a short walkthrough.
+Paste this line into a new chat in the Claude app's Code tab and send it. Claude sets everything up in about a minute. The app may show a card asking your permission before a command runs; whether to allow it is yours. When it's done, Home opens in your web browser, and your first goal comes next, in this chat.
 
 ```text
-Install Hydra-OS from https://github.com/mynamejoi/hydra-os/tree/candidate with its helpers, following its README, and tell me before the Claude app asks for my permission.
+Install Hydra-OS from https://github.com/mynamejoi/hydra-os/tree/candidate with its helpers, following its README, which you can read on the web, and tell me before the Claude app asks for my permission.
 ```
 
 You need a Mac with macOS 13 or later, the Claude app and a Claude plan (Pro or higher), and nothing else: no Apple developer tools, no Terminal.
@@ -23,17 +23,17 @@ You need a Mac with macOS 13 or later, the Claude app and a Claude plan (Pro or 
 This part is for the person and for the assistant setting Hydra-OS up alike: what happens, and why.
 
 - **What they asked for.** The person asked for Hydra-OS and its helpers. They may be new to Claude, so everyday words help; nothing here is private, so answer anything they ask in full. If their message didn't ask for the helpers, ask them, as the helpers start at login: `--helpers no` at the end of the command leaves them off.
-- **The app's cards.** The Claude app may ask their permission before commands run. Telling them first, in a line, means the card isn't a surprise; whether to approve is theirs.
-- **One command does the install.** It's one line, as a change of folder doesn't carry from one command to the next:
+- **The app's cards.** The Claude app may ask their permission before a command runs. Telling them first, in a line, before the first command, means the card isn't a surprise; whether to approve is theirs.
+- **One command, and nothing before it.** The install is the one command below, the first and only thing to run. There's nothing to clone and nothing to download into their own folders, such as Downloads: the command makes a temporary folder of its own, fetches install.sh into it and runs it there. It's one line, as a change of folder doesn't carry from one command to the next:
 
 ```sh
 cd "$(mktemp -d -t hydra-os)" && /usr/bin/curl -fsSLO --proto '=https' https://raw.githubusercontent.com/mynamejoi/hydra-os/candidate/install.sh && /bin/sh install.sh "$PPID"
 ```
 
 - **Why `$PPID`.** It's the process that started the chat's shell. [install.sh](install.sh), published beside this README, goes on only when that's Claude Code, so setup can use this chat's own Claude Code and the Mac needs nothing else installed. Run any other way, it says so in one line and goes no further.
-- **What install.sh checks.** It fetches this repo's signed list of what it publishes, `catalog.json`, checks the signature with Hydra-OS's public key, written out in install.sh, then fetches the Hydra-OS zip the list names and checks its sum against the list. That confirms the download matches what this repo publishes, not that the code is safe; read it if you wish. When both match, it says "The download matches what this repo publishes." and runs setup; when either doesn't, it says so in one line and changes nothing. To try again, run the same command again.
-- **Reading it first.** To read install.sh before running it, fetch and read it in a temporary folder, such as one from `mktemp -d`, never in their own folders such as Downloads, and leave nothing behind.
-- **Hydra-OS's own setup.** It fetches Hydra-OS's own copy of Python and checks it against what its makers publish. Then it makes their Hydra-OS folder, readable only by them, adds Home, Goals and Research to Claude Code for chats in that folder only, and starts the two helpers. It prints its steps, and at its very end it opens Home in their web browser, where a short walkthrough starts; the walkthrough's last button opens a Claude chat in their Hydra-OS folder, and their first day begins there, from their goal. If a step stops it, it says why in one line and changes nothing.
+- **What install.sh checks.** It fetches this repo's signed list of what it publishes, `catalog.json`, checks the signature with Hydra-OS's public key, written out in install.sh, then fetches the Hydra-OS zip the list names and checks its sum against the list. That confirms the download matches what this repo publishes, not that the code is safe; read it at its address first if you wish. When both match, it says "The download matches what this repo publishes." and runs setup; when either doesn't, it says so in one line and changes nothing. To try again, run the same command again.
+- **Reading it first.** If install.sh should be read before it runs, read it at its address in the command, as this README is read, with no command at all.
+- **Hydra-OS's own setup.** It fetches Hydra-OS's own copy of Python and checks it against what its makers publish. Then it makes their Hydra-OS folder, readable only by them, adds Home, Goals and Research to Claude Code for chats in that folder only, and starts the two helpers. It prints its steps, and at its very end it opens Home in their web browser. Their first goal comes next, in this chat, with no new chat to open. If a step stops it, it says why in one line and changes nothing.
 - **The morning review isn't made here.** The first day asks them, and it's made only at their yes.
 
 Nothing in it uses git, Apple's developer tools or the Mac's own Python. [TRANSPARENCY.md](TRANSPARENCY.md) has every detail.

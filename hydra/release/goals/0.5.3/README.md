@@ -5,7 +5,7 @@ comes free with Hydra-OS.
 
 ## Setting a goal
 
-Tell Claude, in the chat beside your pages, what you're working toward: "swim twice a week again", or "save $5,000 for
+Tell Claude, in the chat, what you're working toward: "swim twice a week again", or "save $5,000 for
 a trip by June". Claude saves it as you say it, asking only for a number if you gave none. With no date, a habit runs
 12 weeks and anything else a year, and you can change the date on the goal any time. Every save has an Undo.
 
