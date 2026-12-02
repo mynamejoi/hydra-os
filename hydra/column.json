@@ -291,6 +291,102 @@
           ]
         }
       }
+    },
+    {
+      "name": "note",
+      "script": [
+        "scripts/act.py",
+        "note"
+      ],
+      "confirm": "undo",
+      "undo": "unnote",
+      "writes": [
+        "journal/notes.json"
+      ],
+      "fields": {
+        "words": {
+          "kind": "words",
+          "max": 500
+        },
+        "area": {
+          "kind": "choice",
+          "of": [
+            "goals",
+            "thoughts",
+            "health",
+            "projects",
+            "money"
+          ]
+        },
+        "from": {
+          "kind": "choice",
+          "of": [
+            "today",
+            "chat"
+          ]
+        }
+      }
+    },
+    {
+      "name": "unnote",
+      "script": [
+        "scripts/act.py",
+        "unnote"
+      ],
+      "confirm": "once",
+      "writes": [
+        "journal/notes.json"
+      ],
+      "fields": {
+        "row": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "notes"
+          ]
+        }
+      }
+    },
+    {
+      "name": "forget-read",
+      "script": [
+        "scripts/act.py",
+        "forget-read"
+      ],
+      "confirm": "undo",
+      "undo": "bring-back-read",
+      "writes": [
+        "journal/reads.json"
+      ],
+      "fields": {
+        "row": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "reads"
+          ]
+        }
+      }
+    },
+    {
+      "name": "bring-back-read",
+      "script": [
+        "scripts/act.py",
+        "bring-back-read"
+      ],
+      "confirm": "once",
+      "writes": [
+        "journal/reads.json"
+      ],
+      "fields": {
+        "row": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "reads"
+          ]
+        }
+      }
     }
   ],
   "fits": null

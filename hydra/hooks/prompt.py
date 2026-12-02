@@ -78,10 +78,14 @@ def main():
             check = context.checkin_now(root, session=str(event.get("session_id") or "")) if root and not step else ""
         except Exception:
             check = ""
-        try:  # what ran or changed since their last message
-            news = context.since(root) if root else ""
+        try:  # an update's add-on line, said once
+            told = context.twins_told(root) if root else ""
         except Exception:
-            news = ""
+            told = ""
+        try:  # what ran or changed since their last message
+            news = "\n".join(t for t in (told, context.since(root) if root else "") if t)
+        except Exception:
+            news = told
         try:  # what to do with each open tap, as guidance after the data
             taps = context.taps(root, session=sid, hydra=hydra) if root and block else ""
         except Exception:

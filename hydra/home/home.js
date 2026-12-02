@@ -7,15 +7,16 @@
   const { $, $$ } = kit;
   /* The suggestion tile while the morning review hasn't run this morning: once Home's server says it's late (past 09:30
      with no run today, from its first morning on), the tile says so in its own hidden line, which says how to run it
-     now, in place of an older suggestion or its empty line, under the head for this morning's. Once the review has
-     run, Home builds again. */
-  { const tile = $('main [data-block=today]'), late = tile && $('.sgt-late', tile), head = tile && $('#sgt-h', tile);
-    const was = head ? head.textContent : '';
+     now, in place of an older suggestion or its empty line, and its stamp says it's waiting for the Claude app, never
+     when the next comes. Once the review has run, Home builds again. */
+  { const tile = $('main [data-block=today]'), late = tile && $('.sgt-late', tile), stamp = tile && $('.m-stamp[data-late]', tile);
+    const words = stamp && ([...stamp.childNodes].find(n => n.nodeType === 3) || stamp.appendChild(document.createTextNode('')));
+    const was = words ? words.textContent : '', bare = !!(stamp && stamp.hidden);
     if (tile && late) kit.onPanel(p => {
       const on = !!(p && p.review && p.review.state === 'late');
       late.hidden = !on;
       for (const e of $$('.sgx:not(.sgt-late), .sgm, .sgb', tile)) e.hidden = on;  /* the older suggestion, its because and its links */
-      if (head && head.dataset.late) head.textContent = on ? head.dataset.late : was;
+      if (stamp) { words.textContent = on ? stamp.dataset.late : was; stamp.hidden = on ? false : bare; }
     });
   }
 
@@ -41,7 +42,12 @@
      Home opens again in place with the new page in its rail. When the add or its Undo ends before Home shows the page
      in its place (its rail link,
      its tile) or gone from it, Home opens again once first, so the line shows with the page where it says. While the
-     line is there, Home's tips wait for a later visit, so the line is said first. */
+     line is there, Home's tips wait for a later visit, so the line is said first. On a busy Mac an ask that gets no
+     answer is asked again, never read as the end; and if Home's server started again since and its line is gone, the
+     page's own bought record says how it went: "<Page> is added." with Undo, in a plain line beside Home's own step.
+     Home's server may answer the key before it marks the page at work, so until Home has seen the add at work, or the
+     page where it ends, it asks again (thirty seconds at most); the line is kept from before the key goes, so Home
+     opening again in that first second still asks; and an add never seen at work or done says it wasn't added. */
   { const KEY = /^#add=(([a-z][a-z0-9]{0,23})-[A-Za-z0-9-]{8,128})$/, KEPT = 'hydra-add-line', FOR = 10 * 60 * 1000;
     const ID = /^[a-z][a-z0-9]{0,23}$/;
     let line = null, said = null, undo = null, page = '', again = false;  /* again: Home has opened again once for this line */
@@ -68,22 +74,30 @@
       hold(!rest);
       kit.keep.set(KEPT, { text, undo: canUndo, page, busy: busy || '', again, rest: !!rest, at: Date.now() });
     };
-    const wait = then => kit.send('GET', '/api/shop').then(d => {
-      if (d && d.working) { setTimeout(() => wait(then), 1000); return; }
+    const wait = (then, more, tries = 0) => kit.send('GET', '/api/shop').then(d => {
+      const ask = !d || (!!more && more(d, tries)) || !!d.working;  /* no answer yet, not begun yet, or at work: each second, ten minutes at most */
+      if (ask && tries < 600) { setTimeout(() => wait(then, more, tries + 1), 1000); return; }
       then(d && typeof d === 'object' ? d : {});
     });
     const placed = () => !!$(`.rail a[href="/${page}/"]`) || !!$(`.card[data-app="${page}"], .m-tile[data-app="${page}"]`);  /* the page in its place on Home */
-    const finish = kind => wait(d => {  /* how it went: an add's line has Undo while it says the page is added */
+    const finish = kind => { let saw = false; wait(d => {  /* how it went: an add's line has Undo while it says the page is added */
       const p = (Array.isArray(d.pages) ? d.pages : []).find(x => x && x.id === page), text = typeof d.said === 'string' && d.said ? d.said : '';
-      const added = kind === 'add' && !!p && text.startsWith(`${p.title} is added.`), removed = kind === 'undo' && !!p && text.startsWith(`${p.title} is removed.`);
+      const lost = !!p && !text && !d.working;  /* its line gone since (Home's server started again): its bought record says how it went */
+      const added = kind === 'add' && !!p && (text.startsWith(`${p.title} is added.`) || (lost && !!p.have));
+      const removed = kind === 'undo' && !!p && (text.startsWith(`${p.title} is removed.`) || (lost && !p.have));
       if (!again && page && ((added && !placed()) || (removed && placed()))) {  /* Home opens again once, so the line shows with the page where it says */
         kit.keep.set(KEPT, { text: said ? said.textContent : '', undo: false, page, busy: kind, again: true, at: Date.now() });
         location.reload();
         return;
       }
-      if (kind === 'undo') draw(text || 'Taken back.', false, '', true);
-      else draw(text || 'Added.', added);
-    });
+      if (kind === 'undo') draw(text || (removed ? `${p.title} is removed.` : 'Taken back.'), false, '', true);
+      else if (lost && added) draw(`${p.title} is added.`, true, '', true);  /* a plain line: Home's own step says what to type */
+      else draw(added || (!!p && text.includes(p.title)) ? text : 'Not added. Paste the key in the chat.', added);
+    }, (d, tries) => {  /* not begun yet: until it's seen at work, or the page where it ends, thirty seconds at most */
+      if (page && d.working === page) saw = true;
+      const p = (Array.isArray(d.pages) ? d.pages : []).find(x => x && x.id === page);
+      return !saw && tries < 30 && !!p && (kind === 'add' ? !p.have : !!p.have);
+    }); };
     function back() {
       undo.disabled = true;
       kit.send('POST', '/api/shop/undo', { id: page }).then(a => {
@@ -97,9 +111,10 @@
       if (kit.holdTour) kit.holdTour();
       history.replaceState(null, '', location.pathname + location.search);
       page = m[2];
+      draw('Adding…', false, 'add');  /* kept before the key goes: Home opening again before its answer still asks how it went */
       kit.send('POST', '/api/shop/key', { key: m[1] }).then(a => {
-        if (!a || !a.ok) { draw(a && typeof a.said === 'string' && a.said ? a.said : 'Not added. Paste the key in the chat.', false); return; }
-        draw(typeof a.said === 'string' && a.said ? a.said : 'Adding…', false, 'add'); finish('add');
+        if (a && !a.ok) { draw(typeof a.said === 'string' && a.said ? a.said : 'Not added. Paste the key in the chat.', false); return; }
+        draw(a && typeof a.said === 'string' && a.said ? a.said : 'Adding…', false, 'add'); finish('add');  /* no answer: Home's server says how it went */
       });
     } else {
       const k = kit.keep.get(KEPT);

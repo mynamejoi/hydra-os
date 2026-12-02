@@ -2,6 +2,12 @@
 
 Each version's notes, newest first. Home's What's new shows them once, after an update: a version's first three lines after an update from the one before it, or, after a jump over several, each version's first line, newest first, three at most.
 
+## 1.5.0
+
+- **Your Journal: how things are going, in your own words, with Claude's short read once there's enough.**
+- **A daily check-in: under Today's question, add anything else on your mind to your Journal.**
+- **A short tip the first time each page opens.**
+
 ## 1.4.2
 
 Nothing changes for a home that updates. Setting up asks for the first goal in the same chat, with three examples to pick from.

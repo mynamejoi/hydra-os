@@ -268,6 +268,14 @@ class Update:
                 self.free_made.append(os.path.join(self.root, name))
             elif how == "upgraded" and isinstance(source, str) and source != before.get(name):
                 self.free_made.append(os.path.normpath(os.path.join(self.root, "hydra", "store", source)))
+        if self.added:  # a page this update brings: its twin, off inside Hydra-OS too, said at the next chat
+            try:
+                from . import twins
+                titles = {n: (registry.app(self.root, n) or {}).get("title") or n for n in self.added}
+                twins.keep(self.root, twins.turn_off(self.chat, self.root, titles, self.config.get("claude_config", ""),
+                                                     self.env))
+            except Exception:  # noqa: BLE001 (a twin never stops an update)
+                pass
 
     def listed(self):
         """The store's list as {name: source}."""

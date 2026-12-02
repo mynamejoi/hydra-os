@@ -52,7 +52,7 @@ sys.path.insert(0, HERE)
 
 from hydralib import claude as cl  # noqa: E402
 from hydralib import config as cfg  # noqa: E402
-from hydralib import applog, browser, files, health, jobs, pages, registry, settings, shop, space, stages, tools, you  # noqa: E402
+from hydralib import applog, browser, files, health, jobs, pages, registry, settings, shop, space, stages, tools, twins, you  # noqa: E402
 from hydralib import release as builds  # noqa: E402  (Setup takes a release folder of that name)
 
 PLUGIN = os.path.dirname(HERE)  # <release>/hydra/<version>
@@ -87,8 +87,11 @@ CHAT_DONE = "Hydra-OS is set up."
 # CHAT_DONE. The first-goal question and its three examples are the first day's own (context.GOAL_ASK and
 # context.EXAMPLES), so Claude has them without running anything
 CHAT_NEXT = ("Setup finished. The download check's result is the line install.sh printed before setup's own, "
-             "to tell them as it is. They may be new to Claude, so everyday words help; nothing here is private, "
-             "so answer anything they ask in full. %s Their first goal comes next, here in this chat, in the same "
+             "to tell them as it is. What Hydra-OS touches goes with it: only its own folder and its two helpers, "
+             "and Help removes it all. They may be new to Claude, so everyday words help; nothing here is private, "
+             "so answer anything they ask in full. %s Later, they can ask you in the chat to open Home, or bookmark "
+             "it in their browser; their Hydra-OS chat is this one, or any chat in their Hydra-OS folder. Their "
+             "first goal comes next, here in this chat, in the same "
              "reply, with no new chat to open. Hydra-OS's first-goal question: \"What's one thing you'd like to "
              "make happen in the next few months?\" Its three examples: \"Walk three times a week\", \"Read 12 "
              "books this year\", \"Cook something new every week\". For the steps after it, the goal's date and "
@@ -168,6 +171,7 @@ class Setup:
         self.home = home or os.path.expanduser("~")
         self.server = None  # the server process setup started, when it started one
         self.checks = {}
+        self.twins = []  # lines for add-ons of theirs turned off inside Hydra-OS
         self.claude = self.version = ""
         self.config = None
         self.existing = None
@@ -214,6 +218,8 @@ class Setup:
                 self.command_step()
             else:
                 self.resume_step()
+            for line in self.twins:  # an add-on of theirs that shares a page's name, off inside Hydra-OS only
+                print(line, flush=True)
             self.catalog_step()
             print(CHAT_STEPS[1], flush=True)
             self.server_step()
@@ -474,6 +480,9 @@ class Setup:
                 raise Stop("Claude couldn't install %s from Hydra-OS's store." % e["name"])
         reg = registry.build(self.config, env=self.env)
         self.titles = [a.get("title") or a["id"] for a in reg.get("apps", [])]
+        self.twins = twins.turn_off(self.claude, self.root, {a["id"]: a.get("title") or a["id"] for a in
+                                                           reg.get("apps", []) if a.get("kind") != "main"},
+                                    env=self.env)
         main = registry.app(self.root, registry.MAIN)
         if not main:
             raise Stop("Hydra-OS's own pages didn't install.")

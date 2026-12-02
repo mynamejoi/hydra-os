@@ -9,15 +9,15 @@ It never starts a model on its own, never signs you in or reads a sign-in, never
 | Path | What it is |
 |---|---|
 | `.claude-plugin/plugin.json` | The plugin's manifest |
-| `column.json` | Hydra-OS's own entry among your pages: Home and Dreams |
+| `column.json` | Hydra-OS's own entry among your pages: Home and the Journal |
 | `bin/hydra-setup` | Setup, run by Claude in your chat from the release the README's one command checked, with the Claude Code running the chat: `hydra-setup --claude <path> [--helpers no]`. It fetches Hydra-OS's own Python for this Mac's chip, as `python.pins` names it, checks its sha256 before anything is unpacked, then runs `scripts/install.py` on it |
 | `scripts/python.pins` | Hydra-OS's own Python for each chip: `<chip> <sha256> <address>` a line, Astral's python-build-standalone build and the sha256 Astral publishes for it |
 | `scripts/install.py` | Setup itself: the folder, its own store of pages, the `hydra` command, Home's server and, with your yes, the helpers |
 | `scripts/hydra.py` | The `hydra` command Claude runs in your chat, after your yes. `hydra --help` lists what it does |
 | `scripts/server.py` | Home's server, on this Mac's loopback address only: your pages, and the few saves they make |
 | `scripts/tick.py` | One tick: what's due today, each page's read in turn, and `health.json`. It never starts Claude Code |
-| `scripts/act.py` | Setup's own save check, on a throwaway question it removes after |
-| `scripts/migrate.py` | Moves a file Hydra-OS keeps to a newer shape, on an update |
+| `scripts/act.py` | The saves Hydra-OS's own pages make, each with its Undo: setup's save check, Not useful and I did it on a suggestion, what Claude keeps in mind, and the Journal's notes |
+| `scripts/migrate.py` | Moves a file Hydra-OS keeps to a newer shape, on an update, and turns off inside your Hydra-OS folder an add-on of yours that shares a page's name |
 | `scripts/shop_key.json` | The public half of the key that signs Hydra-OS's catalog of pages and updates |
 | `hooks/hooks.json` | The hooks below, each for chats in your Hydra-OS folder |
 | `hooks/primer.py` | At a chat's start: a short note to Claude about your pages, given as data |
@@ -27,7 +27,7 @@ It never starts a model on its own, never signs you in or reads a sign-in, never
 | `hooks/session_end.py` | At a chat's end: the morning review's fence lifted |
 | `skills/setup/` | How Claude sets Hydra-OS up with you |
 | `skills/connect/` | How Claude helps you connect your own sources, recorded through `hydra sources add` |
-| `scripts/hydralib/` | The library the parts above share |
+| `scripts/hydralib/` | The library the parts above share, the Journal's notes and reads among it (`journal.py`), and the add-ons it turns off inside your Hydra-OS folder (`twins.py`) |
 
 ## `scripts/hydralib/`
 

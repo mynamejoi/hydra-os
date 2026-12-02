@@ -1,0 +1,9 @@
+{
+ "contract": "layout/v1",
+ "tip": "Each Monday, Research looks into your goals and shows what it finds here. Tell Claude anything you'd like it to look into.",
+ "blocks": [
+  {"id": "header", "type": "header", "width": "full", "fixed": true},
+  {"id": "looking", "type": "rows", "width": "full", "title": "Looking into", "data": "looking", "entry": "add-project"},
+  {"id": "connections", "type": "connections", "width": "full", "fixed": true}
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "contract": "layout/v1",
+ "tip": "This is each goal you're working toward: where it stands, and when you'll reach it at this pace. Tell Claude how it's going, and it moves.",
+ "blocks": [
+  {
+   "id": "header",
+   "type": "header",
+   "width": "full",
+   "fixed": true
+  },
+  {
+   "id": "goals",
+   "type": "goals",
+   "width": "full",
+   "fixed": true
+  }
+ ]
+}

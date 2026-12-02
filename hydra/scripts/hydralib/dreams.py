@@ -343,12 +343,18 @@ def step(root, now=None):
             "days": [{"day": wday(_day_of(d["day"]) or now.date()), "pages": d["pages"]} for d in days],
             "memory": [{"id": x["id"], "kind": x["kind"], "line": x["line"], "from": x.get("ev") or "record"}
                        for x in mem["lines"]]}
+    from . import journal  # lazily: the journal keeps its notes under this lock
+    areas = journal.step_data(root)
+    journal.asked(root)  # kept for its save
+    if areas:  # only an area with enough of their notes is given, so a read comes only once it has them
+        data["journal"] = areas
+        return {"ask": ASK + " " + journal.ASK, "data": data}
     return {"ask": ASK, "data": data}
 
 
 def _checked(mem, got, days_kept):
     """The answer as it may be kept, or None for one that isn't Dreams' shape."""
-    keys = ("added", "expired", "conflicts", "still")
+    keys = ("added", "expired", "conflicts", "still", "reads")  # reads: the journal's, when it was given
     if not isinstance(got, dict) or set(got) - set(keys) or any(not isinstance(got.get(k, []), list) for k in keys):
         return None
     record_ids = {x["id"] for x in mem["lines"] if x.get("ev") != "said"}
@@ -377,7 +383,7 @@ def _checked(mem, got, days_kept):
         if isinstance(x, dict) and x.get("id") in said_ids and not problems(why):
             conflicts.append({"id": x["id"], "why": why})
     return {"added": added[:ADDED_MOST], "expired": ids(got.get("expired", []), record_ids), "conflicts": conflicts,
-            "still": ids(got.get("still", []), record_ids)}
+            "still": ids(got.get("still", []), record_ids), "reads": got.get("reads", [])}
 
 
 def save(root, text, now=None):
@@ -393,7 +399,8 @@ def save(root, text, now=None):
         mem, days = read_memory(root), history(root)
         ans = _checked(mem, got, len(days))
         if ans is None:
-            raise Refused("Dreams' answer isn't its shape: added, expired, conflicts and still, each a list.")
+            raise Refused("Dreams' answer isn't its shape: added, expired, conflicts and still, each a list, and "
+                          "reads when the journal was given.")
         today = now.date().isoformat()
         lines = []
         for x in mem["lines"]:
@@ -418,9 +425,13 @@ def save(root, text, now=None):
                                                   "days": filed + (st.get("last") != today), "last": today,
                                                   "at": now.replace(microsecond=0).isoformat()})
         _home(root)
+        from . import journal  # lazily, as in step
+        wrote = journal.save_reads(root, ans["reads"], now)  # under this lock, which the journal's writes take
     n = len(ans["added"])
-    return ("Dreams kept %s new line%s." % ("one" if n == 1 else n, "" if n == 1 else "s")) if n else \
+    line = ("Dreams kept %s new line%s." % ("one" if n == 1 else n, "" if n == 1 else "s")) if n else \
         "Dreams filed today, with nothing new to keep."
+    return line + (" The journal has %s new read%s." % ("one" if wrote == 1 else wrote, "" if wrote == 1 else "s")
+                   if wrote else "")
 
 
 # ---- their own changes ---------------------------------------------------------------------------------------------
@@ -464,7 +475,7 @@ def said_line(said):
     from . import act as route  # lazily: the route's own rule for typed words, so the script refuses what it refuses
     line = route.words(said, WORDS_MOST) if isinstance(said, str) else None
     if line is None or any(rx.search(line) for rx in PRIVATE) or "<" in line or ">" in line:
-        raise Refused("Dreams keeps one plain line of %d characters at most, with no address or number to reach "
+        raise Refused("Claude keeps one plain line of %d characters at most, with no address or number to reach "
                       "anyone." % WORDS_MOST)
     return line
 

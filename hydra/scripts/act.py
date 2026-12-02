@@ -10,7 +10,10 @@
   morning review builds on what they did; its Undo, `not-done`, takes it back out;
 - Dreams' page (hydralib/dreams.py): `tell`, something Claude should keep in mind, a line of theirs in
   `<root>/hydra/dreams/memory.json`, its Undo `untell` by the line's id, which the save's answer names; and `forget`
-  ("Not right?"), a line to Dreams' archive, its Undo `bring-back`, the line back in its old place.
+  ("Not right?"), a line to Dreams' archive, its Undo `bring-back`, the line back in its old place;
+- the Journal (hydralib/journal.py): `note`, a note of theirs in `<root>/hydra/journal/notes.json`, its Undo `unnote`
+  by the note's id, which the save's answer names, as a note taken out of the list is; and `forget-read` ("Not
+  right?") on Claude's read of an area in `reads.json`, its Undo `bring-back-read`.
 
     python3 scripts/act.py questions --record <root>/hydra
     python3 scripts/act.py picks --record <root>/hydra --question=<id>
@@ -21,14 +24,18 @@
     python3 scripts/act.py rows|told --record <root>/hydra
     python3 scripts/act.py tell --record <root>/hydra --words='<their words>' [--yes]
     python3 scripts/act.py untell|forget|bring-back --record <root>/hydra --row=<a line's id> [--yes]
+    python3 scripts/act.py notes|reads --record <root>/hydra
+    python3 scripts/act.py note --record <root>/hydra --words='<their words>' --area=<area> --from=today|chat [--yes]
+    python3 scripts/act.py unnote|forget-read|bring-back-read --record <root>/hydra --row=<its id> [--yes]
 
 `apps` lists the installed pages with a say.json; `suggestions` a page's suggestions in it, and `takeback` what an Undo
 may name: those and its marks of either kind, one not marked being back already, with nothing to write. `rows` lists
 Dreams' lines forget and bring-back may name, those in its memory and its archive, and `told` the lines they told,
-which untell may name. Each save takes the fields its column.json
-declares, each once. Its last line on stdout is one JSON object, ok and said, exit 0 or 2 (column.md). It writes only
-selftest/answers.jsonl, think/not-useful.json, think/did-it.json, and Dreams' memory.json, archive/lines.jsonl and
-answers.jsonl, as its column.json's `writes` say. Python 3.9 standard library only."""
+which untell may name. `notes` lists the notes unnote may name, and `reads` Claude's reads, which forget-read and
+bring-back-read may name. Each save takes the fields its column.json declares, each once. Its last line on stdout is
+one JSON object, ok and said, exit 0 or 2 (column.md). It writes only selftest/answers.jsonl, think/not-useful.json,
+think/did-it.json, Dreams' memory.json, archive/lines.jsonl and answers.jsonl, and the journal's notes.json and
+reads.json, as its column.json's `writes` say. Python 3.9 standard library only."""
 import datetime
 import json
 import os
@@ -36,7 +43,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from hydralib import did_it, dreams, files, not_useful, registry  # noqa: E402
+from hydralib import did_it, dreams, files, journal, not_useful, registry  # noqa: E402
 
 QUESTION = "q-setup"
 PICKS = ["ok"]
@@ -45,7 +52,8 @@ DONE = "Marked done."
 BACK = "It's back."
 FIELDS = {"answer": {"question", "pick", "on", "words"}, "unanswer": {"question", "pick"},  # as column.json declares
           "not-useful": {"app", "id"}, "useful": {"app", "id"}, "did-it": {"app", "id"}, "not-done": {"app", "id"},
-          "tell": {"words"}, "untell": {"row"}, "forget": {"row"}, "bring-back": {"row"}}
+          "tell": {"words"}, "untell": {"row"}, "forget": {"row"}, "bring-back": {"row"},
+          "note": {"words", "area", "from"}, "unnote": {"row"}, "forget-read": {"row"}, "bring-back-read": {"row"}}
 PRESSES = {"not-useful": (not_useful, "Mark that suggestion not useful.", MARKED),  # a press: its kind, check, said
            "did-it": (did_it, "Mark that suggestion done.", DONE)}
 UNDOS = {"useful": not_useful, "not-done": did_it}  # each press's Undo, and the kind it takes a mark out of
@@ -75,13 +83,40 @@ def dream(verb, root, opts, yes):
     row = opts.get("row", "")
     at = dreams.where(root, row)
     if at is None:
-        return say(False, "That isn't one of Dreams' lines.")
+        return say(False, "That isn't one of the lines Claude noticed.")
     if verb == "untell" and at == "learned":
         return say(False, "That line came from your pages, not from you.")
     check, done, run = DREAMS[verb]
     if not yes:
         return say(True, check)
     run(root, row)
+    return say(True, done)
+
+
+JOURNAL = {"unnote": ("Take that note out of your journal.", journal.TAKEN, journal.unnote, journal.note_rows),
+           "forget-read": ("Stop showing Claude's read.", journal.SET_ASIDE, journal.forget_read, journal.read_rows),
+           "bring-back-read": ("Show Claude's read again.", journal.BACK, journal.bring_back_read, journal.read_rows)}
+
+
+def jot(verb, root, opts, yes):
+    """The Journal's changes of theirs: note, with its Undo unnote, and forget-read ("Not right?" on Claude's read),
+    with its Undo bring-back-read. The check says what the save would do. A mark already made or taken off answers
+    as done, with nothing to write."""
+    if verb == "note":
+        try:
+            journal.check_note(root, opts.get("words", ""), opts.get("area", ""), opts.get("from", ""))
+            if not yes:
+                return say(True, "Save that to your journal.")
+            nid = journal.note(root, opts["words"], opts["area"], opts["from"])
+        except journal.Refused as e:
+            return say(False, str(e))
+        return say(True, journal.SAVED, undo={"row": nid})  # its Undo takes the note's id, not their words
+    check, done, run, listed = JOURNAL[verb]
+    if opts.get("row", "") not in listed(root):
+        return say(False, "That isn't in your journal.")
+    if not yes:
+        return say(True, check)
+    run(root, opts["row"])
     return say(True, done)
 
 
@@ -177,6 +212,14 @@ def main(argv):
         return 0
     if verb == "tell" or verb in DREAMS:
         return dream(verb, root, opts, yes)
+    if verb == "notes":
+        print(json.dumps(journal.note_rows(root)))
+        return 0
+    if verb == "reads":
+        print(json.dumps(journal.read_rows(root)))
+        return 0
+    if verb == "note" or verb in JOURNAL:
+        return jot(verb, root, opts, yes)
     selftest = os.path.join(record, "selftest")
     asked = os.path.isfile(os.path.join(selftest, "question.json"))
     if verb == "questions":

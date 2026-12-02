@@ -1,0 +1,16 @@
+{
+  "name": "learning",
+  "version": "1.4.4",
+  "description": "Research: looks into your goals each Monday. What's new, what you're missing, how to sell it, the openings, what to learn and the Claude skills worth using, from Claude's own web search in general words only, public release notes and the notes you drop in. Never advice, and never your name or anything you typed in a search",
+  "author": {
+    "name": "Hydra-OS"
+  },
+  "keywords": [
+    "hydra-os",
+    "column",
+    "engine",
+    "research",
+    "scout",
+    "projects"
+  ]
+}

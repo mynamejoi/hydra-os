@@ -633,12 +633,39 @@
   };
   if (touring) document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', tour, { once: true }) : setTimeout(tour);
 
+  /* A page's first-open tip, at the top of its main: shown until Got it closes it, or the page goes after it has been
+     up five seconds, then kept as the page's first-visit walkthrough, seen (POST /api/walkthrough), and in this
+     browser, so a page not built again since doesn't show it. While it's up no other tip shows, and the page's other
+     tips wait their half hour after it. Inside another page's frame it shows nothing and keeps nothing. */
+  const otip = $('.m-otip[data-otip]');
+  let otipUp = false;
+  if (otip) (() => {
+    const page = otip.dataset.otip, key = `hydra-otip:${page}`;
+    let had = false; try { had = localStorage.getItem(key) === '1'; } catch (e) {}
+    if (had || !inWindow()) { otip.hidden = true; return; }
+    otipUp = true;
+    const up = Date.now(); let told = false;
+    try { localStorage.setItem('hydra-tip-at', String(up)); } catch (e) {}
+    const tell = () => {
+      if (told) return; told = true;
+      try { localStorage.setItem(key, '1'); } catch (e) {}
+      try { fetch('/api/walkthrough', { method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true, headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify(page === 'home' ? {} : { page }) }).catch(() => {}); } catch (e) {}
+    };
+    const done = $('[data-otip-close]', otip);
+    if (done) done.addEventListener('click', () => {
+      tell(); otip.hidden = true;
+      const h = $('h1'); if (h) { if (!h.hasAttribute('tabindex')) h.tabIndex = -1; h.focus({ preventScroll: true }); }  /* focus stays near where the tip was */
+    });
+    addEventListener('pagehide', () => { if (Date.now() - up >= 5000) tell(); });  /* read, if it was up long enough; else it shows next time */
+  })();
+
   /* A page's tips: the next one not seen, once its part is in view, and one in any half hour. Like the tour, it waits
      for the page's own scripts, so one of them may hold it for this visit (HydraKit.holdTour()): it isn't kept as seen
-     then, and shows next time. */
+     then, and shows next time. None while the page's first-open tip is up. */
   const tipList = $('ol.tips[data-app]');
   let tipHeld = false;
-  if (tipList && inWindow() && !touring) (() => {
+  if (tipList && inWindow() && !touring && !otipUp) (() => {
     const app = tipList.dataset.app, mine = `hydra-tips:${app}`, GAP = 30 * 60 * 1000;
     const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };

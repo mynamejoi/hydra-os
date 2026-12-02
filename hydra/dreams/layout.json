@@ -1,8 +1,11 @@
 {
   "contract": "layout/v1",
+  "tip": "This is your journal: how things are going, in your own words. Answer Today's question on Home, or tell Claude, and it shows here.",
   "blocks": [
     {"id": "header", "type": "header", "fixed": true},
-    {"id": "list", "type": "rows", "title": "What Claude has learned", "data": "list", "entry": "tell"},
+    {"id": "going", "type": "rows", "title": "How things are going", "data": "going"},
+    {"id": "notes", "type": "rows", "title": "Your notes", "data": "notes"},
+    {"id": "list", "type": "rows", "title": "What Claude noticed", "data": "list", "entry": "tell"},
     {"id": "connections", "type": "connections", "fixed": true}
   ]
 }

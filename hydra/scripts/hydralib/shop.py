@@ -931,9 +931,10 @@ def _listed(root, page, env=None):
     return want
 
 
-def add(config, key, pack_file=None, env=None):
+def add(config, key, pack_file=None, env=None, said=None):
     """A page by its key (`hydra add --key`, Home's Shop page), or from a pack file with its key (`hydra add <file>`,
-    for tests and offline use). Returns the line to say."""
+    for tests and offline use). Returns the line to say. An add-on of theirs from another marketplace that shares the
+    page's name is turned off inside Hydra-OS only (hydralib/twins.py), and its line goes on said, a list, after it."""
     root = config["root"]
     page, key = parse_key(key)
     want = _listed(root, page, env)
@@ -954,6 +955,10 @@ def add(config, key, pack_file=None, env=None):
         _install(config, page, version, inner, key, env)
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    from . import twins  # lazily: setup's and an update's step too
+    lines = twins.turn_off(config["claude"], root, {page: want["title"]}, config.get("claude_config", ""), env)
+    if isinstance(said, list):
+        said.extend(lines)
     return "%s is added." % want["title"]  # its Set up, on its tile and its page, hands Claude the rest
 
 
@@ -1046,6 +1051,11 @@ def take_out(config, page, env=None, strict=False):
         _write_keys(root, keys)
     registry.build(config, env=env)
     _left(config, page, env)
+    try:  # an add-on of theirs that shares its name, turned off inside Hydra-OS when it came: on there again
+        from . import twins
+        twins.turn_on(config["claude"], root, page, config.get("claude_config", ""), env)
+    except Exception:  # noqa: BLE001 (taking a page out never stops on it)
+        pass
 
 
 def remove(config, page, env=None):

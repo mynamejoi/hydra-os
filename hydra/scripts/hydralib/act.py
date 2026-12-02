@@ -43,10 +43,12 @@ MAX_COLUMN = 256 * 1024
 MAX_OUT = 256 * 1024
 MAX_IDS = 20000
 MAX_FIELDS = 8
-MAX_WORDS = 120
+MAX_WORDS = 120  # the most a words field may declare
+NOTE_WORDS = 500  # the most the main app's own note may (OWN_WORDS)
 CONFIRMS = ("undo", "read-back", "once")
 PATH = "/usr/bin:/bin:/usr/sbin:/sbin"
 GOALS = "goals"
+OWN_WORDS = {("hydra", "note")}  # the main app's own actions that take words with no block's entry
 
 NAME = re.compile(r"[a-z][a-z0-9-]{0,31}")
 FIELD = re.compile(r"[a-z][a-z0-9_]{0,31}")
@@ -142,7 +144,7 @@ def _command(c):
             and all(isinstance(w, str) and WORD.fullmatch(w) for w in c[1:]))
 
 
-def _field(name, f, typed_ok):
+def _field(name, f, typed_ok, most=MAX_WORDS):
     """One field in column.md's shape. typed_ok: the action may take `words`."""
     if not isinstance(name, str) or not FIELD.fullmatch(name) or set(re.split(r"[^a-z]+", name)) & NOT_A_FIELD:
         return False
@@ -165,7 +167,7 @@ def _field(name, f, typed_ok):
     if kind == "id":
         return _command(f.get("list")) and ("of" not in f or (isinstance(f["of"], str) and f["of"] != name))
     if kind == "words":
-        return typed_ok and _whole(f.get("max")) and 1 <= f["max"] <= MAX_WORDS
+        return typed_ok and _whole(f.get("max")) and 1 <= f["max"] <= most
     return False
 
 
@@ -217,8 +219,9 @@ def entries(plugin, column=None):
 
 def declared(doc, app, entry_names=()):
     """{name: action} for every action column.json declares, each in column.md's shape, or a refusal for them all.
-    A `words` field is taken by `answer`, by Goals' own actions, and by an action a block's entry names in the stock
-    layout (entry_names), which then holds exactly one."""
+    A `words` field is taken by `answer`, by Goals' own actions, by an action a block's entry names in the stock
+    layout (entry_names), which then holds exactly one, and by the main app's own note (OWN_WORDS), from Today's
+    line and the chat, which no block names."""
     acts = doc.get("actions")
     if acts is None:
         return {}
@@ -230,11 +233,13 @@ def declared(doc, app, entry_names=()):
                 and a["name"] not in out and _command(a.get("script")) and a.get("confirm") in CONFIRMS
                 and _writes(a.get("writes")))
         fields = a.get("fields", {}) if good else None
-        typed_ok = good and (a["name"] == "answer" or app == GOALS or a["name"] in entry_names)
+        typed_ok = good and (a["name"] == "answer" or app == GOALS or a["name"] in entry_names
+                             or (app, a["name"]) in OWN_WORDS)
         if good and typed_ok and a["name"] != "answer" and app != GOALS and isinstance(fields, dict):
             typed_ok = sum(1 for f in fields.values() if isinstance(f, dict) and f.get("kind") == "words") <= 1
         good = (good and isinstance(fields, dict) and len(fields) <= MAX_FIELDS
-                and all(_field(n, f, typed_ok) for n, f in fields.items())
+                and all(_field(n, f, typed_ok, NOTE_WORDS if (app, a["name"]) in OWN_WORDS else MAX_WORDS)
+                        for n, f in fields.items())
                 # an `of` names another field of the same action, one that's always sent and is itself no words
                 and all(f["of"] in fields and not fields[f["of"]].get("optional") and fields[f["of"]].get("kind") != "words"
                         for f in fields.values() if _of(f))

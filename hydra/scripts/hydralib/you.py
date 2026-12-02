@@ -203,6 +203,23 @@ def mark_move_asked(root, when):
     files.write_json(path(root), doc)
 
 
+def review_yes(root):
+    """Whether they said yes to the morning review outside their Hydra-OS folder, kept with hydra first yes before the
+    move: the review is made at their next message in the folder, asking nothing again."""
+    doc = files.read_json(path(root), {})
+    return isinstance(doc, dict) and doc.get("review_yes") is True
+
+
+def mark_review_yes(root, yes=True):
+    doc = files.read_json(path(root), {})
+    doc = dict(doc) if isinstance(doc, dict) else {}
+    if yes:
+        doc["review_yes"] = True
+    else:
+        doc.pop("review_yes", None)
+    files.write_json(path(root), doc)
+
+
 def practice_later(root):
     """Whether the first day ended with its practice review owed, as a chat outside the folder couldn't run it."""
     doc = files.read_json(path(root), {})

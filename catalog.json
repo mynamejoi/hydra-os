@@ -24,13 +24,13 @@
         "what": "swims, runs, rides, walks, workouts and nights of sleep from your iPhone's Health data"
       },
       "reads": "Your iPhone's Health data, or a file of days. Read only.",
-      "needs": "Your iPhone's Health data, about ten minutes with Claude walking you through it. Its morning review uses some of your Claude plan.",
-      "version": "1.3.0",
-      "pack": "health-1.3.0-e096cbc84cbe.pack",
-      "sha256": "e096cbc84cbe1740bf77a145cc87c4d0a310bec295e0ffafca434b23c07e2bda",
+      "needs": "Each week you export your Health data from your iPhone, and Claude walks you through it. Its morning review uses a little of your Claude plan.",
+      "version": "1.4.1",
+      "pack": "health-1.4.1-8bfaf819cc3a.pack",
+      "sha256": "8bfaf819cc3ae89ec3b97b4411ad584dd21329da308793447805ce67545b703c",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.4.0",
+      "min_hydra": "1.5.0",
       "highlights": [
         {
           "title": "Sleep, against your usual",
@@ -64,13 +64,13 @@
         "what": "money you save or keep in cash, from your accounts or a file from your bank"
       },
       "reads": "Monarch, Robinhood, or a file from your bank. Read only.",
-      "needs": "Monarch or Robinhood, connected in Claude's Settings, or a file from your bank, with Claude walking you through it. Its morning review uses some of your Claude plan.",
-      "version": "0.25.0",
-      "pack": "finance-0.25.0-9603cc2c3b6e.pack",
-      "sha256": "9603cc2c3b6e9428c9d3fab1106202aff85c31055438e64348a76ed635ecc022",
+      "needs": "Monarch or Robinhood, connected in Claude's Settings, or a file from your bank, with Claude walking you through it. Its morning review uses a little of your Claude plan.",
+      "version": "0.26.0",
+      "pack": "finance-0.26.0-4fd816d338b6.pack",
+      "sha256": "4fd816d338b6e4c03518f3023b0ab86a04ca388252266e3890baa3d9979abfc4",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.4.0",
+      "min_hydra": "1.5.0",
       "highlights": [
         {
           "title": "Money at a glance",
@@ -105,13 +105,13 @@
         "what": "people you meet or keep in touch with, from your mail and calendar"
       },
       "reads": "Gmail and Google Calendar: who and when, never the message. Or a file you drop. Read only.",
-      "needs": "Gmail and Google Calendar, connected in Claude's Settings, or a contacts or calendar file you export. Its morning review uses some of your Claude plan.",
-      "version": "1.4.0",
-      "pack": "network-1.4.0-b63b48a1676f.pack",
-      "sha256": "b63b48a1676fd89aeccc9ae738cb1fa79d002d1cf24b633534853e9d022cd71d",
+      "needs": "Gmail and Google Calendar, connected in Claude's Settings, or a contacts or calendar file you export. Its morning review uses a little of your Claude plan.",
+      "version": "1.5.0",
+      "pack": "network-1.5.0-11ee23fbd7b5.pack",
+      "sha256": "11ee23fbd7b55009eba463e918546d598bb953d80949f5c81ff3d978cb7ef44d",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.4.0",
+      "min_hydra": "1.5.0",
       "highlights": [
         {
           "title": "Who to reach now",
@@ -145,28 +145,28 @@
         "what": "the replies you send to people waiting on you, from your Gmail"
       },
       "reads": "Gmail and Google Calendar: who, when and the subject, never the message. Read only. It sends nothing.",
-      "needs": "Gmail and Google Calendar, connected in Claude's Settings. Its morning review uses some of your Claude plan.",
-      "version": "1.0.8",
-      "pack": "inbox-1.0.8-571e65476817.pack",
-      "sha256": "571e65476817ccef6af8f81f7dca34ae0325e0b6d6f75d830a05771e8add4561",
+      "needs": "Gmail and Google Calendar, connected in Claude's Settings. Its morning review uses a little of your Claude plan.",
+      "version": "1.1.0",
+      "pack": "inbox-1.1.0-7edfe131e9f9.pack",
+      "sha256": "7edfe131e9f947d00976519c6c44dd61048427558c963248ad6ef1baf707bd86",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.0.0",
+      "min_hydra": "1.5.0",
       "highlights": [
         {
           "title": "What's waiting on you",
-          "line": "The replies waiting on you, and how long each has waited.",
+          "line": "Replies and invites waiting, the one to answer first on top.",
           "tile": "waiting"
         },
         {
-          "title": "Invites in one place",
-          "line": "Calendar invites to answer, without digging through mail.",
-          "tile": "invites"
+          "title": "Today and tomorrow",
+          "line": "Your calendar at a glance, with any clashes flagged.",
+          "tile": "days"
         },
         {
-          "title": "Your day ahead",
-          "line": "Today's calendar at a glance, with any clashes flagged.",
-          "tile": "day"
+          "title": "Your goal, by week",
+          "line": "Each week's replies against your goal.",
+          "tile": "goal"
         }
       ]
     },
@@ -187,13 +187,13 @@
         "what": "subscribers, videos and views, from your YouTube Studio data"
       },
       "reads": "Your YouTube Studio data: your videos and your channel's totals. It never signs in to YouTube.",
-      "needs": "Your YouTube Studio data, about five minutes with Claude walking you through it. Its morning review uses some of your Claude plan.",
-      "version": "1.4.0",
-      "pack": "content-1.4.0-7e2f412c6a88.pack",
-      "sha256": "7e2f412c6a88c6d7f39a50607f6b33dc3d320edcf28886d391be136a86d2c3f7",
+      "needs": "Your YouTube Studio data, about five minutes with Claude walking you through it. Its morning review uses a little of your Claude plan.",
+      "version": "1.5.0",
+      "pack": "content-1.5.0-97ec53f8c18e.pack",
+      "sha256": "97ec53f8c18e0dcc1d657329a23a23bd3c072aee1887372bb1f55ff62d7d9684",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.4.0",
+      "min_hydra": "1.5.0",
       "highlights": [
         {
           "title": "What to publish next",
@@ -215,10 +215,14 @@
   ],
   "foot": "Paid once, updates included. Works with your own Claude plan.",
   "core": {
-    "version": "1.4.2",
-    "zip": "hydra-1.4.2.zip",
-    "sha256": "36ec840a808a7861155d52a46f5ddba660b5d74b506bafad382bfcc62dd4de6e",
-    "notes": []
+    "version": "1.5.0",
+    "zip": "hydra-1.5.0.zip",
+    "sha256": "3b68c56cfff047fe885432345f7afcae8eddf62a543a5685000d6c8ecd7e2098",
+    "notes": [
+      "Your Journal: how things are going, in your own words, with Claude's short read once there's enough.",
+      "A daily check-in: under Today's question, add anything else on your mind to your Journal.",
+      "A short tip the first time each page opens."
+    ]
   },
   "support": {
     "email": "joey.stevenson72300@gmail.com",

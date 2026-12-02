@@ -652,8 +652,6 @@ button.gn:focus-visible::after{outline:2px solid var(--ink);outline-offset:-2px}
   .grid{grid-template-columns:minmax(0,1fr)}
   .crumb{padding-top:1.5rem}
   .gl2,.row{grid-template-columns:minmax(0,1fr)}
-  /* On a phone an app page's Claude asks sits closer to its edge; Home's and Goals' keep their room, as each target has it. */
-  .sec,main.pg .asks{padding:1rem}
   main.pg .panes~.asks:not(.quiet){padding:1.5rem}
   .undo,.lk{min-height:44px}
   .mf>label:first-child{flex:1 0 100%}
@@ -675,11 +673,11 @@ button.gn:focus-visible::after{outline:2px solid var(--ink);outline-offset:-2px}
   .cg{grid-template-columns:minmax(0,1fr);row-gap:.375rem}
   .cg ul+h3{margin-top:.5rem}
   .cg>.drop{grid-column:auto;margin-top:.5rem}
-  .foot{padding:.75rem 1rem}
-  .t.e0{padding:.25rem 1rem 1rem}
   .cta,.alt,.eg,.cn.nc .cta{min-height:44px}
   .asks.quiet{padding:1rem}
 }
+/* Under 600 a section, the foot and an empty card sit 16 from their edges, as every card does there; from 600 they keep 24. */
+@media (max-width:599px){.sec{padding:1rem}.foot{padding:.75rem 1rem}.t.e0{padding:.25rem 1rem 1rem}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media (prefers-reduced-transparency:reduce){.t,.plate,.sp{-webkit-backdrop-filter:none;backdrop-filter:none}:root{--tile:#f5f6f8}:root[data-theme=dark]{--tile:#1c1e25}}
 @media (prefers-contrast:more){:root{--tile:#fff;--ink2:var(--ink);--edge:var(--rule)}:root[data-theme=dark]{--tile:#101116}}
@@ -854,6 +852,12 @@ section.shop .sc:not([data-state=in-rail]) .su{display:none}.sf .su{margin-top:0
 .nmf input{min-width:0;min-height:44px;padding:0 .875rem;border:1px solid var(--line);border-radius:.75rem;background:var(--well);color:var(--ink);text-shadow:none;text-overflow:ellipsis}.nmf input:focus-visible{outline:2px solid currentColor;outline-offset:1px}.nmf .said:empty{display:none}
 /* What's new, once, atop Home. */
 .t.upd.wn{display:block}
+/* A page's first-open tip, the first thing in its main: its one or two sentences and Got it, once. */
+.t.m-otip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:16px 20px}
+.t.m-otip[hidden]{display:none}
+.m-otip p{flex:1 1 30ch;max-width:68ch;font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink);text-wrap:pretty}
+.m-otip .cta{flex:none}
+@media (max-width:599px){.m-otip .cta{min-height:44px}}
 /* Add a widget: a page's offers, each its own button, added on the page. */
 .t.add{cursor:default}.t.add.none{place-content:start;justify-items:start;text-align:left;border:1px solid var(--edge)}  /* More from your pages: an empty state */.t.add .offs{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem .75rem;margin-top:.25rem}
 .t.wn{margin-top:0;margin-bottom:var(--gap)}
@@ -1052,7 +1056,7 @@ article.m-tile .kh a:focus-visible{outline:2px solid var(--ink);outline-offset:2
 .m-field input{flex:0 1 220px;min-width:0;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--well)}
 .m-ga{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:20px;padding-top:8px;border-top:1px solid var(--line)}
 .m-ga .tb{min-height:44px}
-.m-closed{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 24px;min-height:56px;padding:12px var(--pad);border-radius:14px;color:inherit;text-decoration:none;cursor:pointer}
+.m-closed{display:grid;grid-template-columns:minmax(min-content,1fr) auto auto;align-items:center;gap:2px 24px;min-height:56px;padding:12px var(--pad);border-radius:14px;color:inherit;text-decoration:none;cursor:pointer}  /* the name never narrower than its longest word, so a long status can't print over it */
 .m-closed .nm{font:var(--ti);letter-spacing:var(--ti-k)}
 .m-closed .rt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2)}
 .m-closed .rt b{font-weight:600;color:var(--ink)}
@@ -1083,6 +1087,12 @@ article.m-tile .kh a:focus-visible{outline:2px solid var(--ink);outline-offset:2
 .m-r .rt{display:grid;justify-items:end;gap:0;text-align:right;white-space:nowrap}
 .m-r .lk{min-height:28px}
 .m-r .rt .cta{margin-top:4px}
+.m-r .rt [role=status]{white-space:normal;text-wrap:pretty}
+.m-aside{margin-top:8px;font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}  /* a line of Claude's under a row, marked as Claude's */
+.m-aside .m-who{margin-right:8px;vertical-align:1px}
+.m-tq .ent{margin-top:16px}  /* Today's journal line, under its question */
+.m-tq .ent label:not(.q){font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
+.m-tq .ent label.q{display:block;margin-bottom:8px}  /* How are you doing?, Today's question on a day with no goal question */  /* a save's answer in the button's place wraps inside the row, its Undo under it */
 /* A row with several actions (People's): the first on its line, the rest together under it, in a wider end. */
 .m-r.many{grid-template-columns:minmax(0,4fr) minmax(0,6fr) auto}
 .m-ra{display:grid;justify-items:end}
@@ -1136,7 +1146,7 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
 .m-runs .key .k5{width:1.25rem;height:0;border:0;border-top:1.5px dashed var(--ink);border-radius:0;opacity:.6}
 /* A page that counts sessions: a block a session, per planned to a week, with no heights to read. */
 .m-runs .pic.bk{margin-top:0;grid-template-rows:auto 96px auto}
-.m-runs .pic.bk .axl .now{transform:translateX(-100%);padding-right:6px}  /* Today's name ends at its line, clear of the last date */
+.m-runs .pic.bk .axl .now{transform:translateX(calc(-100% - 6px))}  /* Today's name ends 6px short of its line, clear of the last date; no padding, so a Today closed for room shows nothing */
 .m-bks{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n,12),minmax(0,1fr))}
 .m-bk{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
 .m-bk i{width:min(28px,62%);height:calc((100% - (var(--per,3) - 1) * 6px)/var(--per,3));border-radius:5px;background:var(--bar)}
@@ -1187,7 +1197,7 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
 .m-g14 .ky i.o{width:.625rem;height:.625rem;border:0;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--c)}
 /* In a narrow tile each row's name sits over its fourteen days, so the days, their dates and the key use the tile's whole
    width. By the tile's own width, not the window's: a half-width tile at 750 is as narrow as a phone's. */
-.m-rd.mv{container-type:inline-size}
+.m-rd.mv,.m-rd:has(>.m-g14){container-type:inline-size}  /* a card with a footer, or with two kinds, footer or none */
 @container (max-width:400px){
   .m-g14 .mr2{grid-template-columns:minmax(0,1fr);gap:2px;min-height:0}
   .m-g14{gap:8px}
@@ -1260,7 +1270,7 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
 /* The phone's bar: the rail, at the foot of the window. */
 .m-bar{display:none}
 
-/* Widths. From 600 to 899 thirds become halves. Under 600 it is one column, 16 at each side and 16 inside a card. */
+/* Widths. From 720 to 899 thirds become halves; under 720 rows stack to one column; under 600, 16 at each side and 16 inside a card. */
 @media (max-width:899px){
   .m-row{grid-template-columns:repeat(2,minmax(0,1fr))}
   .m-ln{grid-template-columns:6rem minmax(0,1fr) 9.5rem}
@@ -1270,6 +1280,17 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
   .m-today{grid-template-columns:minmax(0,1fr);gap:16px}
   .m-ts{padding-right:0}
   .m-tq{padding:16px 0 0;border-left:0;border-top:1px solid var(--line)}
+  /* a long view's lines and closed rows (Goals' and an app page's) stack here, as Today and the band do: beside the
+     chat their names and labels need the row's whole width. The month header's empty cells drop out, so its names sit
+     level over every row's marks, and a line's name is never narrower than its longest word. */
+  .m-ln{grid-template-columns:minmax(min-content,1fr) auto;gap:6px 12px}
+  .m-ln .m-days{grid-column:1/-1;grid-row:2}
+  .m-ln.hd>span{display:none}
+  .m-ln.hd .m-days{grid-row:1}
+  .m-closed{grid-template-columns:minmax(0,1fr) auto;gap:2px 16px}
+  .m-closed .rt{grid-column:1;grid-row:2}
+  .m-closed>.ic.ch{grid-column:2;grid-row:1/span 2}
+  .m-closed.fold>.ic.ch{grid-row:1}
 }
 @media (max-width:719px){
   .m-under,.m-ask1,.m-asks .ask{grid-template-columns:minmax(0,1fr)}
@@ -1282,6 +1303,15 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
   .m .sp .pg{flex:1 0 100%;padding-left:28px}
   .m-strip.add .m-go{margin-left:28px}
   .m-r .rt{display:flex;flex-wrap:wrap;align-items:center;justify-items:start;gap:0 16px;text-align:left}
+  /* rows and tiles made for a wide page stack here, as on a phone: beside the chat at 600 to 719 they're too narrow side by side */
+  .m-row{grid-template-columns:minmax(0,1fr)}
+  .m-band .gl5,.m-band .gl5.one{grid-template-columns:minmax(0,1fr);row-gap:16px}
+  .m-band .m-landed{margin-top:-4px}  /* still 4 under its goal, with the 16 between rows here, and the slot 16 under it */
+  .m-tile,.m-rd.rd{min-height:0}
+  .m-add.add{min-height:96px}
+  .m-ag li{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+  .m-ag .br{grid-column:1/-1;grid-row:2}
+  .m-tile .ins>.pl,.m-rd.mv .ins>.pl{height:var(--ph)}  /* a stacked tile grows to fit, so its chart takes its whole height */
 }
 @media (max-width:559px){body:has(> .rail){padding-left:0}}
 @media (max-width:599px){
@@ -1289,28 +1319,15 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
   .m-stamp{white-space:normal}
   .m-th>.m-cap{order:3;flex:1 0 100%}  /* the goal Today is about, on its own line under the name and the stamp */
   .wrap{padding:0 16px 104px}
-  .m-row{grid-template-columns:minmax(0,1fr)}
-  .m-band .gl5,.m-band .gl5.one{grid-template-columns:minmax(0,1fr);row-gap:16px}
-  .m-band .m-landed{margin-top:-4px}  /* still 4 under its goal, with the 16 between rows here, and the slot 16 under it */
   .m-goal .pic{grid-template-rows:auto 180px auto}
-  .m-tile,.m-rd.rd{min-height:0}
-  .m-add.add{min-height:96px}
-  .m-ln{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
-  .m-ln .m-days{grid-column:1/-1;grid-row:2}
   .m-ln.hd{display:none}
   .m-days{gap:0 4px}
   .m-days i{width:5px;height:5px}
   .m-days.bars i{width:4px}
-  .m-ag li{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
-  .m-ag .br{grid-column:1/-1;grid-row:2}
   .m-ga{gap:0 20px}
   .m-r .lk,a.m-gst{min-height:44px}
   .m-strip.add .m-go{display:inline-flex;align-items:center;min-height:44px}
   .m-strip.add:has(.m-go){padding-bottom:4px}
-  .m-closed{grid-template-columns:minmax(0,1fr) auto;gap:2px 16px}
-  .m-closed .rt{grid-column:1;grid-row:2}
-  .m-closed>.ic.ch{grid-column:2;grid-row:1/span 2}
-  .m-closed.fold>.ic.ch{grid-row:1}
   .m-bar{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));padding:6px 8px calc(6px + env(safe-area-inset-bottom));
     border-top:1px solid var(--line);background:var(--solid);font:600 .8125rem/1.2 var(--font);letter-spacing:-.006em}
   .m-bar a{display:grid;justify-items:center;gap:3px;min-height:52px;padding:6px 0;border-radius:12px;color:var(--ink2);text-decoration:none}
@@ -1324,7 +1341,7 @@ a.m-gst .ic{width:.875rem;height:.875rem;rotate:-90deg}
 .web.focus .m-tile:not(.on)>*,.web.focus .m-add>*{opacity:.4}
 .m-tile.on{box-shadow:inset 0 1px 0 var(--gloss),0 0 0 2px var(--ring,var(--c)),var(--sh)}
 .m-tq .ask{gap:8px}
-.m-tq .ask .q{font:var(--ti);letter-spacing:var(--ti-k);text-wrap:pretty}
+.m-tq .ask .q,.m-tq .ent label.q{font:var(--ti);letter-spacing:var(--ti-k);color:var(--ink);text-wrap:pretty}
 .m-tq .ask .fld{margin-top:0}
 .m-ts .m-acts .cta{text-decoration:none}
 @media (max-width:599px){.day{bottom:calc(76px + env(safe-area-inset-bottom))}}
@@ -1404,8 +1421,6 @@ button.m-closed{width:100%;font:inherit;color:inherit;text-align:left;-webkit-ap
 .m-focal.sgx.done{color:var(--ink2);text-decoration:line-through;text-decoration-thickness:1px}
 /* On a phone every quiet press, every field's Save and a row's open control has a whole finger's room, 44 tall. */
 @media (max-width:599px){.m-sug .nu,.nmv .nu,.m-cap>.dn,.m-cap>.nu,.m-acts .lk,.save,.m-rn{min-height:44px}}
-/* On a phone a tile grows to fit, so its chart takes its whole height, never the little a tile with no height leaves it. */
-@media (max-width:599px){.m-tile .ins>.pl,.m-rd.mv .ins>.pl{height:var(--ph)}}
 /* On a phone, Home shows Today first, then the goals. */
 @media (max-width:599px){.hm>.web{display:flex;flex-direction:column;gap:var(--sec)}.hm>.web>.m-today{order:-1}}
 

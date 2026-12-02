@@ -1,12 +1,12 @@
 # What Hydra-OS installs
 
-Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.4.2.
+Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.5.0.
 
 ## The folder
 
 Everything Hydra-OS keeps is in one folder, `~/Hydra-OS`, readable only by you (mode 0700):
 
-- `hydra/`: Hydra-OS's own files: its settings (`config.json`), the list of your pages (`registry.json`), how each read went (`health.json`), its own store of pages (`hydra/store/`, the copies Claude Code loads), its own Python (`hydra/python/`), the `hydra` command and a few small tools (`hydra/bin/`), its log (`hydra/logs/hydra.log`), Home's page, what Claude has learned from your days, which the morning review keeps and you can add to or correct on Dreams' page (`hydra/dreams/`), and the backup it makes before an update.
+- `hydra/`: Hydra-OS's own files: its settings (`config.json`), the list of your pages (`registry.json`), how each read went (`health.json`), its own store of pages (`hydra/store/`, the copies Claude Code loads), its own Python (`hydra/python/`), the `hydra` command and a few small tools (`hydra/bin/`), its log (`hydra/logs/hydra.log`), Home's page, your journal (`hydra/journal/`): your notes, in your own words, and Claude's short reads of them, which the morning review writes from your notes, and what Claude has learned from your days, which the morning review keeps and you can add to or correct on the Journal's page (`hydra/dreams/`), and the backup it makes before an update.
 - `yours/`: what you chose: your goals, your sources, your settings, and any notes you leave for Claude.
 - A folder for each page, such as `goals/` and `learning/`: what that page reads and keeps.
 - `.claude/`: `settings.json` lets Claude run Hydra-OS's own `hydra` command, and lets the morning review write its answers in `hydra/think/answers/`; `settings.local.json` is Claude Code's own list of the plugins turned on in this folder; `launch.json` lets the Claude app's Browser pane open Home.
@@ -14,6 +14,8 @@ Everything Hydra-OS keeps is in one folder, `~/Hydra-OS`, readable only by you (
 ## The plugins
 
 Hydra-OS itself (`hydra`), Goals and Research are Claude Code plugins, installed at local scope in `~/Hydra-OS`, so they're on only in chats in that folder and off in every other chat. Setup installs them from Hydra-OS's own store, `~/Hydra-OS/hydra/store/`, made from the zip the install checked. The one command adds no plugin list to Claude Code. From then on, every update comes only through `hydra update`, and only once its signature checks out (The signing key, below). A page you add later from Home's Shop is installed the same way.
+
+An add-on you added for yourself before Hydra-OS that shares a name with one of its pages, such as your own Finance, would win every chat in `~/Hydra-OS` over Hydra-OS's own page. Setup, a page added from the Shop and each update turn such an add-on off inside `~/Hydra-OS` only, with Claude Code's own `claude plugin disable <name>@<its list> --scope local`, which keeps the setting in `~/Hydra-OS/.claude/settings.local.json`, and say so in one line. It stays on everywhere else, and its own setting is never changed. Taking that page of Hydra-OS's out again (an Undo, or a remove) turns your add-on back on there, with `claude plugin enable <name>@<its list> --scope local`, only when Hydra-OS turned it off; nothing else is touched, and removing Hydra-OS takes the folder's setting with it. On a Mac with no such add-on, nothing is done or said.
 
 ## The two background helpers
 
@@ -70,7 +72,7 @@ Claude reaches your own services only in your chats and in the morning review: t
 
 ## The morning review
 
-Made later, at your yes: on your first day, in a chat in your Hydra-OS folder, Claude asks whether you'd like it, and only at your yes makes a scheduled task in the Claude app, "Hydra-OS morning review", daily at 07:40, whose whole prompt is "Run hydra think and follow what it prints. If there's no hydra command here, stop." It uses a little of your Claude plan each day, and a bit more on Mondays, when Research looks into your goals, in `~/Hydra-OS`, under the fence above. Turn it off on Help, and each run stops at once, with nothing done; ask Claude to turn it off, or remove Hydra-OS, and Claude deletes the task. It never deletes itself. You can pause or delete it in the Claude app, any time.
+Made later, at your yes: on your first day, Claude asks whether you'd like it, and only at your yes moves the chat into your Hydra-OS folder, where it runs, and makes a scheduled task in the Claude app, "Hydra-OS morning review", daily at 07:40, whose whole prompt is "Run hydra think and follow what it prints. If there's no hydra command here, stop." It leaves one suggestion on Home and uses a little of your Claude plan each day, in `~/Hydra-OS`, under the fence above. Research looks into your goals each Monday. Turn it off on Help, and each run stops at once, with nothing done; ask Claude to turn it off, or remove Hydra-OS, and Claude deletes the task. It never deletes itself. You can pause or delete it in the Claude app, any time.
 
 ## No telemetry
 

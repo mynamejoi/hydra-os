@@ -69,7 +69,7 @@ from hydralib import config as cfg  # noqa: E402
 from hydralib import health  # noqa: E402
 
 TIMEOUT = 10
-MAX_ACT = 2 * 1024
+MAX_ACT = 8 * 1024  # a save's body: a journal note's 500 characters, in any script, with room
 MAX_SMALL = 1024
 MAX_LAYOUT = 16 * 1024
 MAX_TILES = 40
@@ -85,7 +85,9 @@ PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".mjs": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml",
          ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif",
-         ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".txt": "text/plain; charset=utf-8"}
+         ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".txt": "text/plain; charset=utf-8",
+         ".mp4": "video/mp4"}  # a video, played one byte range at a time
+RANGE = re.compile(r"bytes=(\d*)-(\d*)")
 # A page that isn't built yet says so, with a Repair button that hands Claude the request: its one script, allowed by
 # its sha256 alone, files {"kind": "repair", "app": <its data-app>} as Home's pages do, and shows the answer's line
 REPAIR_JS = ("document.getElementById('r').onclick=function(){var b=this,s=document.getElementById('s');b.disabled=true;"
@@ -112,6 +114,23 @@ def copy_tag(st):
     within the second its last copy went out is never taken for that copy, as a Last-Modified date's whole seconds
     would take it."""
     return '"%x-%x-%x"' % (st.st_ino, st.st_mtime_ns, st.st_size)
+
+
+def byte_range(header, size):
+    """One range of a file of size bytes, as a video player asks for it ("bytes=0-1", "bytes=500-", "bytes=-500"):
+    (first, last), or None for the whole file (no header, another unit, several ranges, or one the spec says to
+    ignore, its last before its first), or "unmet" for one that starts past the end, answered 416."""
+    m = RANGE.fullmatch((header or "").strip())
+    if not m or not (m.group(1) or m.group(2)):
+        return None
+    if m.group(1):
+        first = int(m.group(1))
+        last = int(m.group(2)) if m.group(2) else size - 1
+        if m.group(2) and last < first:
+            return None
+        return "unmet" if first >= size else (first, min(last, size - 1))
+    n = int(m.group(2))
+    return "unmet" if n == 0 or size == 0 else (max(0, size - n), size - 1)
 
 
 def same_copy(header, tag):
@@ -389,12 +408,28 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
                     tag = copy_tag(st)
                     if same_copy(self.headers.get("If-None-Match"), tag):  # never If-Modified-Since: whole seconds
                         return self.reply(304, b"", store=False, extra=(("ETag", tag),))
-                    data = f.read()
+                    # a video player asks for one range first, and plays only on its 206; a range of an older
+                    # copy (If-Range) gets the whole file instead
+                    span = byte_range(self.headers.get("Range"), st.st_size)
+                    if span and self.headers.get("If-Range", tag).strip() != tag:
+                        span = None
+                    if span == "unmet":
+                        return self.reply(416, b"", store=False, extra=(
+                            ("Content-Range", "bytes */%d" % st.st_size), ("Accept-Ranges", "bytes"), ("ETag", tag)))
+                    if span:
+                        f.seek(span[0])
+                        data = f.read(span[1] - span[0] + 1)
+                    else:
+                        data = f.read()
             except OSError:
                 return self.reply(404, b"not found\n")
             kind = TYPES.get(os.path.splitext(real)[1].lower(), "application/octet-stream")
-            return self.reply(200, data, kind, store=False,
-                              extra=(("ETag", tag), ("Last-Modified", email.utils.formatdate(st.st_mtime, usegmt=True))))
+            extra = (("ETag", tag), ("Last-Modified", email.utils.formatdate(st.st_mtime, usegmt=True)),
+                     ("Accept-Ranges", "bytes"))
+            if span:
+                return self.reply(206, data, kind, store=False, extra=extra + (
+                    ("Content-Range", "bytes %d-%d/%d" % (span[0], span[1], st.st_size)),))
+            return self.reply(200, data, kind, store=False, extra=extra)
 
         # ---- the verbs --------------------------------------------------------------------------------------------
 
@@ -610,10 +645,11 @@ def make_handler(config, timeout=TIMEOUT, budget=act.BUDGET, clock=None):
             """A key's add from the Shop: the page put in the rail, then its setup handed to Claude, as only Claude can
             lead a page's own steps (its sources, its accounts). A page with nothing to set up, its column.json's home
             needing nothing, as Home draws no Set up for it, files none: its first read starts by itself."""
-            line = shop.add(config, key)
+            more = []  # a twin of theirs turned off inside Hydra-OS, said after the add
+            line = shop.add(config, key, said=more)
             if line == "%s is added." % title and shop.setup_filed(config, page, clock()):
-                return "%s %s" % (line, shop.SET_UP % title)
-            return line
+                return " ".join(["%s %s" % (line, shop.SET_UP % title)] + more)
+            return " ".join([line] + more)
 
         def shop_checkout(self, value):
             page = value.get("id") if isinstance(value, dict) else None

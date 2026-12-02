@@ -10,7 +10,7 @@ Each page reads only the sources its own column.json declares, and `hydra setup 
 - **Inbox:** their mail and calendar invites: Gmail and Google Calendar through Claude's own connectors, read only, or a calendar file.
 - **Research:** their own notes dropped on its page, and the public release notes and plugin list it checks.
 - **Content:** each video's views, watch time, clicks and subscribers, from YouTube Studio's own export, as a file.
-- **Home and Dreams:** nothing of their own; they read the other pages.
+- **Home and the Journal:** nothing of their own; they read the other pages.
 
 ## The services
 

@@ -21,16 +21,17 @@ with open(os.path.join(KIT, "icons.json"), encoding="utf-8") as _f:
 
 # Each app's symbol, in the rail's order. Its colour is the stylesheet's own pair, by the app's id.
 APPS = {"goals": "target", "health": "heart", "finance": "wallet", "network": "users", "building": "hammer",
-        "content": "video", "research": "scope", "learning": "scope", "dreams": "moon"}
+        "content": "video", "research": "scope", "learning": "scope", "dreams": "notes"}
 # A page whose id isn't its colour pair's name wears that pair: Research keeps the id learning, in research's colours.
 PAIR = {"learning": "research"}
 PRIVACY = ("Your records stay as files on your Mac, and there's no server of ours. "
            "Claude reads what each page uses, under your own account.")
-POLICY = ("default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self'; "
+POLICY = ("default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self'; media-src 'self'; "
           "font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'")
 TYPES = ("header", "goals", "today", "suggestions", "chart", "note", "list", "table", "questions", "connections", "breakdown", "rows",
          "long")
 ROWS_MOST = 20  # a list or a table draws at most this many rows; its caption says how many more
+WORDS_LONGEST = 500  # a words field's characters at most: its own declared max, up to this (a journal note's)
 ID = re.compile(r"[A-Za-z0-9._:][A-Za-z0-9._:-]{0,63}")  # an action's id field
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 FIXED = ("header", "goals", "questions", "connections")  # never moved, hidden or retitled
@@ -190,6 +191,8 @@ def singular(unit):
     low = first.lower()
     if low == "people":
         one = first[:2] + "rson"
+    elif low in ("children", "men", "women"):
+        one = {"children": "child", "men": "man", "women": "woman"}[low]
     elif low.endswith("ies") and len(low) > 3:
         one = first[:-3] + ("Y" if first[-3:].isupper() else "y")
     elif low.endswith(("sses", "shes", "ches", "xes")):
@@ -274,6 +277,22 @@ def first_window(goal, on, by):
 
 
 RATE_WEEKS, RATE_MONTHS = 4, 3  # a goal said as a rate is read by its last four whole weeks, or three whole months
+OFF_COUNT = {1: "one week", 2: "two weeks", 3: "three weeks", 4: "four weeks"}
+_ISO_DAY = re.compile(r"\d{4}-\d\d-\d\d")
+
+
+def weeks_off(goal):
+    """A goal's weeks off, {its Monday: their reason}: weeks they told Claude they missed for a reason (sick, travel,
+    rest), each left out of what a goal said as a rate a week or a day did and needed, as Goals' own
+    weeks_off reads them."""
+    out, off = {}, goal.get("off")
+    for w in off if isinstance(off, list) else []:
+        week = w.get("week") if isinstance(w, dict) else None  # a day as YYYY-MM-DD, its Monday, and nothing else
+        d = day(week) if isinstance(week, str) and _ISO_DAY.fullmatch(week) else None
+        why = " ".join(str(w.get("why") or "").split()) if isinstance(w, dict) else ""
+        if d is not None and d.weekday() == 0 and why:
+            out[d] = why
+    return out
 
 
 def _month_end(i):
@@ -298,8 +317,9 @@ def rate_reading(goal, entry, last, told=False):
     weeks its page has fully read, Monday to Sunday, against what they needed; for a rate a month, its last three whole
     months. `last` is the last whole day read. {"state", "caption"}: "behind" with fewer than needed and "on" with as
     many or more, "8 of 12, last 4 weeks" ("last week" with one); "started", with its date, before a whole week or
-    month is read. None for a goal not said as a rate, or with no count. `told`: its numbers are told by hand, read on a
-    straight line between them, as an entry with no points is."""
+    month is read. A week off in the window counts in neither, and is said with its reason: "8 of 9, last 4 weeks, one
+    week off: sick"; with every week off, "last 2 weeks off: travel". Numbers told by hand, read on a straight line,
+    keep what was told: only the need drops. None for a goal not said as a rate, or with no count. `told`: its numbers are told by hand, read on a straight line between them, as an entry with no points is."""
     rate, start = goal.get("rate") or {}, goal.get("start") or {}
     n, per, on = rate.get("n"), rate.get("per"), day(start.get("on"))
     value = entry.get("value") if isinstance(entry, dict) else None
@@ -310,27 +330,36 @@ def rate_reading(goal, entry, last, told=False):
         first_i = on.year * 12 + on.month - 1 + (0 if on.day == 1 else 1)
         k = min(RATE_MONTHS, max(0, last_i - first_i + 1))
         end, begin = _month_end(last_i), _month_end(last_i - k)
-        span, needed = "last month" if k == 1 else "last %d months" % k, n * k
+        span, needed, gone = "last month" if k == 1 else "last %d months" % k, n * k, []
     else:
         end = last - _dt.timedelta(days=(last.weekday() + 1) % 7)  # the last Sunday read to its end
         first = on + _dt.timedelta(days=(7 - on.weekday()) % 7)  # the first Monday from its start
         k = min(RATE_WEEKS, max(0, ((end - first).days + 1) // 7))
         begin = end - _dt.timedelta(days=7 * k)  # the Sunday before the span
-        span, needed = "last week" if k == 1 else "last %d weeks" % k, n * k * (7 if per == "day" else 1)
+        off = weeks_off(goal)
+        gone = [m for m in (begin + _dt.timedelta(days=1 + 7 * i) for i in range(k)) if m in off]
+        span = "last week" if k == 1 else "last %d weeks" % k
+        needed = n * (k - len(gone)) * (7 if per == "day" else 1)
     if k < 1:
         return {"state": "started", "caption": ""}
+    why = ", ".join(dict.fromkeys(off[m] for m in gone)) if gone else ""
+    if gone and len(gone) == k:
+        return {"state": "on", "caption": "%s off: %s" % (span, why)}
     points = [(on, start["value"])] + sorted((day(p[0]), p[1]) for p in entry.get("points") or []
                                              if isinstance(p, (list, tuple)) and len(p) == 2 and isinstance(p[0], str)
                                              and day(p[0]) and day(p[0]) >= on and _is_number(p[1]))
     told = told or len(points) == 1  # with no points, nothing says when its count came: a straight line from its start
     if points[-1][0] < last:  # its count as of the last day read, when its points stop short of it
         points.append((last, value))
-    done = max(0, _value_on(points, end, told) - _value_on(points, begin, told))
+    done = max(0, _value_on(points, end, told) - _value_on(points, begin, told)
+               - (0 if told else sum(_value_on(points, m + _dt.timedelta(days=6)) - _value_on(points, m - _dt.timedelta(days=1))
+                                     for m in gone)))  # a straight line between told numbers would spread them into it
     unit = (goal.get("unit") or "").strip()
     sign = bool(unit) and not any(ch.isalnum() for ch in unit)
     done = round(done) if sign or all(float(x).is_integer() for x in (n, start["value"], value)) else round(done, 1)
     said = (amount(done, unit), amount(needed, unit)) if sign else (num(done), num(needed))
-    return {"state": "behind" if done < needed else "on", "caption": "%s of %s, %s" % (said[0], said[1], span)}
+    rest = ", %s off: %s" % (OFF_COUNT[len(gone)], why) if gone else ""
+    return {"state": "behind" if done < needed else "on", "caption": "%s of %s, %s%s" % (said[0], said[1], span, rest)}
 
 
 def goal_line(goal, today):
@@ -550,7 +579,7 @@ def tally(readings):
 
 # The main app's own pages beyond Home (Dreams): the main entry's `apps` names each, it has no registry entry of its
 # own, and it keeps its record under <root>/hydra/<id>.
-OWN_PAGES = {"dreams": {"title": "Dreams", "accent": 235, "icon": "moon"}}
+OWN_PAGES = {"dreams": {"title": "Journal", "accent": 235, "icon": "notes"}}  # the Journal, grown from Dreams: its code name stays
 
 
 def registry_apps(root):
@@ -589,7 +618,7 @@ def sources_of(root):
 
 # Where a suggestion would show while they said no to the morning review: yours/settings.json's "review" is false.
 # Missing (not asked yet) or true changes nothing.
-REVIEW_OFF = "Suggestions start with the morning review. It uses some of your Claude plan each morning."  # what, then the cost
+REVIEW_OFF = "Suggestions start with the morning review. It uses a little of your Claude plan each morning."  # what, then the cost
 PAGE_REMOVE_ASK = "Remove %s? Its records go to the Trash, so you can take them back."  # asked on the page, in Remove's place
 REVIEW_ON = '<button type="button" class="alt" data-do="review" data-fields=\'{"on": true}\' data-then="hide">Turn on</button>'  # then how: on the page
 
@@ -771,6 +800,17 @@ def field(ident, label, placeholder, maxlength=120, hint="done", label_cls="", s
         head, esc(ident), maxlength, hint, ' placeholder="%s"' % esc(placeholder) if placeholder else "",
         ' data-short="%s"' % esc(short) if short else "", ' aria-label="%s"' % esc(aria) if aria and not label else "",
         '<button type="button" class="save">%s</button>' % esc(button) if button else "")
+
+
+def action_field(app, act, undo, takes, ident, label, placeholder, most, fixed=None, label_cls="", aria="", short=""):
+    """One action's words field outside a page's blocks (Home's Today's journal line): typed words saved by `act`,
+    with the fields in `fixed` sent beside them, then what the app said with Undo by `undo` for ten seconds; `takes`
+    names what Undo sends. Its look is the entry field's."""
+    return '<div class="ent"%s><div class="mf">%s</div>%s</div>' % (
+        _attrs(id=ident, data_app=app, data_act=act, data_undo=undo or "", data_takes=takes or "",
+               data_fixed=json.dumps(fixed or {}, separators=(",", ":"))),
+        field(ident + "-i", label, placeholder, max(1, min(WORDS_LONGEST, int(most))), label_cls=label_cls, aria=aria, short=short),
+        saved_line(ident + "-u"))
 
 
 def saved_line(ident, undo=True):
@@ -1218,7 +1258,7 @@ def question(q, app_id, tag="", accent=None, words=None, ident=None, tint_app=No
     head = '<p class="tag">%s</p>' % esc(tag) if tag else ""
     if kind == "words":
         try:
-            most = max(1, min(120, int(q.get("max") or 120)))
+            most = max(1, min(WORDS_LONGEST, int(q.get("max") or 120)))
         except (TypeError, ValueError):
             most = 120
         unit = plain(q.get("unit"))
@@ -1313,19 +1353,20 @@ def _axis_px(text):
     return sum(_GLYPHS.get(c, 9.9) for c in text)
 
 
-def _today_room(t, first, last, due=None, ends=False):
-    """The narrowest axis, in px, on which "Today", centred at t (0 to 1 across the plot), clears the start's day
-    `first` at the left edge and the end's words `last` by 6px: at the right edge, or, for a goal that lands after its
-    due day, at that day's line `due`, ending there when `ends`, else centred on it. None where no axis drawn gives it
-    room: its line marks it alone."""
-    gap, half = 6, TODAY_PX / 2
-    rooms = [(_axis_px(first) + gap + half, t)]
+def _today_room(t, first, last, due=None, ends=False, at_end=False):
+    """The narrowest axis, in px, on which "Today" at t (0 to 1 across the plot), centred on its line or, `at_end`,
+    ending there as a session picture's does, clears the start's day `first` at the left edge and the end's words
+    `last` by 6px: at the right edge, or, for a goal that lands after its due day, at that day's line `due`, ending
+    there when `ends`, else centred on it. None where no axis drawn gives it room: its line marks it alone."""
+    gap = 6
+    left, right = (TODAY_PX + 6, 0) if at_end else (TODAY_PX / 2, TODAY_PX / 2)  # how far Today reaches each side of its line
+    rooms = [(_axis_px(first) + gap + left, t)]
     if due is None:
-        rooms.append((_axis_px(last) + gap + half, 1 - t))
+        rooms.append((_axis_px(last) + gap + right, 1 - t))
     else:
         w = _axis_px(last)
         reach = (w + 6, 0) if ends else (w / 2, w / 2)  # how far the end's words reach left and right of their line
-        rooms += [(half, 1 - t), (reach[0] + gap + half, due - t) if t < due else (reach[1] + gap + half, t - due)]
+        rooms += [(right, 1 - t), (reach[0] + gap + right, due - t) if t < due else (reach[1] + gap + left, t - due)]
     need = max(px / share if share > 0 else math.inf for px, share in rooms)
     return math.ceil(need) if need <= WIDEST_AXIS else None
 
@@ -1683,6 +1724,33 @@ def place_of(root):
     if not (-90 <= got["lat"] <= 90 and -180 <= got["lon"] <= 180):
         return None
     return {"lat": got["lat"], "lon": got["lon"]}
+
+
+# A page's first-open tip: one or two sentences at the top of its main, in the page's own words, what the page is for
+# and the one thing to do there (most often, what to tell Claude). Its words are its header data's "tip", which the
+# page may pick as it builds, else its stock layout.json's "tip". It shows on the page's first open, until it's closed
+# with Got it or the page goes after it has been up five seconds, and is kept as the page's first-visit walkthrough,
+# seen (POST /api/walkthrough, yours/settings.json's "walkthroughs"), under the main app's id for a main app's page,
+# as its presses are. While it's up no other tip shows, and a page with a tip draws no first-visit hint.
+OPEN_TIP_LONGEST = 160
+OPEN_TIP_DONE = "Got it"
+
+
+def open_tip(header=None, layout=None):
+    """A page's first-open tip: its header data's "tip", else its stock layout.json's, as one plain run of words of at
+    most 160 characters; "" for none."""
+    for doc in (header, layout):
+        said = plain(doc.get("tip")) if isinstance(doc, dict) else ""
+        if 0 < len(said) <= OPEN_TIP_LONGEST:
+            return said
+    return ""
+
+
+def open_tip_html(page, text):
+    """The tip at the top of a page's main, for the kit's script, which keeps it seen under `page`, the id the page's
+    first-visit walkthrough is kept by."""
+    return ('<div class="t m-otip" role="note" data-otip="%s"><p>%s</p><button type="button" class="cta" data-otip-close>%s</button></div>'
+            % (esc(page), esc(text), esc(OPEN_TIP_DONE)))
 
 
 # Tips, not a tour. A page's own tips
@@ -2133,7 +2201,7 @@ RULES = {
 LINE_MOST, BECAUSE_MOST = RULES["limits"]["tile_line"], RULES["limits"]["because"]
 LEARNING = "Learning your usual: %d %s to go"  # a reading's line before it has its usual
 # Words that keep their capital after a colon: names of days, months, pages and Claude, and "I".
-NAMED = {"I", "Claude", "Hydra-OS", "Home", "Goals", "Research", "Dreams", "Wellbeing", "Finance", "People", "Content",
+NAMED = {"I", "Claude", "Hydra-OS", "Home", "Goals", "Research", "Dreams", "Journal", "Wellbeing", "Finance", "People", "Content",
          "Building", "Inbox", "Shop", "Help", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"} | set(FULL_MONTHS)
 
 
@@ -2327,7 +2395,7 @@ def section(title, body, ident, own=True, label="", block=None):
 
 
 def tile_row(cards, n=None):
-    """Cards in a row, sharing one height: three to a row, or `n` of them. From 600 to 899 they're halves, and under 600
+    """Cards in a row, sharing one height: three to a row, or `n` of them. From 720 to 899 they're halves, and under 720
     one column."""
     return '<div class="m-row"%s>%s</div>' % (' style="--n:%d"' % n if n else "", "".join(cards))
 
@@ -2398,9 +2466,13 @@ def _month_words(d, today):
 
 
 def _axis(first, now, last, today_at):
-    """A picture's axis: its first period, Today at its line while it's inside, and its last."""
+    """A picture's axis: its first period, Today ending at its line while it's inside and the axis has room for it
+    beside the two (_today_room; on a narrower one, a phone's or a short goal's, its line marks it alone), and its
+    last."""
+    room = _today_room(float(today_at) / 100, first, last, at_end=True) if now else None
     return ('<p class="axl" aria-hidden="true"><span style="left:0">%s</span>%s<span style="right:0">%s</span></p>' % (
-        esc(first), '<span class="c now" style="left:%s%%">Today</span>' % today_at if now else "", esc(last)))
+        esc(first), '<span class="c now rm" style="left:%s%%;--room:%dpx">Today</span>' % (today_at, room) if room else "",
+        esc(last)))
 
 
 def sessions_picture(pic, today):
@@ -2770,6 +2842,7 @@ class Page(object):
         self.apps = registry_apps(root) if root else {}
         self.sources = [s for s in (sources_of(root) if root else []) if s["app"] == self.app]
         self.settings = settings_of(root) if root else {"appearance": "sun", "phone": False, "suggestions": True, "review": None}
+        self.layout = layout if isinstance(layout, dict) else {}  # its stock layout: its first-open tip's fallback words
         self.marked = marked(root, self.now) if root else {}  # the suggestions marked Not useful, left out everywhere
         self.today_pick = today_pick(root) if root else {"suggest": None, "question": None}  # Today's on Home, shown there alone
         after = moment(self.say.get("stale_after")) if self.say else None
@@ -2839,7 +2912,7 @@ class Page(object):
         out = ('<section class="m-hd" data-block="%s"><h1 class="crumb"><a href="/" target="_top">Home</a><i aria-hidden="true">/</i>'
                '<span>%s</span></h1>%s%s%s%s</section>') % (esc(block["id"]), esc(self.title), "".join('<p class="sub">%s</p>' % esc(t) for t in lines),
                                                              '<p class="sub swhy">%s</p>' % esc(why) if why else "", do,
-                                                             first_visit(data.get("hint"), "%s-page" % self.app, "sub hint"))
+                                                             "" if self._otip_words() else first_visit(data.get("hint"), "%s-page" % self.app, "sub hint"))
         return out, {"id": block["id"], "title": self.title, "says": label if label is not None else (lines[0] if lines else ""), "figures": [], "items": []}
 
     def _goals(self, block, data):
@@ -2974,7 +3047,7 @@ class Page(object):
             raise KitError("an entry's action has one words field, and %r has none" % name)
         about = data.get("entry") if isinstance(data.get("entry"), dict) else {}
         try:
-            most = max(1, min(120, int(words.get("max") or 120)))
+            most = max(1, min(WORDS_LONGEST, int(words.get("max") or 120)))
         except (TypeError, ValueError):
             most = 120
         fixed = about.get("fixed") if isinstance(about.get("fixed"), dict) else {}
@@ -3074,7 +3147,9 @@ class Page(object):
         """An item's own buttons:
         its `acts`, each {"action", "words", "fields"}, at most three. The action is one the app declares for a button
         (confirm "undo" or "read-back", never one that is only an undo), its words plain and at most 60 characters, and
-        its fields only those the action declares, each an id, a listed choice or a day. Drawn as Goals' "Set it aside"
+        its fields only those the action declares, each an id, a listed choice or a day; with `aria`, plain and at most 80
+        characters, the name a screen reader gives it, where its words alone don't say which row it acts on ("Not
+        waiting" read as "Not waiting: Dana Reyes"). Drawn as Goals' "Set it aside"
         is, which the kit's script saves: a card's first tinted and the rest quiet, a row's all quiet. In the list card (look "quiet") each is quiet words, and on its lead row (look "lead") the first is the card's one
         button; both come with no wrapper, for the row's end."""
         most = 3
@@ -3094,6 +3169,9 @@ class Page(object):
             words = plain(a.get("words"))
             if not words or len(words) > 60:
                 raise KitError("a button's words are plain text of at most 60 characters, and %s's aren't" % item.get("id"))
+            aria = plain(a.get("aria")) if a.get("aria") is not None else None
+            if aria is not None and not 0 < len(aria) <= 80:
+                raise KitError("a button's aria is plain text of at most 80 characters, and %s's isn't" % item.get("id"))
             fields = {} if a.get("fields") is None else a.get("fields")
             spec = decl.get("fields") if isinstance(decl.get("fields"), dict) else {}
             if not isinstance(fields, dict):
@@ -3107,7 +3185,7 @@ class Page(object):
                         item.get("id"), k, v, decl["name"]))
             kind = ("cta" if n == 0 else "lk") if look == "lead" else "lk" if look == "quiet" else "cta" if n == 0 and card else "alt"
             out.append('<button type="button" class="%s"%s>%s</button>' % (kind, _attrs(
-                data_app=self.acts_app, data_act=decl["name"], data_fixed=json.dumps(fields, separators=(",", ":"), ensure_ascii=False),
+                aria_label=aria, data_app=self.acts_app, data_act=decl["name"], data_fixed=json.dumps(fields, separators=(",", ":"), ensure_ascii=False),
                 data_undo=decl.get("undo") or None, data_confirm="read-back" if decl.get("confirm") == "read-back" else None), esc(words)))
         return "".join(out) if look else '<p class="lact">%s</p>' % "".join(out)
 
@@ -3455,6 +3533,9 @@ class Page(object):
             name = '<div><p class="nm">%s</p>%s</div>' % (esc(plain(r["title"])), quiet)
         mid = '<p class="%s">%s</p>' % ("fd q" if r.get("quiet") is True else "fd", esc(line)) if line else ""
         mid += m_cap(r.get("when"), r.get("link"))
+        aside = plain((r.get("aside") or {}).get("text")) if isinstance(r.get("aside"), dict) else ""
+        if aside:  # a line of Claude's under it, marked as Claude's: the Journal's read of an area
+            mid += '<p class="m-aside">%s%s</p>' % (who(), esc(aside))
         if r.get("weeks"):
             mid += week_strip(r["weeks"], r.get("weeks_label"))
         # Its one action in a wrapper of its own (the card's one button, on the lead row), the others in the row's
@@ -3471,11 +3552,13 @@ class Page(object):
         their count, opening in place.
 
         data  {"line": the 20px line, "entry": {"label", "placeholder", "aside"}, "rows": [row], "watching": {"title",
-               "rows"}, "fold": {"title", "rows"}, "caption": one quiet line, "empty": {"line"} with no rows, "night": true
+               "rows"}, "fold": {"title", "rows"}, "caption": one quiet line, "empty": {"line"} with no rows, or "slot":
+               {"title", "line"}, a dashed place pointing to the chat, "night": true
                for Dreams' night glass, "button": true when the lead row's first action is the card's one button, "says":
                what the summary says of it when say.json has no insight for it}
         row   {"id", "title", "under": a quiet line under the title, "line": the finding, "quiet": true when the line is
-               a state ("First look Monday."), "link": its source (out_link) with "when", its day; "weeks": 26 marks and
+               a state ("First look Monday."), "link": its source (out_link) with "when", its day; "aside": {"text"}, a
+               line of Claude's under it, marked as Claude's; "weeks": 26 marks and
                "weeks_label" (week_strip); "right": the caption at its end; "acts": its actions, quiet words but for the
                card's one button; "label": what the summary and a tap's focus get, else its title}"""
         bid = block["id"]
@@ -3494,6 +3577,8 @@ class Page(object):
         out = '<h2 class="h hh" id="h-%s">%s</h2>%s%s' % (esc(bid), esc(block.get("title", "")), said, self._entry(block, data, look="m"))
         if rows:
             out += '<div class="m-rows">%s</div>' % "".join(self._row(bid, r, lead=data.get("button") is True and n == 0) for n, r in enumerate(rows))
+        elif isinstance(data.get("slot"), dict) and plain(data["slot"].get("title")):  # while it's empty, the dashed place for what comes
+            out += slot(plain(data["slot"]["title"]), plain(data["slot"].get("line")))
         elif plain(empty.get("line")):
             out += '<p class="m-line m-none">%s</p>' % esc(plain(empty["line"]))
         if wrows:
@@ -3585,9 +3670,12 @@ class Page(object):
         chip = self._chip()
         if chip:
             rest.insert(0, chip)
+        otip = self._otip()
+        if otip:  # first, over the next step: what the page is for, once
+            rest.insert(0, otip)
         header = self.data.get("header") if isinstance(self.data.get("header"), dict) else {}
-        body = "%s\n<main class=\"pg m\">\n%s\n</main>" % (head, "\n".join(rest + [footer(
-            self.now, last=self._remove_row(), data_to=day(header.get("to")) if isinstance(header.get("to"), str) else None, stale=self.stale)]))
+        body = "%s\n<main class=\"pg m\">\n%s\n</main>" % (head, "\n".join(rest + [footer(built_at=
+            None if self.new else self.now, last=self._remove_row(), data_to=day(header.get("to")) if isinstance(header.get("to"), str) else None, stale=self.stale)]))
         summary = {
             "contract": "summary/v1", "app": self.app, "built_at": self.now.isoformat(timespec="seconds"), "as_of": self.as_of,
             "headline": (self.say or {}).get("headline", "") if not self.new else self.home.get("line", ""),
@@ -3635,6 +3723,18 @@ class Page(object):
             return next_step({"text": NEXT_FINISH % (self.title, self.title)}, self.app, setup=True)
         head = self.data.get("header")
         return next_step(head.get("next"), self.app) if isinstance(head, dict) else ""
+
+    def _otip_words(self):
+        """The page's first-open tip's words (open_tip), whether or not it's been seen."""
+        return open_tip(self.data.get("header") if isinstance(self.data, dict) else None, self.layout)
+
+    def _otip(self):
+        """The page's first-open tip, while its first-visit walkthrough isn't seen, kept under the main app's id for a
+        main app's page; "" for none, and for a page built with no root."""
+        words = self._otip_words()
+        if not words or not self.root or self.acts_app in self.settings.get("walkthroughs", []):
+            return ""
+        return open_tip_html(self.acts_app, words)
 
     def _chip(self):
         """The page's next step (_next_step), made once: the band under it says what shows there instead of asking."""

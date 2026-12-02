@@ -33,6 +33,7 @@ FILES = {  # each file, relative to <root>: its contract's name and the version 
     os.path.join("yours", "layouts", "home.json"): ("yours", 1),
     os.path.join("hydra", "shop", "bought.json"): ("bought", 1),
 }
+TWIN_WAIT = 280  # seconds from the start for the twin step, inside an older update's 300 for migrate
 FREE_WAIT = 180  # seconds from the start for the free pages: an older update gives its migrate 300
 STEPS = {}  # {(contract name, from version): a function from that version's document to the next one's}; none at 1.0.0
 
@@ -108,6 +109,8 @@ def main(argv=None):
         first_run_kept(os.path.abspath(args.root))
     if not args.check and os.environ.get("HYDRA_FREE_PAGES") != "update":  # an update with no free-pages step of its own
         free_pages(os.path.abspath(args.root), started + FREE_WAIT)
+    if not args.check:  # every update, whichever core runs it: its own update.py has no such step
+        twin_step(os.path.abspath(args.root), started + TWIN_WAIT)
     return 0
 
 
@@ -145,6 +148,25 @@ def free_pages(root, deadline):
         return
     if done:
         print("Free pages: %s." % ", ".join("%s %s" % (name, how) for name, how, _v in done))
+
+
+def twin_step(root, deadline=None):
+    """An add-on of theirs from another marketplace that shares a page's name, turned off inside Hydra-OS only, so
+    a home set up before setup did it gets it too (hydralib/twins.py). Best effort: whatever happens, the update goes
+    on."""
+    try:
+        from hydralib import claude as cl, config as cfg, registry, twins
+        config = cfg.load(root)
+        titles = {a["id"]: a.get("title") or a["id"] for a in registry.read(root).get("apps", [])
+                  if isinstance(a, dict) and isinstance(a.get("id"), str) and a.get("kind") != "main"}
+        lines = twins.turn_off(cl.step_claude(config), root, titles, config.get("claude_config", ""),
+                               deadline=deadline)
+        twins.keep(root, lines)  # the next Hydra-OS chat says it once: an older core keeps these lines in its log alone
+    except Exception:  # noqa: BLE001 (a twin never stops an update)
+        print("Other add-ons weren't checked this time.")
+        return
+    for line in lines:
+        print(line)
 
 
 if __name__ == "__main__":

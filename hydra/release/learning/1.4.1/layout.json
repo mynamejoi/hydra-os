@@ -1,8 +1,0 @@
-{
- "contract": "layout/v1",
- "blocks": [
-  {"id": "header", "type": "header", "width": "full", "fixed": true},
-  {"id": "looking", "type": "rows", "width": "full", "title": "Looking into", "data": "looking", "entry": "add-project"},
-  {"id": "connections", "type": "connections", "width": "full", "fixed": true}
- ]
-}
