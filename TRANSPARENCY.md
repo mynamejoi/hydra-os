@@ -1,6 +1,6 @@
 # What Hydra-OS installs
 
-Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.4.1.
+Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.4.2.
 
 ## The folder
 

@@ -215,13 +215,10 @@
   ],
   "foot": "Paid once, updates included. Works with your own Claude plan.",
   "core": {
-    "version": "1.4.1",
-    "zip": "hydra-1.4.1.zip",
-    "sha256": "d4ea00c038d27ef21f64ba53e263a5aca3062afabf2f77326a7a45cb7dd8939d",
-    "notes": [
-      "Names under every icon on the left, so each page is easy to find.",
-      "The Shop says when Hydra-OS needs an update before a page can update."
-    ]
+    "version": "1.4.2",
+    "zip": "hydra-1.4.2.zip",
+    "sha256": "36ec840a808a7861155d52a46f5ddba660b5d74b506bafad382bfcc62dd4de6e",
+    "notes": []
   },
   "support": {
     "email": "joey.stevenson72300@gmail.com",

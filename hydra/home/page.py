@@ -932,16 +932,17 @@ def notes_for(version):
 
 def whats_new(root, apps):
     """(version, lines) once after an update: setup keeps the installed version as seen (yours/settings.json's whats_new),
-    so a first install shows nothing, and an update shows what's new until it's seen. After an update from the version
-    before, that version's own lines; after a jump over several, each version's first line since the one seen, newest
-    first, three at most, so no version's news is missed. None otherwise."""
+    so a first install shows nothing, and an update shows what's new until it's seen: the lines of the one version since
+    the one seen that has any, as after an update from the version before; after a jump over several with news, each
+    one's first line, newest first, three at most, so no version's news is missed. None when none since has any, as
+    from 1.4.1 to 1.4.2, which has no notes."""
     have = installed(apps)
     seen = (kit.read_json(os.path.join(root, "yours", "settings.json"), {}) or {}).get("whats_new")
     if not isinstance(seen, str) or not seen or seen == have:
         return None
     since, upto = kit._vt(seen), kit._vt(have)
     between = sorted(((kit._vt(v), lines) for v, lines in changelog() if since and upto and lines and since < kit._vt(v) <= upto), reverse=True)
-    lines = [got[0] for _, got in between[:3]] if len(between) > 1 else notes_for(have)
+    lines = [got[0] for _, got in between[:3]] if len(between) > 1 else between[0][1] if between else notes_for(have)
     return (have, lines) if lines else None
 
 

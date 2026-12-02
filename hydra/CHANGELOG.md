@@ -2,6 +2,10 @@
 
 Each version's notes, newest first. Home's What's new shows them once, after an update: a version's first three lines after an update from the one before it, or, after a jump over several, each version's first line, newest first, three at most.
 
+## 1.4.2
+
+Nothing changes for a home that updates. Setting up asks for the first goal in the same chat, with three examples to pick from.
+
 ## 1.4.1
 
 - **Names under every icon on the left, so each page is easy to find.**

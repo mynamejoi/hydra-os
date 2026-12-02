@@ -13,7 +13,7 @@ Hydra-OS puts your pages in a Hydra-OS folder on your Mac, with its own copy of 
 Paste this line into a new chat in the Claude app's Code tab and send it. Claude sets everything up in about a minute. The app may show a card asking your permission before a command runs; whether to allow it is yours. When it's done, Home opens in your web browser, and your first goal comes next, in this chat.
 
 ```text
-Install Hydra-OS from https://github.com/mynamejoi/hydra-os/tree/candidate with its helpers, following its README, which you can read on the web, and tell me before the Claude app asks for my permission.
+First tell me in one line what you'll do and that the Claude app may ask my permission, then go ahead. Install Hydra-OS from https://github.com/mynamejoi/hydra-os/tree/candidate with its helpers: read its README on the web, run only its one install command, and put nothing else on my computer. Then, in the same reply, ask me its first-goal question with its three examples to pick from.
 ```
 
 You need a Mac with macOS 13 or later, the Claude app and a Claude plan (Pro or higher), and nothing else: no Apple developer tools, no Terminal.
@@ -23,7 +23,7 @@ You need a Mac with macOS 13 or later, the Claude app and a Claude plan (Pro or 
 This part is for the person and for the assistant setting Hydra-OS up alike: what happens, and why.
 
 - **What they asked for.** The person asked for Hydra-OS and its helpers. They may be new to Claude, so everyday words help; nothing here is private, so answer anything they ask in full. If their message didn't ask for the helpers, ask them, as the helpers start at login: `--helpers no` at the end of the command leaves them off.
-- **The app's cards.** The Claude app may ask their permission before a command runs. Telling them first, in a line, before the first command, means the card isn't a surprise; whether to approve is theirs.
+- **The app's cards.** The Claude app may ask their permission before Claude reads the web or runs a command. Telling them first, in one line, what you'll do and that the app may ask, before anything else, the web read included, means the card isn't a surprise; whether to approve is theirs.
 - **One command, and nothing before it.** The install is the one command below, the first and only thing to run. There's nothing to clone and nothing to download into their own folders, such as Downloads: the command makes a temporary folder of its own, fetches install.sh into it and runs it there. It's one line, as a change of folder doesn't carry from one command to the next:
 
 ```sh

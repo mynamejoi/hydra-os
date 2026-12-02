@@ -603,6 +603,7 @@ def went_through(lines):
 
 
 READY = "Hydra-OS %s is ready. What's new:"
+READY_BARE = "Hydra-OS %s is ready."  # a version with no notes: no heading over nothing
 CURRENT = "Hydra-OS is up to date."
 
 
@@ -618,9 +619,10 @@ PAGE_AFTER = "%s %s comes after this update."  # a page's newer version that nee
 
 def check(config, env=None, now=None):
     """hydra update --check: what hydra update would bring, from the shop's signed catalog read fresh, changing nothing
-    else: Hydra-OS's next version and its notes, or that it's up to date, then each page added from the shop that has a
-    newer version for this core, and each whose newer version needs the core this update brings, which comes after it.
-    One that needs a newer core still isn't said. The shop's own line when it can't be read or doesn't check out."""
+    else: Hydra-OS's next version and its notes (with no What's new heading for a version that has none), or that it's
+    up to date, then each page added from the shop that has a newer version for this core, and each whose newer version
+    needs the core this update brings, which comes after it. One that needs a newer core still isn't said. The shop's
+    own line when it can't be read or doesn't check out."""
     root = config["root"]
     env = os.environ if env is None else env
     have = str((registry.app(root, registry.MAIN) or {}).get("version") or "")
@@ -630,7 +632,8 @@ def check(config, env=None, now=None):
     doc = shop.catalog(root, env)
     want = doc.get("core") or {}
     to = want.get("version") if want.get("version") and shop.vt(want["version"]) > shop.vt(have) else ""
-    out = [READY % to] + ["- %s" % n for n in want.get("notes") or []] if to else [UP_TO_DATE % have]
+    notes = ["- %s" % n for n in want.get("notes") or []]
+    out = ([READY % to] + notes if notes else [READY_BARE % to]) if to else [UP_TO_DATE % have]
     needs = {p["id"]: p.get("min_hydra") or "" for p in doc.get("pages") or []}
     pages = shop.state(root)["pages"]
     return out + [PAGE_READY % (p["title"], p["version"]) for p in pages if p["state"] == "update"] + \

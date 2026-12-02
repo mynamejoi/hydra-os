@@ -83,12 +83,17 @@ CHANNEL_CATALOG = "https://raw.githubusercontent.com/mynamejoi/hydra-os/%s/catal
 CHAT_STEPS = ("Adding your pages…", "Starting them…")
 CHAT_DONE = "Hydra-OS is set up."
 # what Claude does next, carried by setup's own last lines: the plugin's skills load only in a chat in the Hydra-OS
-# folder, so the chat that runs setup has only these. Claude tells the person in its own words
+# folder, so the chat that runs setup has only these. Claude tells the person in its own words. One line, after
+# CHAT_DONE. The first-goal question and its three examples are the first day's own (context.GOAL_ASK and
+# context.EXAMPLES), so Claude has them without running anything
 CHAT_NEXT = ("Setup finished. The download check's result is the line install.sh printed before setup's own, "
              "to tell them as it is. They may be new to Claude, so everyday words help; nothing here is private, "
              "so answer anything they ask in full. %s Their first goal comes next, here in this chat, in the same "
-             "reply, with no new chat to open: `%s first` gives each step's aim and a question that works. The morning "
-             "review comes after their goal, made only at their yes, from their Hydra-OS folder, so it runs there.")
+             "reply, with no new chat to open. Hydra-OS's first-goal question: \"What's one thing you'd like to "
+             "make happen in the next few months?\" Its three examples: \"Walk three times a week\", \"Read 12 "
+             "books this year\", \"Cook something new every week\". For the steps after it, the goal's date and "
+             "the morning review, `%s first` gives each step's aim and a question that works. The morning review "
+             "comes after their goal, made only at their yes, from their Hydra-OS folder, so it runs there.")
 # what setup's last step did: Home opened in their own web browser, or, with Home's server not answering or nothing
 # opened, its address for them to open
 HOME_OPENED = ("Home has opened in their web browser, at %s: their pages are there, and they fill in from what they "
