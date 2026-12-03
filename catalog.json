@@ -215,9 +215,9 @@
   ],
   "foot": "Paid once, updates included. Works with your own Claude plan.",
   "core": {
-    "version": "1.6.0",
-    "zip": "hydra-1.6.0.zip",
-    "sha256": "0891c1d0c875a139a68ac076ae5467485479a42c54a7a6d6d911637060862ab8",
+    "version": "1.6.1",
+    "zip": "hydra-1.6.1.zip",
+    "sha256": "c5194ab66ac3cf8aa636da66420f8be3b1ebb270a1f0bf3dc314cc2081b1c417",
     "notes": [
       "A cleaner look on every page, and each part fits the space it's given, from a narrow window to a wide one.",
       "The Journal shows your five newest notes, with the rest under Older notes.",

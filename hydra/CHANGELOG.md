@@ -2,6 +2,10 @@
 
 Each version's notes, newest first. Home's What's new shows them once, after an update: a version's first three lines after an update from the one before it, or, after a jump over several, each version's first line, newest first, three at most.
 
+## 1.6.1
+
+Two fixes to 1.6.0's look, with nothing new to show: a page's first-visit tip is never marked seen before it shows, and the Shop's Get button reads clearly in dark.
+
 ## 1.6.0
 
 - **A cleaner look on every page, and each part fits the space it's given, from a narrow window to a wide one.**

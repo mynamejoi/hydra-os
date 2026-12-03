@@ -710,8 +710,8 @@ section.shop .sc[data-state=in-rail] .act0,section.shop .sc[data-state=update] .
 /* Get <Page> for its price: the hero's strongest element, a solid fill in the page's own colour, its words white at
    4.5:1 or better (in dark, a darker mix of the colour), 44px tall. */
 .sp1 [data-get]{min-height:2.75rem;padding:0 1.5rem;background:color-mix(in srgb,var(--c) 84%,var(--deep));color:var(--on-fill);font:var(--hl);letter-spacing:var(--hl-k)}
-:root[data-theme=dark] .sp1 [data-get]{background:color-mix(in srgb,var(--c) 60%,var(--deep))}
-@media (hover:hover){.sp1 [data-get]:hover{background:color-mix(in srgb,var(--c) 72%,var(--deep))}:root[data-theme=dark] .sp1 [data-get]:hover{background:color-mix(in srgb,var(--c) 52%,var(--deep))}}
+:root[data-theme=dark] .sp1 [data-get]{background:color-mix(in srgb,var(--c) 40%,var(--deep))}  /* its light label 4.5:1 or better on every page's fill */
+@media (hover:hover){.sp1 [data-get]:hover{background:color-mix(in srgb,var(--c) 72%,var(--deep))}:root[data-theme=dark] .sp1 [data-get]:hover{background:color-mix(in srgb,var(--c) 32%,var(--deep))}}
 .sp1 [data-refund]{margin-top:.5rem}
 .sp1 [data-reads]{display:none}  /* on a page's own Shop page, What it needs says what it connects, so the hero doesn't (the mirror pass) */
 .sp1 [data-keyslot]{min-height:10rem}  /* the key's room in the hero from the first paint, before the Shop's script moves the key into it, so nothing shifts */

@@ -607,7 +607,9 @@
       if (!es.some(e => e.isIntersecting) || tipHeld) return;
       io.disconnect(); write('hydra-tip-at', Date.now()); write(mine, [...seen, id]); addEventListener('pagehide', tell);
     }, { threshold: 0.6 });
-    io.observe(tipLine);
+    /* watched only once the page's own scripts have run, so a hold that one of them sets, as Home's does while an
+       arrival is said, comes before the tip can be kept as seen */
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => io.observe(tipLine), { once: true }); else io.observe(tipLine);
     const done = $('[data-tip-close]', tipLine);
     if (done) done.addEventListener('click', () => {
       tell(); tipLine.hidden = true;
