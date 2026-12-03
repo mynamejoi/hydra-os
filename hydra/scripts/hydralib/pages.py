@@ -15,7 +15,9 @@ page is as new as what it's drawn from.
   done), or `hydra/home/today.json` (Home's pick for Today, which a page leaves off): the app's
   `scripts/page.py --record <record>`, from its installed release. Home's own pick is never Home's own input.
 
-Each build is at most once a second for each page, never two at once, and stopped after 30 seconds. Home's goes past
+Each build is at most once a second for each page, never two at once, and stopped after 30 seconds. A build skipped
+because the build lock is taken (an update, or another build) builds nothing and counts for nothing: an app's page is
+built at the first ask after, and the background check tries Home and Dreams again at its next run. Home's goes past
 that limit when anything it reads changed after its last build started, told to the nanosecond, so a press on a page or
 a save in the chat within the second is never served the page from before it; with nothing changed, the limit holds. A
 failure leaves the last page standing. Builds run with config.json's python, run_env's environment and only the system's PATH, so
@@ -217,7 +219,8 @@ def _due(key):
 def _own(config, name, newest):
     """Run one of the main plugin's own pages' fresh(root) (Home's, Dreams'), at most once a second, or at once when
     what it reads (newest(), to the nanosecond) changed after its last build started. Returns True when it ran and
-    ended cleanly."""
+    ended cleanly, None when the build lock was taken (an update, or another build), so nothing ran and the caller may
+    try again, and False otherwise."""
     main = registry.app(config["root"], registry.MAIN)
     mine = name == HOME or name in ((main or {}).get("apps") or [])  # Home always; another when the release has it
     folder = os.path.join(main["root"], name) if main and main.get("root") and mine else ""
@@ -232,7 +235,7 @@ def _own(config, name, newest):
             _LAST[key] = time.monotonic()  # this build is the second's own
         with build_lock(config["root"]) as held:
             if not held:  # an update is putting files in place: the last page stands until it's done
-                return False
+                return None
             _SAW[key] = seen
             code = "import sys; sys.path.insert(0, sys.argv[1]); import page; page.fresh(sys.argv[2])"
             return _run(config, ["-c", code, folder, config["root"]], folder)
@@ -242,14 +245,15 @@ def home(config):
     """Run Home's own fresh(root), at most once a second, or at once when anything Home reads (home_newest, to the
     nanosecond) changed after its last build started: a press on Help straight after it was built, a helpers row that
     changed later in its own step, a save in the chat. Dreams' home.json is brought up to its memory first, so a line
-    told or forgotten on Dreams' page reaches Home. Returns True when it ran and ended cleanly."""
+    told or forgotten on Dreams' page reaches Home. Returns what _own does: True when it ran and ended cleanly, None
+    when the build lock was taken."""
     dreams.fresh_home(config["root"])
     return _own(config, HOME, lambda: home_newest(config["root"], ns=True))
 
 
 def dreams_page(config):
     """Run Dreams' own fresh(root), as Home's: at once when its memory, its state or what draws its rail changed after
-    its last build started, so a line told or forgotten shows on the page that told it."""
+    its last build started, so a line told or forgotten shows on the page that told it. Returns what _own does."""
     return _own(config, dreams.APP, lambda: dreams_newest(config["root"], ns=True))
 
 
@@ -275,10 +279,17 @@ def app(config, app_id, force=False):
     with _BUILD:
         if not force and not stale(config["root"], app_id, entry["record"]):  # built while this one waited
             return False
-        if not _due((config["root"], app_id)):
+        key = (config["root"], app_id)
+        last = _LAST.get(key)
+        if not _due(key):
             return False
         with build_lock(config["root"]) as held:
-            if not held:  # an update is putting files in place: the last page stands until it's done
+            if not held:  # an update is putting files in place: the last page stands until it's done, and this
+                # skipped build isn't the second's own, so the first ask after the update builds the page
+                if last is None:
+                    _LAST.pop(key, None)
+                else:
+                    _LAST[key] = last
                 return False
             return _run(config, ["scripts/page.py", "--record", entry["record"]], entry["root"])
 
@@ -350,12 +361,12 @@ class Freshener:
         dreams.fresh_home(root)  # first, so a line told or forgotten on Dreams' page is a change Home's check sees
         newest = home_newest(root)
         if newest > self.home_seen or time.monotonic() - self.home_at >= HOME_EVERY:
-            home(self.config)
-            self.home_seen, self.home_at = max(newest, home_newest(root)), time.monotonic()
+            if home(self.config) is not None:  # a taken lock built nothing: the next check tries again
+                self.home_seen, self.home_at = max(newest, home_newest(root)), time.monotonic()
         newest = dreams_newest(root)
         if newest > self.dreams_seen or time.monotonic() - self.dreams_at >= HOME_EVERY:
-            dreams_page(self.config)
-            self.dreams_seen, self.dreams_at = max(newest, dreams_newest(root)), time.monotonic()
+            if dreams_page(self.config) is not None:
+                self.dreams_seen, self.dreams_at = max(newest, dreams_newest(root)), time.monotonic()
         for a in registry.read(root).get("apps", []):
             if a.get("kind") != "main":
                 app(self.config, a.get("id"))

@@ -44,9 +44,29 @@ HEALTH_CALL = re.compile(r"\b(diagnos\w*|disorders?|depress\w*|anxiety|anxious|i
                          r"thinner|heavier|skinny)\b|\bweigh(?:ed|s)? in\b", re.I)
 POUNDS = re.compile(r"\bpounds?\b", re.I)  # a weight, but for the money area's own reads
 SECOND = re.compile(r"[.!?]\s+\S")  # a second sentence
-# what a note never keeps: an address, a number to reach anyone, a key or a home folder (Dreams' own list, but for a
-# bare site name, which a plain sentence about their day may hold)
+# what a note never keeps: an address, a number to reach anyone, a key or a home folder (Dreams' own list, but for its
+# rule for a site's name, which SITE below holds more narrowly)
 PRIVATE = dreams.PRIVATE[:-1]
+# a site's name, which the route's own list of endings may lack ("made-up.example", "kids.museum", "bakery.shop"): a
+# dotted name whose ending, all lowercase or all capitals, is a country's two letters or three letters or more, but a
+# file's type. So "Node.js" (no country's), "app.py", "the slides.pdf" and a missed space before a capitalised word
+# ("the book.Then") are kept.
+COUNTRIES = ("ac ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bm bn bo br bs bt bw by bz ca "
+             "cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg er es et eu fi fj fk fm fo "
+             "fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it "
+             "je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mg mh mk ml mm mn "
+             "mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps "
+             "pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sk sl sm sn so sr ss st su sv sx sy sz tc td tf tg th tj "
+             "tk tl tm tn to tr tt tv tw tz ua ug uk us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw").split()
+# a file's type people name in a journal: documents, sheets, slides, pictures, sound, video, archives and code, the
+# few that are a site's ending too (md, mobi, mov, py, rs, zip) taken as the file
+FILE_TYPES = ("pdf txt rtf doc docx odt pages md epub mobi xls xlsx csv tsv ods numbers ppt pptx odp key jpg jpeg png "
+              "gif heic heif webp svg tif tiff bmp psd raw wav aif aiff flac aac ogg opus mov mkv avi webm zip rar dmg "
+              "pkg iso tar tgz html htm css scss json xml yaml yml toml ini cfg log py rs cpp hpp java swift sql ipynb "
+              "jsx tsx vue mjs cjs lock plist").split()
+SITE = re.compile(r"(?<![\w-])(?<![\w-]\.)[\w-]+(?:\.[\w-]+)*\.(?!(?:%s)(?![a-z]))(%s|[a-z]{3,})(?!\.?[\w-])"
+                  % ("|".join(FILE_TYPES), "|".join(COUNTRIES)), re.I)  # a run of dots may come before it, as "So..."
+SITE_SAID = "A note can't keep a website's name. If a dot joins two words, put a space after it."
 
 
 class Refused(Exception):
@@ -127,12 +147,15 @@ def read_rows(root):
 
 def note_words(said):
     """Their words as the journal keeps them: typed words as the route takes them (one line, no control character,
-    link, key or home folder), up to WORDS_MOST, with no address or number to reach anyone; Refused otherwise."""
+    link, key or home folder), up to WORDS_MOST, with no address, number to reach anyone or site's name (SITE);
+    Refused otherwise."""
     from . import act as route  # lazily: the route's own rule for typed words, so the script refuses what it refuses
     line = route.words(said, WORDS_MOST) if isinstance(said, str) else None
     if line is None or any(rx.search(line) for rx in PRIVATE):
         raise Refused("A note is one plain line of %d characters at most, with no address, link or number to reach "
                       "anyone." % WORDS_MOST)
+    if any(m.group(1).islower() or m.group(1).isupper() for m in SITE.finditer(line)):  # "book.Then": a missed space
+        raise Refused(SITE_SAID)
     return line
 
 
@@ -208,7 +231,9 @@ ASK = ("Then the journal: for each area under \"journal\", one read of how thing
        "\"...\", \"move\": \"...\"}]. read: one sentence of at most twenty-five words, to them as \"you\", on what "
        "their notes show; because: what in their notes shows it; move: one small step they could take next. Plain and "
        "kind, and never a health judgment: no diagnosis, condition, symptom, medication or therapy, and nothing about "
-       "their body, weight or food. No names of people or places, and no address or number to reach anyone. An area "
+       "their body, weight or food. No names of people or places, and no address or number to reach anyone. In a read, "
+       "its because and its move, a date is the date alone, as \"Nov 30\", never with its weekday; a weekday alone, as "
+       "\"on Saturday\", is only for a day ahead. An area "
        "whose last_read is not_right: they said it wasn't right, so write a different read or none. An empty list is "
        "right when their notes don't show anything yet.")
 
@@ -228,11 +253,13 @@ def _given(root):
     return {a: v for a, v in areas.items() if isinstance(v, dict)} if isinstance(areas, dict) else {}
 
 
-def step_data(root):
+def step_data(root, today=None):
     """The areas for the review: each with READ_AFTER notes or more, and a newer note than its last review was given,
     or a read marked not right that no review was told of yet, with how many notes it has, its newest notes (the day
     and their words) and its last read. [] when no area needs one, so a night with nothing new gives the review
-    nothing more to read, and a review that wrote none for an area isn't asked again until a new note comes."""
+    nothing more to read, and a review that wrote none for an area isn't asked again until a new note comes. A note's
+    day is in the pages' one form, as of today (the review's own day), never with its weekday."""
+    today = today or datetime.date.today()
     mine, last, told = notes(root), {r["area"]: r for r in reads(root)}, _given(root)
     out = []
     for area in areas(root):
@@ -242,7 +269,7 @@ def step_data(root):
         if len(got) < READ_AFTER or (seen.get("note") == got[-1]["id"] and not wrong):
             continue
         x = {"area": area, "count": len(got),
-             "notes": [{"day": dreams.wday(_day(n.get("at")) or datetime.date.today()), "words": n["words"]}
+             "notes": [{"day": dreams.day_words(_day(n.get("at")) or today, today), "words": n["words"]}
                        for n in got[-GIVEN_MOST:]]}
         if area in last:
             x["last_read"] = {"read": last[area].get("read"), "not_right": bool(last[area].get("not_right"))}
@@ -270,8 +297,13 @@ def asked(root):
     return now
 
 
+# a weekday's name run into a month and its day: a read keeps the date alone, as every page gives one
+RUN_IN = re.compile(r"\b(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?\.?,?\s+"
+                    r"(?=(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b)", re.I)
+
+
 def _clean(text, most, area=None):
-    t = " ".join(text.split()) if isinstance(text, str) else ""
+    t = RUN_IN.sub("", " ".join(text.split())) if isinstance(text, str) else ""
     if not 1 <= len(t) <= most or any(rx.search(t) for rx in dreams.PRIVATE) or HEALTH_CALL.search(t) \
             or dreams.EMOJI.search(t) or SECOND.search(t.rstrip(".!?")) or (area != "money" and POUNDS.search(t)):
         return None

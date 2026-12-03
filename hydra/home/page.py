@@ -76,10 +76,10 @@ LINES = os.path.join(HERE, "lines.json")  # about ninety short public-domain lin
 # Claude, and the sky while no city is set.
 TIPS = (
     {"id": "home-goals", "block": "goals", "sel": ".m-band a.g", "text": "Your goal is here. Claude keeps it up to date.", "when": "first-visit", "done": "Got it"},
-    {"id": "home-asks", "block": "today", "sel": ".m-tq .ask", "text": "Answer here. It saves on the page, no chat needed.", "when": "data"},
-    {"id": "home-review", "block": "", "sel": ".m-today p.sgx", "text": "This came from this morning's review.", "when": "after-review"},
+    {"id": "home-asks", "block": "today", "sel": ".m-tq .ask", "text": "Today's question saves on the page, no chat needed.", "when": "data"},
+    {"id": "home-review", "block": "today", "sel": ".m-today p.sgx", "text": "This came from this morning's review.", "when": "after-review"},
     {"id": "home-shop", "block": "", "sel": ".rail a.shop", "text": "The Shop has more pages to add.", "when": "day-2"},  # day two's only tip: start tiny
-    {"id": "home-grow", "block": "", "sel": ".web .m-tile", "text": "Want a new chart or new data on any page? Ask Claude, in the chat.", "when": "day-3"},
+    {"id": "home-grow", "block": "apps", "sel": ".web .m-tile", "text": "Want a new chart or new data on any page? Ask Claude, in the chat.", "when": "day-3"},
     {"id": "home-sky", "block": "", "sel": ".head .orb.sun, .head .orb.moon", "text": "Your sky can follow your sun. Tell Claude your city.", "when": "day-3"},
     # the first goal's line under the band, kept as seen as these are, and never drawn as a tip (landed())
     {"id": "home-first-goal", "block": "goals", "sel": ".m-band a.g", "text": "Your first goal is on Home. Each morning, Claude suggests one step toward it.",
@@ -192,6 +192,8 @@ def tips(model):
     reviewed = ran_today(root, model["now"])
     return [t for t in TIPS if t["id"] not in seen and t["id"] != LANDED_TIP and kit.tip_due(t, model["now"].date(), since, reviewed=reviewed)
             and not (t["id"] == "home-goals" and (LANDED_TIP in seen or landed(model)))  # the first goal's moment says it
+            and not (t["id"] == "home-goals" and not model["goals"]["goals"])  # a tip stands by its part: no goal, no goal's tip
+            and not (t["id"] == "home-review" and (model.get("suggestion") or {}).get("state") == "empty")  # nothing came from a review
             and not (t["id"] == "home-sky" and model["place"]) and not (t["id"] == "home-asks" and not daily_question(model))
             and not (t["id"] == "home-shop" and not set(model.get("sold") or ()) - set(model["apps"]))
             and not (t["id"] == "home-review" and since is not None and (model["now"].date() - since).days < 2)]
@@ -634,7 +636,7 @@ ASK_FIRST = ("asks, once you have a goal", "How it went, in your own words. Your
 ASK_MOVES = "Your answer updates your progress."
 # The journal, on Today: one optional line under the goal question, and on a day with no goal question due, Today's
 # question is how they're doing. Each saves a note to the journal (the main app's note, with Undo), the "thoughts" area.
-MORE = ("Anything else on your mind?", "A few words, then Return")  # its label says where it goes
+MORE = ("Anything else on your mind?", "A few words")  # its label says where it goes
 HOW = "How are you doing?"
 HOW_SAYS = ("Your answer goes in your journal.", "In your journal.")  # before it's answered, and after
 JOURNAL_MOST = 500
@@ -742,7 +744,7 @@ def how_are_you(model):
     if said:
         return '%s<div class="ask done"><p class="q">%s</p><p class="said">%s%s</p></div>%s' % (
             kit.says("asked"), esc(HOW), kit.who("You said"), esc(said["words"]), kit.m_cap(HOW_SAYS[1]))
-    return '%s%s%s' % (kit.says("asks"), kit.action_field("hydra", "note", "unnote", "row", "e-how", HOW, "A few words, then Return", JOURNAL_MOST,
+    return '%s%s%s' % (kit.says("asks"), kit.action_field("hydra", "note", "unnote", "row", "e-how", HOW, "A few words", JOURNAL_MOST,
                                                          label_cls="q", fixed={"area": "thoughts", "from": "today"}), kit.m_cap(HOW_SAYS[0]))
 
 
@@ -789,7 +791,7 @@ def page_tile(t, model):
     move = home.get("move") if isinstance(home.get("move"), dict) and home["move"].get("text") else None
     said = READING if t["reading"] else kit.capital(move["text"] if move else home.get("line") or "")  # every tile line starts with a capital
     days = home.get("days") if isinstance(home.get("days"), dict) else None
-    pic = kit.chart(days, to=model["today"], label_on_line=True, group=True, says=days.get("says")) if charted(days) else ""
+    pic = kit.chart(days, to=model["today"], group=True, says=days.get("says")) if charted(days) else ""  # "Your usual" in the key, as a page has it (T14): on its line it crossed a bar
     href = kit.page_link(move.get("link")) if move else None
     words = kit.MOVE_DO.get(href.rpartition("#")[2]) if href and "#" in href else None
     if words and not t["reading"]:  # the move's one button: older data's "Add a newer file"
@@ -839,11 +841,11 @@ def pages(model):
         add = (kit.add_tile(ADD_PAGE[0], slot["line"] if slot else ADD_PAGE[1], "/shop/?p=%s" % slot["id"] if slot else "/shop/") if shop
                else '<div class="t add m-add">%s<b>%s</b><span class="how">%s</span></div>' % (kit.icon("plus"), esc(ADD_PAGE[0]), esc(kit.GOAL_LINE)))
         return ('<section class="m-sec" data-block="apps" aria-labelledby="h-apps"><div class="lane"><h2 class="h plate" id="h-apps">Your pages</h2>'
-                '<div class="dayw"><p class="plate day" aria-live="polite"></p></div></div>%s</section>') % kit.tile_row(tiles + [add])
+                '<div class="dayw"><p class="plate day" aria-live="polite"></p></div></div>%s</section>') % kit.tile_row(tiles + [add], n=2 if len(tiles) == 1 else None)  # one tile and the add place share the row (H7)
     if slot:
         strip = kit.add_strip(slot["line"], slot["symbol"], slot["id"], {"words": SEE_SHOP, "href": "/shop/?p=%s" % slot["id"]})
     else:
-        strip = kit.add_strip(NO_PAGE, "apps")
+        strip = kit.add_strip(NO_PAGE, "apps", go={"words": "Open the Shop", "href": "/shop/"})  # the line that points to the Shop opens it (H10)
     return kit.section("", strip, "add", label="Pages you can add", block="apps")
 
 
@@ -1091,6 +1093,7 @@ def help_page(model):
                 '<p class="act0"><button type="button" class="cta" id="rep-copy">Copy</button></p></div>'
                 '<p class="said" id="rep-said" role="status" aria-live="polite"></p>', ident="report"),
             row("Repair", HELP_ROWS["repair"], '<button type="button" class="cta" data-do="repair" data-fields=\'{"app": ""}\'>Repair</button>'),
+            # a beginner looks for privacy in Help: its row stays, beside the foot's link
             row("Privacy", HELP_ROWS["privacy"], '<a class="cta" href="/privacy/" target="_top">Read it</a>')]
     support = kit.shop_support(model.get("root"))
     if support:  # the catalog's support block: questions to its address
@@ -1102,12 +1105,14 @@ def help_page(model):
     items = "".join('<details class="qa" id="q-%s"><summary>%s</summary><p class="ha">%s</p></details>' % (i, esc(t), esc(a)) for i, t, a in asked)
     body = ('<section data-block="header" class="hph"><h1 class="crumb"><a href="/" target="_top">Home</a><i aria-hidden="true">/</i><span>Help</span></h1>'
             '<p class="sub">%s</p></section>\n<main class="pg hp">\n'
-            '<section class="t sec" data-block="help" aria-label="Help"><ul class="hrows">%s</ul></section>\n'
-            '<section class="t sec" data-block="answers" aria-labelledby="h-questions"><h2 class="hq0" id="h-questions">Questions</h2>%s</section>\n'
-            '<p class="t rm"><button type="button" class="alt" data-do="remove" data-fields=\'{"confirm": true}\' data-yes="Remove" '
-            'data-question="%s">Remove Hydra-OS\u2026</button></p>\n'
-            '<div class="t foot ai">%s</div>\n</main>\n%s') % (
-        esc(HELP_LINE), "".join(rows), items, esc(REMOVE_ASK), "".join("<p>%s</p>" % esc(t) for t in kit.SHOP_AI), kit.footer(model["now"], privacy=True))
+            '<section class="t sec" data-block="help" aria-labelledby="h-help"><h2 class="h" id="h-help">Your Hydra-OS</h2><ul class="hrows">%s</ul></section>\n'
+            '<section class="t sec" data-block="answers" aria-labelledby="h-questions"><h2 class="h" id="h-questions">Questions</h2>%s</section>\n'
+            '</main>\n%s') % (
+        esc(HELP_LINE), "".join(rows), items,
+        # one foot: the two lines about Claude, how fresh, then Remove Hydra-OS… as its last quiet line
+        kit.footer(model["now"], privacy=True, lines=kit.SHOP_AI, last=(
+            '<p class="rm"><button type="button" class="alt" data-do="remove" data-fields=\'{"confirm": true}\' data-yes="Remove" '
+            'data-question="%s">Remove Hydra-OS\u2026</button></p>') % esc(REMOVE_ASK)))
     return kit.document("help", "Help", body, accent=205, built_at=model["now"].isoformat(timespec="seconds"), run="by-hand",
                         as_of=model["now"].isoformat(timespec="seconds"), appearance=model["settings"]["appearance"], place=model["place"],
                         scripts=("/home/help.js",), rail=kit.rail(model["apps"], "help", None if model.get("root") is None else model["root"]))
@@ -1164,12 +1169,14 @@ def privacy_page(model):
     para = lambda text: '<p class="ha">%s</p>' % esc(text)
     body = ('<section data-block="header" class="hph"><h1 class="crumb"><a href="/" target="_top">Home</a><i aria-hidden="true">/</i><span>Privacy</span></h1>'
             '<p class="sub">Your records stay as files on your Mac. There\'s no server of ours.</p></section>\n<main class="pg hp">\n'
-            '<section class="t sec" data-block="privacy" aria-label="Privacy">%s</section>\n<div class="t foot ai">%s</div>\n</main>\n%s') % (
+            '<section class="t sec" data-block="privacy" aria-label="Privacy">%s</section>\n</main>\n%s') % (
         sec("What stays on your Mac", para("Your goals, notes, answers and every page's records stay in Hydra-OS, in your home folder "
                                             "(~/Hydra-OS). We never receive them."))
         + sec("What Claude reads", '<p class="ha">%s <a href="%s" data-open rel="noopener noreferrer">%s</a></p>' % (
             esc("When Claude helps you, in your chat or in the morning review, it reads what each page uses, under your own Claude account, "
-                "as in any Claude chat. Anthropic's privacy policy covers that:"), esc(ANTHROPIC_PRIVACY), esc(ANTHROPIC_PRIVACY))
+                "as in any Claude chat. Anthropic's privacy policy covers that:"), esc(ANTHROPIC_PRIVACY),
+            # the address without its https://www., the same place in fewer characters (the mirror pass)
+            esc(re.sub(r"^https?://(www\.)?", "", ANTHROPIC_PRIVACY)))
             + para("The morning review uses a little of your Claude plan each morning, and more as you add pages."))
         + sec("Page by page", '<ul class="hl">%s</ul>' % "".join("<li><b>%s:</b> %s%s</li>" % (esc(p[0]), esc(p[1]), '<ul class="hl">%s</ul>' % "".join(
             "<li>%s</li>" % esc(t) for t in p[2]) if len(p) > 2 else "") for p in PRIVACY_PAGES))
@@ -1178,7 +1185,7 @@ def privacy_page(model):
                                "your Mac. \"Copy a report\" on the Help page shares only how Hydra-OS is running, never your records, and shows "
                                "you all of it before you copy it." % log))
         + sec("Removing Hydra-OS", para("Choose Remove Hydra-OS\u2026 at the foot of Help. %s" % remove)),
-        "".join("<p>%s</p>" % esc(t) for t in kit.SHOP_AI), kit.footer(model["now"]))
+        kit.footer(model["now"], lines=kit.SHOP_AI))  # one foot: the two lines about Claude, then how fresh
     return kit.document("privacy", "Privacy", body, accent=205, built_at=model["now"].isoformat(timespec="seconds"), run="by-hand",
                         as_of=model["now"].isoformat(timespec="seconds"), appearance=model["settings"]["appearance"], place=model["place"],
                         rail=kit.rail(model["apps"], "privacy", model.get("root")))
@@ -1186,9 +1193,11 @@ def privacy_page(model):
 
 def home_page(model):
     built = model["now"].isoformat(timespec="seconds")
-    body = "%s\n<main class=\"m hm\">\n%s%s%s\n%s\n</main>\n%s%s" % (head(model), updates(model), next_step(model), web(model),
-                                                         kit.footer(model["now"], privacy=True), kit.tips_html("home", tips(model)),
+    body = "%s\n<main class=\"m hm\">\n%s%s%s\n%s\n</main>\n%s" % (head(model), updates(model), next_step(model), web(model),
+                                                         kit.footer(model["now"], privacy=True),
                                                          '<template id="nsi-chat">%s</template>' % kit.icon("message"))  # the arrival chip's mark, for home.js
+    due = [t for t in tips(model) if t["id"] != "home-grow" or "m-tile" in body]  # the tiles' tip, when there are tiles
+    body = kit.with_tip("home", due, body)  # its one tip due, in place beside its part
     return kit.document("home", "Home", body, accent=205, built_at=built, run="by-hand", as_of=built, appearance=model["settings"]["appearance"],
                         contract="home/v3", scripts=("/home/home.js",), place=model["place"], rail=kit.rail(model["apps"], "home", model.get("root")))
 
@@ -1257,8 +1266,10 @@ def build(root, now=None):
     head, cards = kit.shop_body(kit.catalog(model["apps"], root, every=True), model["goals"]["goals"], installed=model["apps"],
                                 have=kit.bought(root), foot=kit.shop_doc(root).get("foot"), privacy=shop_privacy(), support=kit.shop_support(root),
                                 pending={a for a in just_installed(root, model["apps"])  # Set up, while its column can't say it has none
-                                         if a not in model["apps"] or kit.needs_setup(column_of(model["apps"][a]))})
-    shop = kit.document("shop", "Shop", "%s\n<main class=\"pg\">\n%s\n</main>\n%s" % (head, cards, kit.footer(model["now"])), accent=205,
+                                         if a not in model["apps"] or kit.needs_setup(column_of(model["apps"][a]))},
+                                lines_card=False)  # its lines in its one foot, as Help's and Privacy's
+    shop = kit.document("shop", "Shop", "%s\n<main class=\"pg\">\n%s\n</main>\n%s" % (
+        head, cards, kit.footer(model["now"], lines=kit.shop_lines(kit.shop_doc(root).get("foot")))), accent=205,
                         built_at=built, run="by-hand", as_of=built, appearance=model["settings"]["appearance"], place=model["place"],
                         scripts=("/home/shop.js",), rail=kit.rail(model["apps"], "shop", root))
     privacy = privacy_page(dict(model, root=root))  # written once its two facts are in

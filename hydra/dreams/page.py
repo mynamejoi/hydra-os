@@ -8,7 +8,8 @@ memory.json, state.json), with the kit's rows block:
                          once their pages are added: the newest note's words and day, then Claude's one-sentence read
                          once it has one (after about five notes), marked as Claude's and ending in its move, with a
                          quiet "Not right?". While there are no notes, a dashed place pointing to the chat.
-  Your notes             the newest first, each its day, its words and its area.
+  Your notes             the newest first, each its day with its area under it, and its words; the five newest in view,
+                         the rest of the newest twenty under "Older notes".
   What Claude noticed    each learned line with what it's based on and a quiet "Not right?", what's still being
                          watched, and one field to add something Claude should know, on night glass.
 
@@ -58,17 +59,21 @@ LEARNED = ("pattern", "preference")  # what Claude has learned; a question is st
 STAYS = "How things are going, in your own words, and what Claude noticed."  # the privacy sentence is Home's and Help's
 FROM = "Your pages and your answers, read with no internet during your morning review."
 NOTES_FROM = "Your notes, from Home's Today and the chat."
-# The journal's areas, in order: Goals and Thoughts always, the others once their page is added.
-AREAS = (("goals", "Goals", None), ("thoughts", "Thoughts", None), ("health", "Health", "health"), ("projects", "Projects", "building"),
-         ("money", "Money", "finance"))
+# The journal's areas, in order: Goals and Thoughts always, the others once one of their pages is added, as the core's
+# journal names them (hydralib/journal.py's AREA_APP): Projects with Building or Content.
+AREAS = (("goals", "Goals", ()), ("thoughts", "Thoughts", ()), ("health", "Health", ("health",)),
+         ("projects", "Projects", ("building", "content")), ("money", "Money", ("finance",)))
 GOING, NOTES, NOTICED = "How things are going", "Your notes", "What Claude noticed"
 NOTHING_YET = "Nothing yet."
+NOTES_NONE = "Each note you write shows here, newest first."
 EMPTY = ("Your journal starts with a few words.", "Answer Today's question on Home, or tell Claude how things are going, in the chat.")
 WORDS_MOST, READ_MOST, MOVE_MOST = 500, 200, 120  # characters at most, as the core keeps them: a note, a read, its move
 OVERVIEW_MOST = 160  # the overview's newest words, at most, cut at a word with an ellipsis; Your notes have them whole
 MORE_NOTES = "The newest %d of %d."
+NOTES_SHOWN, OLDER_NOTES = 5, "Older notes"  # the newest in view; the rest under a fold
 NOTE_ID, READ_ID = re.compile(r"j-[0-9a-f]{6}"), re.compile(r"r-[0-9a-f]{6}")
 ENTRY = "Add something Claude should know"
+ENTRY_LIKE = "Like 'No calls on Fridays'"  # inside the field, an example: its label is shown over it
 NOT_RIGHT = "Not right?"
 WATCHING = "Still watching"
 WATCHING_NONE = "Nothing yet."
@@ -119,10 +124,10 @@ def journal(root):
 
 
 def areas(root):
-    """The areas the person has, [(id, name)]: Goals and Thoughts always, Health, Projects and Money once health,
-    building or finance is in the registry."""
+    """The areas the person has, [(id, name)]: Goals and Thoughts always, Health, Projects and Money once one of
+    their pages is in the registry (health; building or content; finance)."""
     apps = kit.registry_apps(root) if root else {}
-    return [(a, name) for a, name, app in AREAS if app is None or app in apps]
+    return [(a, name) for a, name, need in AREAS if not need or any(app in apps for app in need)]
 
 
 def notes(root):
@@ -208,16 +213,23 @@ def data(rec, root=None, today=None):
     out = {"header": {"line": STAYS},
            "going": {"rows": going, "says": "How things are going, by area."} if written or read else
                     {"rows": [], "slot": {"title": EMPTY[0], "line": EMPTY[1]}, "says": EMPTY[0]},
-           "list": {"night": True, "entry": {"label": ENTRY, "placeholder": ENTRY}, "rows": rows,
+           "list": {"night": True, "entry": {"label": ENTRY, "placeholder": ENTRY_LIKE}, "rows": rows,
                     "watching": {"title": WATCHING, "rows": watching}, "empty": {"line": LEARNED_NONE},
                     "says": "What Claude noticed about you."},
            "connections": {"rows": [{"line": NOTES_FROM, "icon": "notes"}, {"line": FROM, "icon": "moon"}]}}
+    if not written:  # its empty state, quiet: the first block's says how a first note comes
+        out["notes"] = {"rows": [], "empty": {"line": NOTES_NONE}, "says": NOTES_NONE}
     if written:  # the person's notes, newest first
         newest = list(reversed(written))[:kit.ROWS_MOST]
         names = dict((a, n) for a, n, _ in AREAS)
-        out["notes"] = {"rows": [{"id": n["id"], "title": said_on(n["at"], today), "line": n["words"], "right": names[n["area"]], "label": names[n["area"]]}
-                                 for n in newest], "says": "Your notes, newest first.",
+        # each note's day with its area under it, its words beside them (J6); the five newest in view and the rest of
+        # the newest twenty under a fold, so the page keeps its length (J3)
+        rows = [{"id": n["id"], "title": said_on(n["at"], today), "under": names[n["area"]], "line": n["words"], "label": names[n["area"]]}
+                for n in newest]
+        out["notes"] = {"rows": rows[:NOTES_SHOWN], "says": "Your notes, newest first.",
                         "caption": MORE_NOTES % (len(newest), len(written)) if len(written) > len(newest) else ""}
+        if rows[NOTES_SHOWN:]:
+            out["notes"]["fold"] = {"title": OLDER_NOTES, "rows": rows[NOTES_SHOWN:], "preview": ""}  # its count says enough
     return out
 
 

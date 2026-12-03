@@ -2,6 +2,14 @@
 
 Each version's notes, newest first. Home's What's new shows them once, after an update: a version's first three lines after an update from the one before it, or, after a jump over several, each version's first line, newest first, three at most.
 
+## 1.6.0
+
+- **A cleaner look on every page, and each part fits the space it's given, from a narrow window to a wide one.**
+- **The Journal shows your five newest notes, with the rest under Older notes.**
+- **When a page hasn't had a new read, each part says so, not only its foot.**
+- **Each page's tab says where you are, with Hydra-OS's own mark.**
+- **The Shop shows what each page looks like, by day or by night.**
+
 ## 1.5.0
 
 - **Your Journal: how things are going, in your own words, with Claude's short read once there's enough.**

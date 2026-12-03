@@ -106,6 +106,14 @@ class Kind:
 
     def for_page(self, root, app, now=None):
         """One page's marks as the morning review is given them: its newest 10, each {"text", "why", "at"}, `at` its
-        day."""
+        day in the pages' one form, "Nov 30"."""
+        from . import dreams  # lazily: the one date form is Dreams'
+        today = (now or datetime.datetime.now().astimezone()).date()
+
+        def day(at):
+            try:
+                return dreams.day_words(datetime.date.fromisoformat(str(at)[:10]), today)
+            except ValueError:
+                return str(at)[:10]
         mine = [m for m in self.read(root, now) if m["app"] == app]
-        return [{"text": m["text"], "why": m["why"], "at": m["at"][:10]} for m in mine[:REVIEW_MOST]]
+        return [{"text": m["text"], "why": m["why"], "at": day(m["at"])} for m in mine[:REVIEW_MOST]]

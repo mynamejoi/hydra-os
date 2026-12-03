@@ -41,7 +41,7 @@ STATES_ONLY = ("finance", "health", "network", "inbox")  # money, the body and p
 KINDS = ("pattern", "question")
 ID = re.compile(r"m-[0-9a-f]{6}")
 MON = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-WD = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 # The rules every line from the review passes (Dreams' own, held since it began): never advice on health or money, never
 # a figure, a reading of the body or of money, a digit, anything private, an emoji or a long dash, at most ten words.
@@ -132,12 +132,24 @@ def norm(s):
     return " ".join(re.findall(r"[a-z]+", str(s).lower()))
 
 
-def wday(d):
-    return "%s, %s %d" % (WD[d.weekday()], MON[d.month - 1], d.day)
+def given_day(on, today):
+    """A day as the review is given it: its date in the pages' one form, and its weekday apart, since a pattern may be
+    about one; never the two run together."""
+    return {"day": day_words(on, today), "weekday": WEEKDAYS[on.weekday()]}
 
 
 def short(d):
     return "%s %d" % (MON[d.month - 1], d.day)
+
+
+def day_words(d, today):
+    """A day in every page's one date form: "Jan 25", the day always kept, with its year only when it's a year or more
+    from today, either way: "Jan 25, 2025". No weekday for a day gone by."""
+    try:
+        on, back = today.replace(year=today.year + 1), today.replace(year=today.year - 1)
+    except ValueError:  # February 29
+        on, back = today.replace(year=today.year + 1, day=28), today.replace(year=today.year - 1, day=28)
+    return short(d) + (", %d" % d.year if d >= on or d <= back else "")
 
 
 @contextlib.contextmanager
@@ -242,11 +254,12 @@ def read_state(root):
 def based_on(x, days, now):
     """What a line is based on, in code: a pattern's days seen of those kept, a question's first day, or the day they
     said it."""
-    added = _day_of(x.get("added")) or now.date()
+    today = now.date()
+    added = _day_of(x.get("added")) or today
     if x.get("ev") == "said":
-        return "You told Claude this on %s." % short(added)
+        return "You told Claude this on %s." % day_words(added, today)
     if x["kind"] == "question":
-        return "Watching since %s %s." % (WD[added.weekday()], short(added))
+        return "Watching since %s." % day_words(added, today)
     filed = {d["day"] for d in days}
     seen = len([s for s in x.get("seen") or [] if s in filed]) or 1
     return "Seen on %d of the last %d days." % (seen, max(len(filed), seen))
@@ -339,12 +352,13 @@ def step(root, now=None):
         _keep_day(root, digest(root, now))
     days = history(root)
     mem = read_memory(root)
-    data = {"today": wday(now.date()), "days_kept": len(days),
-            "days": [{"day": wday(_day_of(d["day"]) or now.date()), "pages": d["pages"]} for d in days],
+    today = now.date()
+    data = {"today": day_words(today, today), "days_kept": len(days),
+            "days": [dict(given_day(_day_of(d["day"]) or today, today), pages=d["pages"]) for d in days],
             "memory": [{"id": x["id"], "kind": x["kind"], "line": x["line"], "from": x.get("ev") or "record"}
                        for x in mem["lines"]]}
     from . import journal  # lazily: the journal keeps its notes under this lock
-    areas = journal.step_data(root)
+    areas = journal.step_data(root, today)
     journal.asked(root)  # kept for its save
     if areas:  # only an area with enough of their notes is given, so a read comes only once it has them
         data["journal"] = areas

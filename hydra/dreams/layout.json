@@ -1,6 +1,6 @@
 {
   "contract": "layout/v1",
-  "tip": "This is your journal: how things are going, in your own words. Answer Today's question on Home, or tell Claude, and it shows here.",
+  "tip": "This is your journal: how things are going, in your own words, and what Claude noticed about you.",
   "blocks": [
     {"id": "header", "type": "header", "fixed": true},
     {"id": "going", "type": "rows", "title": "How things are going", "data": "going"},

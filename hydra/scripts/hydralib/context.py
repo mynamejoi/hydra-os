@@ -45,7 +45,11 @@ DAY_CLOSE = ("That's everything for today. Tomorrow, open the Claude app. By 7:4
              "something, or ask 'what is this?' about anything on the page.")
 DAY_CLOSE_OFF = ("That's everything for today. Any time: tell me a new goal, say 'done' when you finish something, or "
                  "ask 'what is this?' about anything on the page.")
+# the move's line, said before the folder change, so they read why before the app shows its card
 MOVE = "I'm moving this chat into your Hydra-OS folder, so I can save things for you."
+# the app moves the chat as this turn ends, and the review is made there at their next message: the cue, after the
+# folder change, asks for it
+MOVE_CUE = "When the app has moved this chat, say OK and I'll finish setting up your morning review."
 NOT_ON = "The morning review isn't on yet. Help shows it, and you can ask me about it any time."
 # the Claude app often holds its scheduled-task tools back until ToolSearch loads them: looked for before the no-tool path
 LOOK = 'First load the Claude app\'s scheduled-task tool with ToolSearch, searching for "scheduled task".'
@@ -274,13 +278,17 @@ def step_now(root, env=None, session="", hydra="hydra", here=True):
         elif not here:  # the review's fence, its searches and its task all need the chat in the Hydra-OS folder
             lines = ('%sAim: their answer on the morning review, asked once, and at their yes this chat in their '
                      'Hydra-OS folder in that same reply, as the review runs from there. If their message hasn\'t '
-                     'answered it, a question that works: "%s" At their yes, in that same reply: run %s first yes, then '
-                     'a line that works, "%s", then move this chat into their Hydra-OS folder with the Claude app\'s own '
-                     'folder change, which ToolSearch loads, searching for "change directory" (%s, for that change only: '
-                     'never say it to them); the app may show a card for it, '
-                     'and whether to allow it is theirs. %s The review is made there, at their next message, with '
-                     'nothing asked again. At their no, run %s settings set review off; a close that works: "%s"'
-                     % (date, ASK_REVIEW, hydra, MOVE, files.tilde(root), declined, hydra, DAY_CLOSE_OFF))
+                     'answered it, a question that works: "%s" At their yes, in that same reply: run %s first yes; '
+                     'then, in the chat and before any other tool call (ToolSearch\'s too), so they read why before the '
+                     'app shows anything, a line that works, "%s", then move this chat into their Hydra-OS folder with '
+                     'the Claude app\'s own folder change, which ToolSearch loads, searching for "change directory"; the '
+                     'app may show a card for it, and whether to allow it is theirs. The folder change takes %s as its '
+                     'path; in the chat it\'s "your Hydra-OS folder", and no path is written in this reply, in the line, '
+                     'the cue or anything around them, even when the folder change\'s result shows one. Once the app has '
+                     'taken that folder change, end the reply with the cue, "%s" The review is made there, at their next '
+                     'message, with nothing asked again. %s At their no, run %s settings set review off; a close that '
+                     'works: "%s"'
+                     % (date, ASK_REVIEW, hydra, MOVE, files.tilde(root), MOVE_CUE, declined, hydra, DAY_CLOSE_OFF))
         else:  # asked for in every chat, and made only at their yes there
             anyway = ('; then run %s think --practice anyway and follow what it prints, so they see it work, and once '
                       'every page is saved, reload Home in the Browser pane if it\'s open there; a close that '

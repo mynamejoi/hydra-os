@@ -309,13 +309,10 @@
           "max": 500
         },
         "area": {
-          "kind": "choice",
-          "of": [
-            "goals",
-            "thoughts",
-            "health",
-            "projects",
-            "money"
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "areas"
           ]
         },
         "from": {

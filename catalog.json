@@ -25,12 +25,12 @@
       },
       "reads": "Your iPhone's Health data, or a file of days. Read only.",
       "needs": "Each week you export your Health data from your iPhone, and Claude walks you through it. Its morning review uses a little of your Claude plan.",
-      "version": "1.4.1",
-      "pack": "health-1.4.1-8bfaf819cc3a.pack",
-      "sha256": "8bfaf819cc3ae89ec3b97b4411ad584dd21329da308793447805ce67545b703c",
+      "version": "1.4.2",
+      "pack": "health-1.4.2-2612e12ecf51.pack",
+      "sha256": "2612e12ecf519f14737facb2c92dbc29e8060d0591bca5c7494c2612708794ce",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.5.0",
+      "min_hydra": "1.6.0",
       "highlights": [
         {
           "title": "Sleep, against your usual",
@@ -65,12 +65,12 @@
       },
       "reads": "Monarch, Robinhood, or a file from your bank. Read only.",
       "needs": "Monarch or Robinhood, connected in Claude's Settings, or a file from your bank, with Claude walking you through it. Its morning review uses a little of your Claude plan.",
-      "version": "0.26.0",
-      "pack": "finance-0.26.0-4fd816d338b6.pack",
-      "sha256": "4fd816d338b6e4c03518f3023b0ab86a04ca388252266e3890baa3d9979abfc4",
+      "version": "0.27.1",
+      "pack": "finance-0.27.1-7b77755a4bb4.pack",
+      "sha256": "7b77755a4bb436e637cedeea24f38e835b357febbca5529afa0275eeb442958e",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.5.0",
+      "min_hydra": "1.6.0",
       "highlights": [
         {
           "title": "Money at a glance",
@@ -106,12 +106,12 @@
       },
       "reads": "Gmail and Google Calendar: who and when, never the message. Or a file you drop. Read only.",
       "needs": "Gmail and Google Calendar, connected in Claude's Settings, or a contacts or calendar file you export. Its morning review uses a little of your Claude plan.",
-      "version": "1.5.0",
-      "pack": "network-1.5.0-11ee23fbd7b5.pack",
-      "sha256": "11ee23fbd7b55009eba463e918546d598bb953d80949f5c81ff3d978cb7ef44d",
+      "version": "1.6.1",
+      "pack": "network-1.6.1-0c0b01d04573.pack",
+      "sha256": "0c0b01d045734232ed09f644faaa37592a2634dd43215e275f8cdb0c9cc0a80b",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.5.0",
+      "min_hydra": "1.6.0",
       "highlights": [
         {
           "title": "Who to reach now",
@@ -146,9 +146,9 @@
       },
       "reads": "Gmail and Google Calendar: who, when and the subject, never the message. Read only. It sends nothing.",
       "needs": "Gmail and Google Calendar, connected in Claude's Settings. Its morning review uses a little of your Claude plan.",
-      "version": "1.1.0",
-      "pack": "inbox-1.1.0-7edfe131e9f9.pack",
-      "sha256": "7edfe131e9f947d00976519c6c44dd61048427558c963248ad6ef1baf707bd86",
+      "version": "1.1.1",
+      "pack": "inbox-1.1.1-96b66f1c9728.pack",
+      "sha256": "96b66f1c97280b9ca1e0a89caa637775f2cba42ad15f5a4145c90dec073f8166",
       "checkout": "",
       "price": "",
       "min_hydra": "1.5.0",
@@ -188,12 +188,12 @@
       },
       "reads": "Your YouTube Studio data: your videos and your channel's totals. It never signs in to YouTube.",
       "needs": "Your YouTube Studio data, about five minutes with Claude walking you through it. Its morning review uses a little of your Claude plan.",
-      "version": "1.5.0",
-      "pack": "content-1.5.0-97ec53f8c18e.pack",
-      "sha256": "97ec53f8c18e0dcc1d657329a23a23bd3c072aee1887372bb1f55ff62d7d9684",
+      "version": "1.5.2",
+      "pack": "content-1.5.2-6566694272cb.pack",
+      "sha256": "6566694272cbcc111795501b04d0e54f7704e8f18ac1152d3ab039fa4592efa9",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.5.0",
+      "min_hydra": "1.6.0",
       "highlights": [
         {
           "title": "What to publish next",
@@ -215,13 +215,15 @@
   ],
   "foot": "Paid once, updates included. Works with your own Claude plan.",
   "core": {
-    "version": "1.5.0",
-    "zip": "hydra-1.5.0.zip",
-    "sha256": "3b68c56cfff047fe885432345f7afcae8eddf62a543a5685000d6c8ecd7e2098",
+    "version": "1.6.0",
+    "zip": "hydra-1.6.0.zip",
+    "sha256": "0891c1d0c875a139a68ac076ae5467485479a42c54a7a6d6d911637060862ab8",
     "notes": [
-      "Your Journal: how things are going, in your own words, with Claude's short read once there's enough.",
-      "A daily check-in: under Today's question, add anything else on your mind to your Journal.",
-      "A short tip the first time each page opens."
+      "A cleaner look on every page, and each part fits the space it's given, from a narrow window to a wide one.",
+      "The Journal shows your five newest notes, with the rest under Older notes.",
+      "When a page hasn't had a new read, each part says so, not only its foot.",
+      "Each page's tab says where you are, with Hydra-OS's own mark.",
+      "The Shop shows what each page looks like, by day or by night."
     ]
   },
   "support": {

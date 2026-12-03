@@ -24,10 +24,12 @@
         back.href = '/shop/'; back.target = '_top'; back.textContent = 'Shop'; sep.setAttribute('aria-hidden', 'true'); sep.textContent = '/';
         name.textContent = $('.sc', own).dataset.title;
         crumb.lastElementChild.replaceWith(back, sep, name);
+        document.title = `${name.textContent} · Shop · Hydra-OS`;  /* where you are: "Finance · Shop · Hydra-OS" */
       }
       const slot = $('[data-keyslot]', own), tile = $('section.shop .skey');  /* the key, in the hero's place for it */
       if (slot && tile) slot.append(...tile.childNodes);
     }
+    const early = $('style[data-early]'); if (early) early.remove();  /* shown now as early.js drew it before the first paint */
   }
   const cards = $$('.sc[data-page]'), foot = $('#shop-said'), key = $('#shop-key');
   const built = new Map(cards.map(c => [c.dataset.page, c.dataset.state]));

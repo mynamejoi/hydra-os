@@ -11,9 +11,9 @@
 - Dreams' page (hydralib/dreams.py): `tell`, something Claude should keep in mind, a line of theirs in
   `<root>/hydra/dreams/memory.json`, its Undo `untell` by the line's id, which the save's answer names; and `forget`
   ("Not right?"), a line to Dreams' archive, its Undo `bring-back`, the line back in its old place;
-- the Journal (hydralib/journal.py): `note`, a note of theirs in `<root>/hydra/journal/notes.json`, its Undo `unnote`
-  by the note's id, which the save's answer names, as a note taken out of the list is; and `forget-read` ("Not
-  right?") on Claude's read of an area in `reads.json`, its Undo `bring-back-read`.
+- the Journal (hydralib/journal.py): `note`, a note of theirs in `<root>/hydra/journal/notes.json`, in one of the
+  areas `areas` lists, its Undo `unnote` by the note's id, which the save's answer names, as a note taken out of the
+  list is; and `forget-read` ("Not right?") on Claude's read of an area in `reads.json`, its Undo `bring-back-read`.
 
     python3 scripts/act.py questions --record <root>/hydra
     python3 scripts/act.py picks --record <root>/hydra --question=<id>
@@ -24,7 +24,7 @@
     python3 scripts/act.py rows|told --record <root>/hydra
     python3 scripts/act.py tell --record <root>/hydra --words='<their words>' [--yes]
     python3 scripts/act.py untell|forget|bring-back --record <root>/hydra --row=<a line's id> [--yes]
-    python3 scripts/act.py notes|reads --record <root>/hydra
+    python3 scripts/act.py notes|reads|areas --record <root>/hydra
     python3 scripts/act.py note --record <root>/hydra --words='<their words>' --area=<area> --from=today|chat [--yes]
     python3 scripts/act.py unnote|forget-read|bring-back-read --record <root>/hydra --row=<its id> [--yes]
 
@@ -217,6 +217,9 @@ def main(argv):
         return 0
     if verb == "reads":
         print(json.dumps(journal.read_rows(root)))
+        return 0
+    if verb == "areas":  # note's area: the ones the person has, so the route takes only those, as the script does
+        print(json.dumps(journal.areas(root)))
         return 0
     if verb == "note" or verb in JOURNAL:
         return jot(verb, root, opts, yes)

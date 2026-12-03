@@ -1,6 +1,5 @@
 /* Home's own script, after the kit's (/kit/app.js). The kit paints the sky and runs the saves; this is what only Home
-   does: the greeting for the hour, the apps' grid, what lights with what, the one day read across every chart, and
-   the slim goals bar that stays when the band has scrolled away. It talks to nothing but the kit. */
+   does: the greeting for the hour, the apps' grid, what lights with what, and the one day read across every chart. It talks to nothing but the kit. */
 (() => {
   'use strict';
   const kit = window.HydraKit; if (!kit) return;
@@ -108,7 +107,7 @@
     }
     const m = KEY.exec(location.hash);
     if (m) {
-      if (kit.holdTour) kit.holdTour();
+      if (kit.holdTips) kit.holdTips();
       history.replaceState(null, '', location.pathname + location.search);
       page = m[2];
       draw('Adding…', false, 'add');  /* kept before the key goes: Home opening again before its answer still asks how it went */
@@ -119,7 +118,7 @@
     } else {
       const k = kit.keep.get(KEPT);
       if (k && typeof k.text === 'string' && k.text && Date.now() - Number(k.at) < FOR) {
-        if (kit.holdTour) kit.holdTour();
+        if (kit.holdTips) kit.holdTips();
         page = typeof k.page === 'string' && ID.test(k.page) ? k.page : '';
         again = k.again === true && (k.busy === 'add' || k.busy === 'undo');
         draw(k.text, !!k.undo && !!page, k.busy === 'add' || k.busy === 'undo' ? k.busy : '', k.rest === true);
@@ -157,7 +156,7 @@
   }, { once: true });
   const web = $('.web'); if (!web) return;
   const NEW = web.classList.contains('new');
-  const band = $('.gband', web), grid = $('.grid', web), add = $('.add', web), gbar = $('.gbar', web), gl5 = $('.gl5', web);
+  const grid = $('.grid', web), add = $('.add', web);
   const rows = $$('.g[data-g]', web), cards = $$('.card, .m-tile', web), engs = $$('.sp', web);
   const app = n => cards.find(c => c.dataset.app === n), feeds = c => (c.dataset.feeds || '').split(' ').filter(Boolean);
   const goal = g => rows.find(r => r.dataset.g === g), col = el => getComputedStyle(el).getPropertyValue('--c').trim();
@@ -192,18 +191,8 @@
     const n = cards.length + (add ? 1 : 0), c = colsFor(n, wide.matches ? 4 : mid.matches ? 2 : 1);
     grid.style.setProperty('--cols', c); if (add) add.classList.toggle('wide', c > 1 && n > c && n % c === 1);
   };
-  /* The compact bar is made from the goals themselves, in their order, and shows once the band is off the top of the window. */
-  const bars = gbar ? [...(gl5 ? gl5.children : [])].filter(r => r.matches('.g[data-g]')).map(r => {
-    const s = document.createElement('span'); s.className = 'gi' + (r.classList.contains('off') ? ' off' : '') + (r.classList.contains('new') ? ' un' : ''); s.style.cssText = r.style.cssText;
-    s.innerHTML = '<span class="nm"></span>' + ($('.gb', r) ? '<span class="gb"><i></i><b></b></span>' : '') + '<em></em>';  /* no track over nothing */
-    /* a goal with no pace yet, in the band's words: Claude checks in on one kept by hand, or by no page */
-    s.firstChild.textContent = $('.gn', r).textContent;
-    s.lastChild.textContent = r.dataset.pace || (['', 'goals'].includes(r.dataset.by || '') ? 'Claude checks in' : 'Not counted yet'); s._row = r; gbar.append(s); return s;
-  }) : [];
-  if (gbar && bars.length && band) new IntersectionObserver(([e]) => gbar.classList.toggle('show', !e.isIntersecting && e.boundingClientRect.top < 0), { rootMargin: '-56px 0px 0px 0px' }).observe(band);
-
   /* Lighting. A goal rings the widgets that feed it, in its own colour. A widget lights its goal. A row under the
-     apps rings the widgets its engine fed. Everything else dims. Nothing is drawn between any of them. Just
+     apps rings the widgets its engine fed. Nothing dims. Nothing is drawn between any of them. Just
      installed, nothing lights: nothing is connected to anything yet. */
   let pin = null, sd = null;
   const light = el => {
@@ -216,7 +205,6 @@
     else if (el && el.classList.contains('g')) cards.filter(k => feeds(k).includes(el.dataset.g)).forEach(k => ring(k, col(el)));
     else if (el) feeds(el).forEach(g => on.add(goal(g)));
     [...rows, ...cards, ...engs].forEach(x => x.classList.toggle('on', on.has(x)));
-    bars.forEach(s => s.classList.toggle('on', on.has(s._row))); if (gbar) gbar.classList.toggle('focus', !!el);
   };
   /* Hover or focus lights it; a tap holds it, and a second tap lets go. */
   if (!NEW) [...rows, ...cards, ...engs].forEach(el => {
@@ -225,7 +213,6 @@
     el.addEventListener('click', e => { if (e.target.closest('a,button,input,.ins')) return; pin = pin === el ? null : el; light(pin); });
     el.addEventListener('keydown', e => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pin = pin === el ? null : el; light(pin); } });
   });
-  bars.forEach(s => { s.addEventListener('mouseenter', () => light(s._row)); s.addEventListener('mouseleave', () => light(pin)); });
   document.addEventListener('click', e => { if (pin && !e.target.closest('.g,.card,.m-tile,.sp')) { pin = null; light(null); } });
 
   /* Scrub. A day pointed at in one chart is the day in all of them: one line, that day's bars lit, the rest quiet,
