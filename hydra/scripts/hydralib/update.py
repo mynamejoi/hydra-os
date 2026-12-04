@@ -41,6 +41,7 @@ import shlex
 import shutil
 import subprocess
 import time
+import urllib.error
 import urllib.parse
 import zipfile
 
@@ -55,6 +56,9 @@ UP_TO_DATE = "Hydra-OS %s is up to date."
 DONE = "Hydra-OS %s is in place."
 NO_SHOP = "Hydra-OS has no shop to check yet, so nothing changed."
 OFFLINE = "Hydra-OS couldn't reach its shop. Check the Mac is online, then try again."
+NO_LIST = "Hydra-OS's shop has no list to check yet, so nothing changed."  # its address answers there's none
+NOT_ANSWERING = "Hydra-OS's shop isn't answering right now, so nothing changed. Try again later."  # shop.NOT_ANSWERING
+ZIP_NOT_READY = "This update isn't ready to download yet, so nothing changed. Try again later."  # no zip there yet
 NOT_CHECKED = "The shop's list didn't check out, so nothing changed."
 FETCH = "Hydra-OS couldn't download the update. Check the Mac is online, then try again."
 NOT_SIGNED = "The download didn't match what the shop signed, so it wasn't used."
@@ -173,6 +177,10 @@ class Update:
             raise Stop(NO_SHOP)
         if got == "offline":
             raise Stop(OFFLINE)
+        if got == "missing":  # the address answered with no list: never "Check the Mac is online"
+            raise Stop(NO_LIST)
+        if got == "unanswered":  # an address answered with a fault of its own: the Mac is online
+            raise Stop(NOT_ANSWERING)
         if got == "refused":
             raise Stop(NOT_CHECKED)
         return shop.catalog(self.root, self.env).get("core")  # only a signed catalog carries one
@@ -183,7 +191,14 @@ class Update:
         zipped = os.path.join(self.stage, "hydra-%s.zip" % want["version"])
         try:
             shop._fetch(want["zip"], ZIP_MOST, zipped)
-        except (OSError, ValueError, shop.Refused):
+        except urllib.error.HTTPError as e:  # the shop answered: no zip there (404, 410), or a fault of its own
+            e.close()
+            raise Stop(ZIP_NOT_READY if e.code in (404, 410) else NOT_ANSWERING)
+        except FileNotFoundError:  # a zip kept as a file that isn't there, as a 404 is for one on the web
+            raise Stop(ZIP_NOT_READY)
+        except shop.Refused:  # an answer larger than the zip ever is: not the one the shop signed
+            raise Stop(NOT_SIGNED)
+        except (OSError, ValueError, http.client.HTTPException):  # a real network failure: no answer, or one cut off
             raise Stop(FETCH)
         if shop._sha256(zipped) != want["sha256"]:
             raise Stop(NOT_SIGNED)
@@ -209,8 +224,9 @@ class Update:
                                env=dict(cfg.run_env(self.config), HYDRA_FREE_PAGES="update"),  # step 9 brings them
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.DEVNULL, timeout=300)
-            said = r.stdout.decode("utf-8", "replace").strip().splitlines()
-            applog.note("update", "migrate: %s" % (said[0] if said else "no line"))
+            said = [line for line in r.stdout.decode("utf-8", "replace").splitlines() if line.strip()]
+            for line in said[:10] or ["no line"]:  # each of its lines, a moved address among them
+                applog.note("update", "migrate: %s" % line)
             if r.returncode != 0:
                 raise _Planted("migrate")
         self.planted("migrate")
@@ -450,6 +466,8 @@ class Update:
     # ---- the whole update -----------------------------------------------------------------------------------------
 
     def run(self):
+        if not cl._runs(self.chat):  # before the lock and anything else: no Claude Code at all can't update Hydra-OS
+            raise Stop(cl.NOT_FOUND)
         lock = quiet(self.root, self.env, Stop)
         try:
             return self.locked()
@@ -458,6 +476,8 @@ class Update:
             shutil.rmtree(self.stage, ignore_errors=True)
 
     def locked(self):
+        if not cl._runs(self.chat):  # run() says so before its lock; here too for a caller that holds the lock itself
+            raise Stop(cl.NOT_FOUND)
         main = registry.app(self.root, registry.MAIN) or {}
         self.old = {"version": str(main.get("version") or ""), "root": main.get("root") or ""}
         want = self.latest()
@@ -561,8 +581,8 @@ def page(config, page_id, version, staged, title, env=None, now=None):
         u.made = made
         folder = os.path.join(root, "hydra", "store", page_id, version)
         there = os.path.isdir(folder)
-        was = {p["name"]: p["version"] for p in cl.plugins(config["claude"], config.get("claude_config", ""), cfg.STORE,
-                                                            cwd=root, env=u.env)}.get(page_id)
+        was = {p["name"]: p["version"] for p in cl.plugins(cl.chat_claude(config, u.env), config.get("claude_config", ""),
+                                                            cfg.STORE, cwd=root, env=u.env)}.get(page_id)
         # what a killed update leaves to be put back at the next start (shop.recover)
         files.write_json(shop._p(root, shop.UPDATING), {"page": page_id, "version": version, "there": there,
                                                         "was": was or "", "backup": made, "pid": os.getpid(),
@@ -590,8 +610,9 @@ def page(config, page_id, version, staged, title, env=None, now=None):
             mine = "%s@%s" % (page_id, cfg.STORE)
             u.claude(["plugin", "marketplace", "update", cfg.STORE], timeout=120)
             u.claude(["plugin", "update", mine, "--scope", "local"])
-            now_ = {p["name"]: p["version"] for p in cl.plugins(config["claude"], config.get("claude_config", ""),
-                                                                 cfg.STORE, cwd=root, env=u.env)}
+            now_ = {p["name"]: p["version"] for p in cl.plugins(cl.chat_claude(config, u.env),
+                                                                 config.get("claude_config", ""), cfg.STORE, cwd=root,
+                                                                 env=u.env)}
             if was and page_id in now_ and now_[page_id] != was:  # listed, and wrong: never on a list that failed
                 u.claude(["plugin", "uninstall", mine, "--scope", "local"])
                 u.claude(["plugin", "install", mine, "--scope", "local"])
@@ -630,13 +651,14 @@ def check(config, env=None, now=None):
     else: Hydra-OS's next version and its notes (with no What's new heading for a version that has none), or that it's
     up to date, then each page added from the shop that has a newer version for this core, and each whose newer version
     needs the core this update brings, which comes after it. One that needs a newer core still isn't said. The shop's
-    own line when it can't be read or doesn't check out."""
+    own line when it can't be reached, has no list there yet, answers with a fault or doesn't check out."""
     root = config["root"]
     env = os.environ if env is None else env
     have = str((registry.app(root, registry.MAIN) or {}).get("version") or "")
     got = shop.read_catalog(config, now=_now(now), force=True, env=env)
-    if got in ("none", "offline", "refused"):
-        return [{"none": NO_SHOP, "offline": OFFLINE, "refused": NOT_CHECKED}[got]]
+    if got in ("none", "offline", "missing", "unanswered", "refused"):
+        return [{"none": NO_SHOP, "offline": OFFLINE, "missing": NO_LIST, "unanswered": NOT_ANSWERING,
+                 "refused": NOT_CHECKED}[got]]
     doc = shop.catalog(root, env)
     want = doc.get("core") or {}
     to = want.get("version") if want.get("version") and shop.vt(want["version"]) > shop.vt(have) else ""

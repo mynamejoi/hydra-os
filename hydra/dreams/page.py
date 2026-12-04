@@ -46,7 +46,8 @@ def _kit():
 kit = _kit()
 
 LAYOUT = os.path.join(HERE, "layout.json")
-COLUMN = {"id": "dreams", "title": kit.OWN_PAGES["dreams"]["title"], "accent": kit.OWN_PAGES["dreams"]["accent"], "acts_app": "hydra", "actions": [
+COLUMN = {"id": "dreams", "title": kit.OWN_PAGES["dreams"]["title"], "accent": kit.OWN_PAGES["dreams"]["accent"], "acts_app": "hydra",
+          "tips": [], "actions": [
     {"name": "tell", "fields": {"words": {"kind": "words", "max": 120}}, "confirm": "undo", "undo": "untell"},
     {"name": "untell", "fields": {"row": {"kind": "id"}}, "confirm": "once"},
     {"name": "forget", "fields": {"row": {"kind": "id"}}, "confirm": "undo", "undo": "bring-back"},
@@ -237,8 +238,13 @@ def page(root, now):
     """(the page's HTML, its summary)."""
     with open(LAYOUT, encoding="utf-8") as f:
         layout = json.load(f)
-    p = kit.Page(COLUMN, layout, say={"contract": "say/v1", "as_of": now.isoformat(timespec="seconds")}, data=data(record(root), root, now.date()),
-                 root=root, now=now, run=now.isoformat(timespec="seconds"))
+    got = data(record(root), root, now.date())
+    rows = lambda k, *more: ((got.get(k) or {}) if not more else ((got.get(k) or {}).get(more[0]) or {})).get("rows") or []  # noqa: E731
+    # nothing of the person's yet (no note, nothing Claude noticed, no area said): drawn as a page before its first run,
+    # so each block shows its example; once there's anything, the page has run and shows only theirs
+    fresh = not rows("notes") and not rows("list") and not rows("list", "watching") and all(r.get("quiet") for r in rows("going"))
+    p = kit.Page(COLUMN, layout, say=None if fresh else {"contract": "say/v1", "as_of": now.isoformat(timespec="seconds")},
+                 data=with_examples(got), root=root, now=now, run=now.isoformat(timespec="seconds"))
     return p.html(), p.summary()
 
 
@@ -324,6 +330,53 @@ def main(argv=None):
     now = datetime.datetime.fromisoformat(args.now) if args.now else None
     print(build(os.path.abspath(args.root), now))
     return 0
+
+
+
+# The page's one sample dataset (onboarding/sample.json), the same made-up record its Shop picture and its film scene are
+# drawn from: each block's example, which the kit draws only while that block has nothing of the person's, tagged
+# "Example", inert, and counted nowhere.
+SAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "onboarding", "sample.json")
+
+
+def with_examples(data):
+    """The page's data with each block's example from its sample dataset; as it was when there's none to read. A block
+    whose empty state is the way in (its steps, its drop place, its one action, or how it fills in) keeps it, with no
+    example over it; a block with no dataset yet gets one that's only its example."""
+    import json as _json
+    try:
+        with open(SAMPLE, encoding="utf-8") as f:
+            blocks = _json.load(f).get("blocks") or {}
+    except (OSError, ValueError, AttributeError):
+        return data
+    if not isinstance(blocks, dict):
+        return data
+
+    def way_in(v):
+        empty = v.get("empty")
+        return isinstance(empty, dict) and any(empty.get(k) for k in ("steps", "drop", "action", "via"))
+
+    out = {k: dict(v, example=blocks[k]) if isinstance(v, dict) and isinstance(blocks.get(k), dict) and not way_in(v) else v
+           for k, v in (data or {}).items()}
+    for k, ex in blocks.items():  # a block that waits for data: its example, which the kit draws only before the first run
+        if k not in out and isinstance(ex, dict):
+            out[k] = {"example": ex}
+    return out
+
+
+def journal_tips():
+    """The Journal's tips, as its onboarding.json declares them (the main app's column.json keeps the same, so a tip
+    shown is kept as seen under the app its presses post as); none when there are none to read."""
+    import json as _json
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "onboarding.json"), encoding="utf-8") as f:
+            got = _json.load(f).get("tips")
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [t for t in got if isinstance(t, dict)] if isinstance(got, list) else []
+
+
+COLUMN["tips"] = journal_tips()
 
 
 if __name__ == "__main__":

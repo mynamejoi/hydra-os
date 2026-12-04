@@ -9,6 +9,9 @@
   const q = new URLSearchParams(location.search);
   const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
   const APP = body.dataset.app || '';
+  /* A film's shot (data-film on its body): a copy of a page drawn from made-up data, shown by the film's runner. It never
+     reads or writes the person's own kept place or appearance, and it follows its own sky. */
+  const FILMED = body.hasAttribute('data-film');
   const meta = n => { const m = $(`meta[name="${n}"]`); return m ? m.content : ''; };
   const keep = {
     get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } },
@@ -21,8 +24,11 @@
   const clamp = x => Math.max(0, Math.min(1, x)), ss = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
   const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + (m || 0); };
   const pv = /^\d{1,2}:\d{2}$/.test(q.get('t') || '') ? hm(q.get('t')) : null;
-  const nowMin = () => { if (pv != null) return pv; const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
-  const today = () => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(q.get('d') || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : new Date(); };
+  /* A film's shot holds its own clock: the film's runner sets window.HydraClock ({min, day, tz}) on the shot's page and
+     repaints it, so each shot shows its own hour under the sky. Nothing else sets it. */
+  const held = () => { const c = window.HydraClock; return c && typeof c === 'object' ? c : null; };
+  const nowMin = () => { const c = held(); if (c && Number.isFinite(c.min)) return ((c.min % 1440) + 1440) % 1440; if (pv != null) return pv; const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const today = () => { const c = held(), m = /^(\d{4})-(\d\d)-(\d\d)$/.exec((c && c.day) || q.get('d') || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : new Date(); };
   /* The place is the one Claude saved in you.json, which every page carries as it was when the page was built. The
      newest-built page's place, or its having none, is kept for the others, so a page built before the place was set or
      cleared doesn't make the sky jump. Without one the sky goes by this Mac's time zone: the middle of the zone, at a
@@ -32,16 +38,16 @@
     if (at) return { lat: +at[1], lon: +at[2] };
     let lat = parseFloat(body.dataset.lat), lon = parseFloat(body.dataset.lon);
     const mine = Date.parse(meta('built-at')) || 0;
-    let kept = null; try { kept = JSON.parse(localStorage.getItem('hydra-place')); } catch (e) {}
+    let kept = null; try { kept = FILMED ? null : JSON.parse(localStorage.getItem('hydra-place')); } catch (e) {}
     if (kept && typeof kept.built === 'number' && kept.built > mine) { lat = kept.lat; lon = kept.lon; }
-    else try { localStorage.setItem('hydra-place', JSON.stringify({ lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, built: mine })); } catch (e) {}
+    else if (!FILMED) try { localStorage.setItem('hydra-place', JSON.stringify({ lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, built: mine })); } catch (e) {}
     if (Number.isFinite(lat) && Number.isFinite(lon)) return { lat, lon };
     const y = new Date().getFullYear(), jan = new Date(y, 0, 1).getTimezoneOffset(), jul = new Date(y, 6, 1).getTimezoneOffset();
     return { lat: jan < jul ? -37 : 40, lon: -Math.max(jan, jul) / 4 };
   })();
   const RAD = Math.PI / 180;
   const sunOn = d => {
-    const tz = /^-?\d+$/.test(q.get('tz') || '') ? +q.get('tz') : d.getTimezoneOffset();
+    const c = held(), tz = c && Number.isFinite(c.tz) ? c.tz : /^-?\d+$/.test(q.get('tz') || '') ? +q.get('tz') : d.getTimezoneOffset();
     const N = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
     const decl = -23.44 * Math.cos(2 * Math.PI / 365 * (N + 10)) * RAD, B = 2 * Math.PI * (N - 81) / 364;
     const eq = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B), noon = 720 - 4 * place.lon - eq - tz;
@@ -73,7 +79,7 @@
      the choice it was built with; the poll brings a newer one within a second, and it's remembered for the next page. */
   const explicit = /^(light|dark)$/.test(q.get('theme') || '') ? q.get('theme') : '';
   const MODES = ['sun', 'light', 'dark', 'system'], sysDark = matchMedia('(prefers-color-scheme: dark)');
-  let mode = (() => { let m = null; try { m = localStorage.getItem('hydra-appearance'); } catch (e) {} return MODES.includes(m) ? m : MODES.includes(body.dataset.appearance) ? body.dataset.appearance : 'sun'; })();
+  let mode = (() => { let m = null; try { m = FILMED ? 'sun' : localStorage.getItem('hydra-appearance'); } catch (e) {} return MODES.includes(m) ? m : MODES.includes(body.dataset.appearance) ? body.dataset.appearance : 'sun'; })();
   const skyEl = $('.sky'), SUN = ['#ff9a58', '#ffd9a3', '#fffbea'].map(toLab), painted = [];
   const paintSky = () => {
     const sun = sunOn(today()), t = nowMin(), e = sun.el(t);
@@ -102,7 +108,7 @@
     const day = n === 0 ? 'today' : n === 1 ? 'yesterday' : `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][b.getDay()]} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][b.getMonth()]} ${b.getDate()}`;
     if (isFinite(n)) updated.textContent = updated.textContent.replace(/^Updated .*? at /, `Updated ${day} at `);
   });
-  const setMode = m => { if (!MODES.includes(m) || m === mode) return; mode = m; try { localStorage.setItem('hydra-appearance', m); } catch (e) {} paintSky(); };
+  const setMode = m => { if (!MODES.includes(m) || m === mode || FILMED) return; mode = m; try { localStorage.setItem('hydra-appearance', m); } catch (e) {} paintSky(); };
   sysDark.addEventListener('change', () => { if (mode === 'system') paintSky(); });
   setInterval(paintSky, 60000);
   /* The theme's colours ease only after the first paint. */
@@ -375,8 +381,8 @@
     if (c && !c.disabled) {
       const r = { kind: c.dataset.kind || 'connect', app: 'app' in c.dataset ? c.dataset.app : APP }; if (c.dataset.service) r.service = c.dataset.service;
       c.disabled = true;
-      const NOT = { connect: 'Not sent. Tell Claude what you use.', repair: 'Not sent. Try again in a moment.',
-                    setup: 'Not sent. Ask Claude to set it up, in the chat.', again: 'Not sent. Ask Claude to show you around again, in the chat.', about: 'Not sent. Ask Claude about it, in the chat.' };
+      const NOT = { connect: 'Not sent. Tell Claude what you use, in the chat beside this page.', repair: 'Not sent. Try again in a moment.',
+                    setup: 'Not sent. Ask Claude to set it up, in the chat beside this page.', again: 'Not sent. Ask Claude to show you around again, in the chat beside this page.', about: 'Not sent. Ask Claude about it, in the chat beside this page.' };
       send('POST', '/api/request', r).then(a => { c.disabled = false;  /* what the server answers: "Claude sees it with your next message." */
         tip(c, a && a.ok ? (typeof a.said === 'string' && a.said ? a.said : 'Claude sees it with your next message.') : NOT[r.kind] || NOT.connect); });
     }
@@ -595,7 +601,7 @@
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
     const had = read(mine, []), seen = Array.isArray(had) ? had : [];
     const block = tipLine.dataset.for ? $(`[data-block="${CSS.escape(tipLine.dataset.for)}"]`) : null;
-    const empty = tipLine.dataset.when === 'data' && block && (block.matches('.new, .quiet') || !!$('.es, .new', block));
+    const empty = tipLine.dataset.when === 'data' && block && (block.matches('.new, .quiet') || !!$('.es, .new, .exm', block));
     if (!inWindow() || otipUp || seen.includes(id) || Date.now() - Number(read('hydra-tip-at', 0)) < GAP || empty) { tipLine.hidden = true; return; }
     let told = false;
     const tell = () => {  /* once: on Got it, or as the page goes, so it's heard even then */
@@ -617,6 +623,20 @@
       if (next) { if (!next.matches('a[href], button, input') && !next.hasAttribute('tabindex')) next.tabIndex = -1; next.focus({ preventScroll: true }); }
     });
   })();
+
+  /* A line to say to Claude: pressing its chip copies its words, to paste in the chat beside the page, since a page
+     can't type in the chat. The status under the lines says what happened, in the kit's own words. */
+  document.addEventListener('click', e => {
+    const chip = e.target.closest ? e.target.closest('[data-copy]') : null;
+    if (!chip) return;
+    const text = chip.dataset.copy, box = chip.closest('.says') ? chip.closest('.says').parentElement : chip.closest('.nstep, .m-strip') || body, said = $('.cpd', box);
+    const tell = ok => { if (said) said.textContent = (ok ? said.dataset.ok : said.dataset.no) || ''; };
+    const byHand = () => {
+      const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      body.appendChild(t); t.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (er) {} t.remove(); tell(ok);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => tell(true), byHand); else byHand();
+  });
 
   /* A button Hydra-OS carries out itself, on the page, with no turn in the chat: data-do names Home's server's route and
      data-fields what it sends. data-question asks first, in its place, with data-yes and Keep it. The answer is said

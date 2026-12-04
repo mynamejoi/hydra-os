@@ -341,16 +341,17 @@ def built(root):
     return out
 
 
-LATE_AFTER = (9, 30)  # local time past which a review on and not run today is said
+LATE_AFTER = 110  # minutes after the review's time past which a review on and not run today is said: 09:30 for 07:40
 LATE = "This morning's review hasn't run yet. It runs while the Claude app is open."
 
 
 def review(root, now):
     """The morning review's state for Home, or None while it's off or not asked yet (Help's row says those):
-    {"state": "ran", "at"} once hydra think ran today; {"state": "late", "said": LATE} once it's past 09:30 with no run
-    today, since the task runs while the Claude app is open, but only from its first morning on; else {"state": "due"}.
-    Its first morning is the first 07:40 after it was turned on (settings' review_since), so the day it's turned on
-    after 07:40 says nothing: its first review is the next morning. Hydra-OS says it "didn't run" only with a reason it
+    {"state": "ran", "at"} once hydra think ran today; {"state": "late", "said": LATE} once it's LATE_AFTER minutes past
+    the review's time with no run today (09:30 for 07:40, and never past 23:59), since the task runs while the Claude app
+    is open, but only from its first morning on; else {"state": "due"}. Its first morning is the first review time after
+    it was turned on (settings' review_since), so the day it's turned on after that time says nothing: its first review
+    is the next morning. The review's time is the one they chose (settings' review_at), else think.AT. Hydra-OS says it "didn't run" only with a reason it
     knows, and it knows none yet."""
     doc = files.read_json(os.path.join(root, "yours", "settings.json"), {})
     if not isinstance(doc, dict) or doc.get("review") is not True:
@@ -362,7 +363,9 @@ def review(root, now):
         at = None
     if at is not None and at.tzinfo and at.astimezone(now.tzinfo).date() == now.date():
         return {"state": "ran", "at": at.isoformat(timespec="seconds")}
-    if (now.hour, now.minute) >= LATE_AFTER and _first_morning_come(doc, now):
+    hour, minute = (int(x) for x in _review_at(doc).split(":"))
+    if now.hour * 60 + now.minute >= min(hour * 60 + minute + LATE_AFTER, 23 * 60 + 59) \
+            and _first_morning_come(doc, now):
         return {"state": "late", "said": LATE}
     return {"state": "due"}
 
@@ -371,17 +374,23 @@ def _first_morning_come(doc, now):
     """Whether this morning's review time came with the review already on, by settings' review_since. A review on
     with none, as an older Hydra-OS turned it on, or with one that isn't a time or is ahead of the clock, has been on
     since long before."""
-    from . import think
     since = _when(doc.get("review_since")) if isinstance(doc.get("review_since"), str) else None
     if since is None or since > now + SKEW:
         return True
-    hour, minute = (int(x) for x in think.AT.split(":"))
+    hour, minute = (int(x) for x in _review_at(doc).split(":"))
     return since <= now.replace(hour=hour, minute=minute, second=0, microsecond=0)
 
 
+def _review_at(doc):
+    """The morning review's time of day by settings.json as it's read: the one they chose, else think.AT."""
+    from . import settings, think
+    chosen = doc.get("review_at") if isinstance(doc, dict) else None
+    return chosen if isinstance(chosen, str) and settings.TIME.fullmatch(chosen) else think.AT
+
+
 def answer(root, now):
-    """GET /api/panel: focus, pointer, preview, built, seat, appearance, the morning review's state and the first
-    run's stages (hydralib/stages.py), and each step a
+    """GET /api/panel: focus, pointer, preview, built, seat, appearance, the morning review's state and its time of day
+    ("HH:MM", the one they chose or 07:40), the first run's stages (hydralib/stages.py), and each step a
     button started (hydralib/work.py) while it works or for 10 minutes after: "update", "helpers", "repair"."""
     f = read_focus(root, now)
     settings = files.read_json(os.path.join(root, "yours", "settings.json"), {})
@@ -392,7 +401,8 @@ def answer(root, now):
             "built": built(root),
             "seat": "off",  # kept for readers of an older answer: there's no seat
             "appearance": appearance if appearance in APPEARANCE else "sun",
-            "review": review(root, now), "stages": _stages(root, now), **_steps(root, now)}
+            "review": review(root, now), "review_at": _review_at(settings), "stages": _stages(root, now),
+            **_steps(root, now)}
 
 
 def _stages(root, now):

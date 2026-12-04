@@ -21,7 +21,8 @@ def path(root):
 
 CONTRACT = "settings/v1"
 KNOWN = ("contract", "appearance", "phone", "suggestions", "walkthrough", "review", "review_since", "walkthroughs",
-         "tips", "welcome", "whats_new")
+         "tips", "welcome", "whats_new", "review_at")
+TIME = re.compile(r"([01][0-9]|2[0-3]):[0-5][0-9]")  # review_at: the morning review's time of day, as its task runs
 
 
 def _aware(value):
@@ -60,6 +61,8 @@ def normal(doc):
         out["welcome"] = "seen"
     if isinstance(doc.get("whats_new"), str) and VERSION.fullmatch(doc["whats_new"]):
         out["whats_new"] = doc["whats_new"]
+    if isinstance(doc.get("review_at"), str) and TIME.fullmatch(doc["review_at"]):  # a time they chose for the review
+        out["review_at"] = doc["review_at"]
     out.update({k: v for k, v in doc.items() if isinstance(k, str) and k not in KNOWN})
     return out
 

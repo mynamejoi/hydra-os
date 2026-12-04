@@ -1,0 +1,74 @@
+{
+ "contract": "film-scene/v1",
+ "id": "finance",
+ "title": "Finance",
+ "poster": 1,
+ "shots": [
+  {
+   "page": "shop",
+   "len": 4,
+   "sky": {
+    "from": "13:00",
+    "to": "13:05"
+   },
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 2,
+   "caption": "Finance: a page you add. It reads your accounts each morning.",
+   "motion": [
+    {
+     "do": "light",
+     "sel": "#s-finance",
+     "at": [
+      0.5,
+      3.5
+     ]
+    }
+   ]
+  },
+  {
+   "page": "finance",
+   "len": 4,
+   "sky": {
+    "from": "06:40",
+    "to": "07:10"
+   },
+   "day": "2026-11-12",
+   "tz": 300,
+   "key": 3.6,
+   "caption": "Each morning, where your money stands against your own budget.",
+   "motion": [
+    {
+     "do": "reveal",
+     "sel": "[data-block=goal] .m-bar, [data-block=goal] li",
+     "at": [
+      0.4,
+      3.4
+     ]
+    }
+   ]
+  },
+  {
+   "page": "finance",
+   "len": 4,
+   "sky": {
+    "from": "12:00",
+    "to": "12:05"
+   },
+   "day": "2026-11-12",
+   "tz": 300,
+   "key": 3.4,
+   "caption": "Bills before they land, and your year at a glance. It never trades.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "[data-block=year]",
+     "at": [
+      0.2,
+      2.2
+     ]
+    }
+   ]
+  }
+ ]
+}

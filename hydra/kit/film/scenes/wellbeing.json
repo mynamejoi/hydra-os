@@ -1,0 +1,90 @@
+{
+ "contract": "film-scene/v1",
+ "id": "wellbeing",
+ "title": "Wellbeing",
+ "poster": 1,
+ "shots": [
+  {
+   "page": "shop",
+   "len": 4,
+   "sky": {
+    "from": "13:00",
+    "to": "13:05"
+   },
+   "caption": "Wellbeing: a page you add. It reads the Health export you drop in each week.",
+   "motion": [
+    {
+     "do": "light",
+     "sel": "#s-health",
+     "at": [
+      0.5,
+      3.5
+     ]
+    }
+   ],
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 2
+  },
+  {
+   "page": "wellbeing",
+   "len": 4,
+   "sky": {
+    "from": "05:40",
+    "to": "06:10"
+   },
+   "caption": "Your sleep and bedtime, night by night, against your own usual.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "[data-block=today]",
+     "at": [
+      0,
+      1.2
+     ]
+    },
+    {
+     "do": "reveal",
+     "sel": "[data-block=today] .m-rd",
+     "at": [
+      1.2,
+      3.6
+     ]
+    }
+   ],
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 3.8
+  },
+  {
+   "page": "wellbeing",
+   "len": 4,
+   "sky": {
+    "from": "12:00",
+    "to": "12:05"
+   },
+   "caption": "Claude asks about what stood out. Your answer stays on your Mac.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "[data-block=questions]",
+     "at": [
+      0.2,
+      2
+     ]
+    },
+    {
+     "do": "light",
+     "sel": "[data-block=questions] .t",
+     "at": [
+      2,
+      4
+     ]
+    }
+   ],
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 3
+  }
+ ]
+}

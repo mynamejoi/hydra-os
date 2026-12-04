@@ -2,6 +2,12 @@
 
 Each version's notes, newest first. Home's What's new shows them once, after an update: a version's first three lines after an update from the one before it, or, after a jump over several, each version's first line, newest first, three at most.
 
+## 1.7.0
+
+- **A page you buy is added only when you press Add, on Home.**
+- **Help groups what you can say to Claude by what it's for.**
+- **A new page shows a made-up example of what it holds, until your own data comes in.**
+
 ## 1.6.1
 
 Two fixes to 1.6.0's look, with nothing new to show: a page's first-visit tip is never marked seen before it shows, and the Shop's Get button reads clearly in dark.

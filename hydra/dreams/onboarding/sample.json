@@ -1,0 +1,217 @@
+{
+ "contract": "onboarding-sample/v1",
+ "from": "the made-up person the film follows",
+ "blocks": {
+  "going": {
+   "rows": [
+    {
+     "id": "goals",
+     "title": "Goals",
+     "line": "“Saturday 7 km is the plan. Early night tonight.”",
+     "quiet": false,
+     "aside": {
+      "text": "Your runs go better after an early night. Plan Saturday's 7 km after a night in bed by ten."
+     },
+     "acts": [
+      {
+       "action": "forget-read",
+       "words": "Not right?",
+       "fields": {
+        "row": "r-0a10a1"
+       }
+      }
+     ]
+    },
+    {
+     "id": "thoughts",
+     "title": "Thoughts",
+     "line": "“Early night, as planned. Tomorrow is the long run.”",
+     "quiet": false,
+     "aside": {
+      "text": "Quiet evenings at home come up as your calmer days. Keep one phone-free evening this week."
+     },
+     "acts": [
+      {
+       "action": "forget-read",
+       "words": "Not right?",
+       "fields": {
+        "row": "r-0a10a2"
+       }
+      }
+     ]
+    },
+    {
+     "id": "health",
+     "title": "Health",
+     "line": "Nothing yet.",
+     "quiet": true
+    },
+    {
+     "id": "projects",
+     "title": "Projects",
+     "line": "“Filmed the trail intro. Editing can wait for the weekend.”",
+     "quiet": false
+    },
+    {
+     "id": "money",
+     "title": "Money",
+     "line": "“Moved $2,300 to the deposit. It's starting to feel real.”",
+     "quiet": false
+    }
+   ],
+   "says": "How things are going, by area."
+  },
+  "list": {
+   "night": true,
+   "entry": {
+    "label": "Add something Claude should know",
+    "placeholder": "Like 'No calls on Fridays'"
+   },
+   "rows": [
+    {
+     "id": "m2",
+     "title": "Tuesday evenings are client calls.",
+     "quiet": true,
+     "line": "You told Claude this.",
+     "acts": [
+      {
+       "action": "forget",
+       "words": "Not right?",
+       "fields": {
+        "row": "m2"
+       }
+      }
+     ]
+    },
+    {
+     "id": "m1",
+     "title": "You film on weekends and edit on Mondays.",
+     "quiet": true,
+     "line": "Seen on 7 of the last 8 weeks.",
+     "acts": [
+      {
+       "action": "forget",
+       "words": "Not right?",
+       "fields": {
+        "row": "m1"
+       }
+      }
+     ]
+    }
+   ],
+   "watching": {
+    "title": "Still watching",
+    "rows": [
+     {
+      "id": "m5",
+      "title": "Whether shorter videos keep viewers watching.",
+      "line": "Watching for a few weeks.",
+      "quiet": true
+     }
+    ]
+   },
+   "empty": {
+    "line": "What Claude learns about you shows here, after its first mornings."
+   },
+   "says": "What Claude noticed about you."
+  },
+  "notes": {
+   "rows": [
+    {
+     "id": "j-00000e",
+     "title": "Yesterday",
+     "under": "Thoughts",
+     "line": "Early night, as planned. Tomorrow is the long run."
+    },
+    {
+     "id": "j-00000d",
+     "title": "Yesterday",
+     "under": "Goals",
+     "line": "Saturday 7 km is the plan. Early night tonight."
+    },
+    {
+     "id": "j-00000c",
+     "title": "2 days ago",
+     "under": "Thoughts",
+     "line": "A quiet evening. Read for an hour instead of my phone."
+    },
+    {
+     "id": "j-00000b",
+     "title": "2 days ago",
+     "under": "Goals",
+     "line": "The long run felt easier after an early night."
+    },
+    {
+     "id": "j-00000a",
+     "title": "3 days ago",
+     "under": "Goals",
+     "line": "Tired, but I kept the run. Bed by ten tonight."
+    }
+   ],
+   "says": "Your notes, newest first.",
+   "caption": "",
+   "fold": {
+    "title": "Older notes",
+    "rows": [
+     {
+      "id": "j-000009",
+      "title": "4 days ago",
+      "under": "Thoughts",
+      "line": "Called my sister. We should do that more.",
+      "label": "Thoughts"
+     },
+     {
+      "id": "j-000008",
+      "title": "4 days ago",
+      "under": "Goals",
+      "line": "Easy 5 km before work. Slow felt good.",
+      "label": "Goals"
+     },
+     {
+      "id": "j-000007",
+      "title": "5 days ago",
+      "under": "Projects",
+      "line": "Filmed the trail intro. Editing can wait for the weekend.",
+      "label": "Projects"
+     },
+     {
+      "id": "j-000006",
+      "title": "6 days ago",
+      "under": "Thoughts",
+      "line": "A new week. One thing at a time.",
+      "label": "Thoughts"
+     },
+     {
+      "id": "j-000005",
+      "title": "7 days ago",
+      "under": "Money",
+      "line": "Moved $2,300 to the deposit. It's starting to feel real.",
+      "label": "Money"
+     },
+     {
+      "id": "j-000004",
+      "title": "8 days ago",
+      "under": "Goals",
+      "line": "6.5 km today. My legs felt fine, my head wanted to stop at 5.",
+      "label": "Goals"
+     },
+     {
+      "id": "j-000003",
+      "title": "10 days ago",
+      "under": "Thoughts",
+      "line": "Cooked at home three nights in a row. It's cheaper and I sleep better.",
+      "label": "Thoughts"
+     },
+     {
+      "id": "j-000002",
+      "title": "11 days ago",
+      "under": "Goals",
+      "line": "Slept badly, skipped the run. Next time I'll go anyway, even short.",
+      "label": "Goals"
+     }
+    ],
+    "preview": ""
+   }
+  }
+ }
+}

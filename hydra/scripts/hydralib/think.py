@@ -1,5 +1,6 @@
 """The morning review: every installed page's Claude step,
-in one scheduled task the person said yes to, "Hydra-OS morning review", daily at 07:40, whose prompt is only:
+in one scheduled task the person said yes to, "Hydra-OS morning review", daily at 07:40 or the time they chose,
+whose prompt is only:
 
     Run hydra think and follow what it prints.
 
@@ -42,7 +43,18 @@ STDIN_MOST = 8 * 1024 * 1024  # on stdin, as a large read's answer comes
 PART = __import__("re").compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}")
 WAIT = 60  # seconds for a page's input or save
 NAME = "Hydra-OS morning review"
-AT = "07:40"
+AT = "07:40"  # the review's time unless they chose another, which hydra settings set review_at records
+
+
+def at(root):
+    """The morning review's time of day, "HH:MM": the one they chose (settings' review_at), else AT."""
+    return settings.read(root).get("review_at") or AT
+
+
+def shown(when):
+    """A time of day as it's said: "07:40" as "7:40"."""
+    hour, minute = when.split(":")
+    return "%d:%s" % (int(hour), minute)
 OUTSIDE = "Your morning review has to be set up from your Hydra-OS chat. Ask me there."
 PRACTICE_OUTSIDE = "The practice review runs in a chat in your Hydra-OS folder."  # a chat elsewhere: nothing marked
 READS = ("- %s's input lists reads of the person's own connectors, given only here, in their Hydra-OS folder, where its "

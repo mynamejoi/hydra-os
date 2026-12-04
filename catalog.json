@@ -24,13 +24,13 @@
         "what": "swims, runs, rides, walks, workouts and nights of sleep from your iPhone's Health data"
       },
       "reads": "Your iPhone's Health data, or a file of days. Read only.",
-      "needs": "Each week you export your Health data from your iPhone, and Claude walks you through it. Its morning review uses a little of your Claude plan.",
-      "version": "1.4.2",
-      "pack": "health-1.4.2-2612e12ecf51.pack",
-      "sha256": "2612e12ecf519f14737facb2c92dbc29e8060d0591bca5c7494c2612708794ce",
+      "needs": "About 10 minutes to set up, with Claude walking you through it, then a new export from your iPhone each week. Its morning review uses a little of your Claude plan.",
+      "version": "1.4.3",
+      "pack": "health-1.4.3-250cc5e6cc48.pack",
+      "sha256": "250cc5e6cc484775ab767c6c44f35c0582ba4038b87f345199e4a490e4d82b6a",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.6.0",
+      "min_hydra": "1.7.0",
       "highlights": [
         {
           "title": "Sleep, against your usual",
@@ -63,14 +63,14 @@
         "script": "scripts/goals.py",
         "what": "money you save or keep in cash, from your accounts or a file from your bank"
       },
-      "reads": "Monarch, Robinhood, or a file from your bank. Read only.",
-      "needs": "Monarch or Robinhood, connected in Claude's Settings, or a file from your bank, with Claude walking you through it. Its morning review uses a little of your Claude plan.",
-      "version": "0.27.1",
-      "pack": "finance-0.27.1-7b77755a4bb4.pack",
-      "sha256": "7b77755a4bb436e637cedeea24f38e835b357febbca5529afa0275eeb442958e",
+      "reads": "Monarch, Robinhood, or a file from your bank. Finance only reads them: it never moves money, places a trade or says what to buy, sell or hold.",
+      "needs": "About 5 minutes to set up: connect Monarch or Robinhood in the chat beside the page, or drop a file from your bank. Its morning review uses a little of your Claude plan.",
+      "version": "0.28.0",
+      "pack": "finance-0.28.0-6fe1298b067e.pack",
+      "sha256": "6fe1298b067e88e3e9aeacd70dad8413c0095775ef5440a269844556fe686e71",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.6.0",
+      "min_hydra": "1.7.0",
       "highlights": [
         {
           "title": "Money at a glance",
@@ -84,7 +84,7 @@
         },
         {
           "title": "Bills before they land",
-          "line": "What's due in the next four weeks, so nothing catches you short.",
+          "line": "What's due in the next two weeks, so nothing catches you short.",
           "tile": "bills"
         }
       ]
@@ -104,14 +104,14 @@
         "script": "scripts/goals.py",
         "what": "people you meet or keep in touch with, from your mail and calendar"
       },
-      "reads": "Gmail and Google Calendar: who and when, never the message. Or a file you drop. Read only.",
-      "needs": "Gmail and Google Calendar, connected in Claude's Settings, or a contacts or calendar file you export. Its morning review uses a little of your Claude plan.",
-      "version": "1.6.1",
-      "pack": "network-1.6.1-0c0b01d04573.pack",
-      "sha256": "0c0b01d045734232ed09f644faaa37592a2634dd43215e275f8cdb0c9cc0a80b",
+      "reads": "Gmail and Google Calendar: who and when, never the message. Or a file you drop. People only reads.",
+      "needs": "About 3 minutes to set up: sign in to Google in the chat beside the page, or drop a contacts or calendar file you export. Its morning review uses a little of your Claude plan.",
+      "version": "1.7.0",
+      "pack": "network-1.7.0-dd08f6c23320.pack",
+      "sha256": "dd08f6c23320506d1943a586034a01dc2b4f5f330c0df861f5568d86e5632bbe",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.6.0",
+      "min_hydra": "1.7.0",
       "highlights": [
         {
           "title": "Who to reach now",
@@ -119,14 +119,14 @@
           "tile": "week"
         },
         {
-          "title": "Coming up",
+          "title": "On your calendar",
           "line": "Who you'll see in the next two weeks, from your calendar.",
           "tile": "ahead"
         },
         {
-          "title": "Your rhythm",
-          "line": "How you've kept in touch lately, at a glance.",
-          "tile": "rhythm"
+          "title": "Weeks in touch",
+          "line": "Each person's last 26 weeks, dark where you were in touch.",
+          "tile": "week"
         }
       ]
     },
@@ -145,13 +145,13 @@
         "what": "the replies you send to people waiting on you, from your Gmail"
       },
       "reads": "Gmail and Google Calendar: who, when and the subject, never the message. Read only. It sends nothing.",
-      "needs": "Gmail and Google Calendar, connected in Claude's Settings. Its morning review uses a little of your Claude plan.",
-      "version": "1.1.1",
-      "pack": "inbox-1.1.1-96b66f1c9728.pack",
-      "sha256": "96b66f1c97280b9ca1e0a89caa637775f2cba42ad15f5a4145c90dec073f8166",
+      "needs": "About 3 minutes to set up: sign in to Google in the chat beside the page. Its morning review uses a little of your Claude plan.",
+      "version": "1.1.2",
+      "pack": "inbox-1.1.2-1a34da8aabdc.pack",
+      "sha256": "1a34da8aabdc1c32e006a6f37c52efaf2392f1ddaf8e7533ddf083d6a40ff4b3",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.5.0",
+      "min_hydra": "1.7.0",
       "highlights": [
         {
           "title": "What's waiting on you",
@@ -187,13 +187,13 @@
         "what": "subscribers, videos and views, from your YouTube Studio data"
       },
       "reads": "Your YouTube Studio data: your videos and your channel's totals. It never signs in to YouTube.",
-      "needs": "Your YouTube Studio data, about five minutes with Claude walking you through it. Its morning review uses a little of your Claude plan.",
-      "version": "1.5.2",
-      "pack": "content-1.5.2-6566694272cb.pack",
-      "sha256": "6566694272cbcc111795501b04d0e54f7704e8f18ac1152d3ab039fa4592efa9",
+      "needs": "About 5 minutes to set up in YouTube Studio, with Claude walking you through it, then a new file each week. Its morning review uses a little of your Claude plan.",
+      "version": "1.5.3",
+      "pack": "content-1.5.3-b67c0956a539.pack",
+      "sha256": "b67c0956a539b7b7bc203f1554b4d0c840735af373b06a719af10ea63103d75a",
       "checkout": "",
       "price": "",
-      "min_hydra": "1.6.0",
+      "min_hydra": "1.7.0",
       "highlights": [
         {
           "title": "What to publish next",
@@ -215,19 +215,13 @@
   ],
   "foot": "Paid once, updates included. Works with your own Claude plan.",
   "core": {
-    "version": "1.6.1",
-    "zip": "hydra-1.6.1.zip",
-    "sha256": "c5194ab66ac3cf8aa636da66420f8be3b1ebb270a1f0bf3dc314cc2081b1c417",
+    "version": "1.7.0",
+    "zip": "hydra-1.7.0.zip",
+    "sha256": "374023ff91eff5a57dc46a4acbe5f14eebbda1132133969fe104592938e5e00a",
     "notes": [
-      "A cleaner look on every page, and each part fits the space it's given, from a narrow window to a wide one.",
-      "The Journal shows your five newest notes, with the rest under Older notes.",
-      "When a page hasn't had a new read, each part says so, not only its foot.",
-      "Each page's tab says where you are, with Hydra-OS's own mark.",
-      "The Shop shows what each page looks like, by day or by night."
+      "A page you buy is added only when you press Add, on Home.",
+      "Help groups what you can say to Claude by what it's for.",
+      "A new page shows a made-up example of what it holds, until your own data comes in."
     ]
-  },
-  "support": {
-    "email": "joey.stevenson72300@gmail.com",
-    "refund_days": 30
   }
 }

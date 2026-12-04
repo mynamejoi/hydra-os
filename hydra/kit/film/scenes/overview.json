@@ -1,0 +1,238 @@
+{
+ "contract": "film-scene/v1",
+ "id": "overview",
+ "title": "A day with Hydra-OS",
+ "poster": 8,
+ "shots": [
+  {
+   "page": "sam-home",
+   "len": 7,
+   "sky": {
+    "from": "02:30",
+    "to": "02:50"
+   },
+   "caption": "This is Hydra-OS: your goals on one page, on your Mac.",
+   "motion": [],
+   "day": "2027-02-07",
+   "tz": 300,
+   "key": 4
+  },
+  {
+   "page": "wellbeing",
+   "len": 9,
+   "sky": {
+    "from": "06:40",
+    "to": "07:00"
+   },
+   "caption": "Early each morning, each page you've added reads what you've connected or dropped in.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "[data-block=today]",
+     "at": [
+      0,
+      1.5
+     ]
+    },
+    {
+     "do": "reveal",
+     "sel": "[data-block=today] .m-rd",
+     "at": [
+      1.5,
+      7
+     ]
+    }
+   ],
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 8
+  },
+  {
+   "page": "sam-home",
+   "len": 8,
+   "sky": {
+    "from": "07:00",
+    "to": "07:45"
+   },
+   "caption": "At dawn, Claude looks over every page for you.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "[data-block=apps]",
+     "at": [
+      0,
+      2
+     ]
+    },
+    {
+     "do": "reveal",
+     "sel": "[data-block=apps] .m-tile .say",
+     "at": [
+      2.5,
+      7.5
+     ]
+    }
+   ],
+   "day": "2027-02-07",
+   "tz": 300,
+   "key": 5
+  },
+  {
+   "page": "sam-home",
+   "len": 10,
+   "sky": {
+    "from": "09:30",
+    "to": "09:40"
+   },
+   "caption": "By morning, one suggestion waits on Home, toward a goal you chose.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "[data-block=today]",
+     "at": [
+      0,
+      2
+     ]
+    },
+    {
+     "do": "light",
+     "sel": "[data-block=today]",
+     "at": [
+      3,
+      7
+     ]
+    }
+   ],
+   "day": "2027-02-07",
+   "tz": 300,
+   "key": 6
+  },
+  {
+   "page": "sam-goals",
+   "len": 10,
+   "sky": {
+    "from": "12:30",
+    "to": "12:40"
+   },
+   "caption": "Through the day, you act, and tell Claude in the chat beside the page.",
+   "motion": [
+    {
+     "do": "quote",
+     "text": "Ran 7 km this morning.",
+     "at": [
+      1,
+      4
+     ]
+    },
+    {
+     "do": "type",
+     "sel": "#e-told-g-10k-i",
+     "text": "7",
+     "at": [
+      5.5,
+      6.5
+     ]
+    }
+   ],
+   "day": "2027-02-07",
+   "tz": 300,
+   "key": 8
+  },
+  {
+   "page": "sam-goals",
+   "len": 9,
+   "sky": {
+    "from": "17:35",
+    "to": "18:05"
+   },
+   "caption": "By evening, your plot shows where you'll land: 10 km by April 30.",
+   "motion": [
+    {
+     "do": "draw",
+     "sel": ".plot .pc",
+     "at": [
+      0.5,
+      6
+     ]
+    },
+    {
+     "do": "light",
+     "sel": ".plot .pt:not(.land)",
+     "at": [
+      6,
+      8.5
+     ]
+    }
+   ],
+   "day": "2027-02-07",
+   "tz": 300,
+   "key": 3.5
+  },
+  {
+   "page": "research",
+   "len": 9,
+   "sky": {
+    "from": "12:00",
+    "to": "12:10"
+   },
+   "caption": "Each Monday, Research looks into your goals on the web, without your name.",
+   "motion": [
+    {
+     "do": "reveal",
+     "sel": "[data-block=looking] .m-r",
+     "at": [
+      1,
+      7
+     ]
+    }
+   ],
+   "day": "2026-11-30",
+   "tz": 300,
+   "key": 8
+  },
+  {
+   "page": "shop",
+   "len": 7,
+   "sky": {
+    "from": "13:00",
+    "to": "13:10"
+   },
+   "caption": "Add a page when you want one, and it can count a goal for you.",
+   "motion": [
+    {
+     "do": "reveal",
+     "sel": ".shop .sc",
+     "at": [
+      0.5,
+      5
+     ]
+    }
+   ],
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 6
+  },
+  {
+   "page": "first-home",
+   "len": 7,
+   "sky": {
+    "from": "13:00",
+    "to": "13:05"
+   },
+   "caption": "Tell Claude your first goal.",
+   "motion": [
+    {
+     "do": "light",
+     "sel": "[data-block=first]",
+     "at": [
+      1,
+      5.5
+     ]
+    }
+   ],
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 3.5
+  }
+ ]
+}

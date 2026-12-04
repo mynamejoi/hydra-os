@@ -159,13 +159,46 @@ h1{font:var(--lt);letter-spacing:var(--lt-k)}
 .nstep{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .75rem;margin-bottom:var(--gap);padding:.75rem 1rem .75rem .75rem;
   font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}
 .t.nstep{background:var(--stepbg)}  /* its own fill, over the glass's */
-main.pg>.nstep{margin-bottom:0}  /* in a page's column the column's own gap sets it off, as every block (Home's keeps its margin) */
+main.pg>.nstep,.hm>.nstep{margin-bottom:0}  /* in a column the column's own gap sets it off, as every section */
+.hm>.nstep+.web{margin-top:0}  /* on a phone, where Home's parts are one column of their own, no more than the gap */
 .nsi{display:grid;place-items:center;flex:none;width:2rem;height:2rem;border-radius:50%;background:var(--stepdisc);color:var(--stepglyph)}
 .nsi .ic{width:1.125rem;height:1.125rem}
 .nst{flex:1 1 16rem;min-width:0}
 .nst b{font-weight:600;color:var(--step)}
 /* Home's one step's action, in lime. */
 .nstep .cta{--c:var(--step);flex:none}
+/* The first day's step, and a page's setup: the next step's lime, with what goes with it (lines to say, a why) and the
+   strip of steps, done, now and next, so someone who left sees where they are. */
+.nstep.fday{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.75rem}
+.fday>.fdh{display:contents}
+.fday>.fdh>.nsi{align-self:start}
+.fday>.fdh>.nst{align-self:center;margin:0}
+.fday>:not(.fdh){grid-column:2}
+.fdw{margin:0;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);text-wrap:pretty}
+.fdw a{color:inherit;text-decoration:underline;text-underline-offset:.1875rem}
+/* An example: a block drawn from its page's sample dataset before the person's own data is there, under its tag, in a
+   quieter tint, and inert. */
+.extag{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .5rem;margin:0 0 .75rem;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);text-wrap:pretty}
+.extag b{padding:.25rem .5rem;border-radius:var(--r-pill);background:var(--well);font-weight:600;color:var(--ink)}
+.exm{filter:saturate(.3);user-select:none}
+/* Lines to say to Claude: a chip that copies each, with what Hydra-OS does with it beside it. */
+.says{display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
+.says li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;min-width:0}
+.says li>span{flex:1 1 14rem;min-width:0;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);text-wrap:pretty}
+.eg.cp{flex:none;font-weight:600}
+.cpd{margin:0;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
+.cpd:empty{display:none}
+.sst{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;margin:0;padding:.75rem 0 0;border-top:1px solid color-mix(in srgb,var(--step) 22%,transparent);list-style:none;font:var(--ca);letter-spacing:var(--ca-k)}
+.sst li{display:flex;align-items:center;gap:.5rem;min-width:0}
+.sst b{font-weight:600;color:var(--ink)}
+.ssw{color:var(--ink2)}
+.ssn{display:grid;place-items:center;flex:none;width:1.25rem;height:1.25rem;border:1.5px solid var(--stepdisc);border-radius:50%;font:var(--ca);font-weight:600;line-height:1;color:var(--ink2)}  /* its ring in lime, its number in the quiet ink: 4.5:1 on any glass */
+.ssn .ic{width:.75rem;height:.75rem}
+.sst .ssn{color:var(--ink)}  /* on the strip's own fill, the full ink */
+.sst .done .ssn,.steps .done .ssn{border-color:var(--stepdisc);background:var(--stepdisc);color:var(--stepglyph)}
+.sst .now .ssn,.steps .now .ssn{background:var(--stepdisc);color:var(--stepglyph)}
+.sst .skipped .ssn{border-style:dashed}
+@media (max-width:599px){.fday>:not(.fdh){grid-column:1/-1}.sst{gap:.5rem 1rem}}
 /* Home's greeting, arriving with a name changed on the page: opacity and a scale from .98, 300 ms, or a fade. */
 .head h1.arrive{animation:arrive var(--t-arrive) var(--ease-out)}
 @keyframes arrive{from{opacity:0;scale:.98}}
@@ -443,6 +476,7 @@ main.pg{padding-top:1rem;--c:var(--app);--dot:color-mix(in srgb,var(--ink) 54%,t
 .es .acts{justify-content:flex-start}
 .m-how{display:grid;gap:.75rem;justify-items:start}.m-how>summary{list-style:none;cursor:pointer}.m-how>summary::-webkit-details-marker{display:none}
 .m-how[open]>summary{margin-bottom:.25rem}
+.m-how:not([open]){gap:0}  /* shut, it's its button alone, with nothing under it */
 .t.e0{min-height:3.5rem;padding:.75rem var(--pad);border:1.5px dashed var(--rule);border-radius:var(--r-strip);box-shadow:none}
 .e0>.es{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:.5rem}.e0>.es>*{grid-column:2}
 .e0>.es>.ic{display:block;grid-column:1;width:1.125rem;height:1.125rem;color:var(--step)}.e0>.es>p{color:var(--ink)}
@@ -481,9 +515,13 @@ a.cta{text-decoration:none}
 .act0 .tip{left:0;translate:none;width:max-content;max-width:min(22rem,calc(100vw - 6rem));white-space:normal}
 .cn.nc .cta{--c:var(--app)}
 /* What to do first, in order, and a file's drop place: the app's line, one calm button, and one line that says how it went. */
-.steps{display:grid;gap:.25rem;max-width:32rem;margin:0;padding-left:1.5rem;list-style:decimal;text-align:left;text-wrap:pretty}
-.steps li::marker{color:var(--ink2);font-variant-numeric:tabular-nums}
-.steps:has(li.on) li{color:var(--ink2)}.steps li.on{color:var(--ink);font-weight:600}.steps li.on::marker{color:var(--ink)}
+/* A page's setup steps, in sight: each its number (a tick once done), its words and where it stands, done, now or next,
+   as Claude leads them in the chat. */
+.steps{display:grid;gap:.5rem;max-width:36rem;margin:0;padding:0;list-style:none;text-align:left}
+.steps li{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto;align-items:start;gap:.5rem;text-wrap:pretty}
+.steps .ssw{font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2);white-space:nowrap}
+.steps .now .stx{font-weight:600}
+.steps .done .stx{color:var(--ink2)}
 .drop{display:grid;justify-items:center;gap:.5rem;width:min(100%,32rem);padding:1rem;border:1.5px dashed var(--rule);border-radius:var(--r-strip);text-align:center;transition:border-color var(--t-fade) var(--ease),background var(--t-fade) var(--ease)}
 .drop .dl{font:var(--hl);letter-spacing:var(--hl-k);text-wrap:balance}
 .drop.over{border-color:var(--c,var(--goals));background:color-mix(in srgb,var(--c,var(--goals)) 8%,transparent)}
@@ -684,6 +722,11 @@ section.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%
 .skey h2{display:flex;align-items:center;gap:.5rem;margin:0;font:var(--ti);letter-spacing:var(--ti-k)}.skey h2 .ic{flex:none;width:1.25rem;height:1.25rem;color:var(--ink2)}
 .skey .via{margin-top:.25rem}.skey .fld{margin-top:.75rem}
 .skin{display:grid;gap:.5rem;margin-top:1.5rem}
+/* A page with no checkout yet: where Get will be, said plainly, the key under it. */
+.sp1 .soon{margin-top:1.5rem;font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}
+.sp1 .soon b{font-weight:600}
+.sp1 .soon+.skin{margin-top:1rem}
+.sc .act0 .soon{font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:var(--ink2)}
 .skey label,.skin label{font:var(--hl);letter-spacing:var(--hl-k)}
 .skey .fld,.skin .fld{max-width:32rem}
 
@@ -695,7 +738,12 @@ section.shop .sc[data-state=in-rail],section.shop .sc[data-state=update]{grid-co
 section.shop .sc:is([data-state=in-rail],[data-state=update]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:1.5rem}  /* a page in your rail: one row, its name and state, its presses at the end */
 @container blk (max-width:595px){section.shop .sc:is([data-state=in-rail],[data-state=update]){grid-template-columns:minmax(0,1fr);row-gap:.5rem}}  /* on a phone, its presses under its name */
 section.shop .sc[data-state=update] .act0 [data-see]{min-height:1.5rem;padding:0;background:none;font-weight:400;color:var(--ink2);text-decoration:underline;text-underline-offset:.1875rem}  /* beside Update, See is the quiet one, so the next step stands out (S7) */
-section.shop>.skey{grid-column:1/-1}  /* Have a key? a strip across the row, as a page in your rail is: never a short card beside a tall one (S6) */
+section.shop>.skey{grid-column:1/-1}
+section.shop{container:shop/inline-size}
+@container shop (min-width:50rem) and (max-width:74.9rem){  /* in two columns, a page alone in the last row spans it, its picture beside its words, so no half row stands empty */
+  section.shop>.sc:nth-child(odd):has(+.skey){grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:1.5rem;align-items:start}
+  section.shop>.sc:nth-child(odd):has(+.skey)>.spic{grid-row:1/span 2;margin:-1.5rem 0 -1.5rem -1.5rem}
+}  /* Have a key? a strip across the row, as a page in your rail is: never a short card beside a tall one (S6) */
 section.shop .sc[data-state=in-rail]>.spic,section.shop .sc[data-state=update]>.spic,section.shop .sc[data-state=in-rail]>.sw>:not(.said,.su),section.shop .sc[data-state=update]>.sw>:not(.act0,.said){display:none}
 section.shop .sc[data-state=in-rail] .act0,section.shop .sc[data-state=update] .act0{padding-top:.5rem}
 /* A page's own Shop page, /shop/?p=<id>. Its hero, one surface: the picture large on the left, its name, promise,
@@ -703,7 +751,17 @@ section.shop .sc[data-state=in-rail] .act0,section.shop .sc[data-state=update] .
    row, 64 under the hero; what it needs and your privacy side by side, 48 under them; 24 inside each tile. */
 .spg{container:spg/inline-size}
 .sp1{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;padding:2rem}
-.sp1>.spic{margin:0}
+.sp1>.spic{position:relative;align-self:start;margin:0}
+.swt{display:inline-flex;margin-top:.75rem;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 1rem;border:0;border-radius:var(--r-pill);background:var(--deep);color:var(--on-fill);font:var(--hl);letter-spacing:var(--hl-k);cursor:pointer}
+.swt .ic{width:1rem;height:1rem}
+.snotes>article:only-child{grid-column:1/-1}
+.hsay+.hsay,.hpg+.hpg{margin-top:1.5rem}  /* Help's lines to say by what they're for, and each page's section */
+.hsay h3,.hpg h3{margin:0 0 .5rem;font:var(--hl);letter-spacing:var(--hl-k)}
+.hpg>p{font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}
+.hpg>.hch{margin-top:.25rem;color:var(--ink2)}
+.hpg .says{margin-top:.75rem}  /* its privacy, once what it needs sits beside its action */
+.sp1 .sneed{margin-top:1rem;font:var(--bo);letter-spacing:var(--bo-k);color:var(--ink2);text-wrap:pretty}
+.sp1 .sneed b{display:block;font-weight:600;color:var(--ink)}
 .sp1 .spic img{border:1px solid var(--line);border-radius:var(--r-field)}
 .sp1 .say{margin-top:.75rem;font:var(--fo);letter-spacing:var(--fo-k);text-wrap:balance}
 .sp1 .act0{margin-top:1.5rem;padding-top:0}
@@ -715,7 +773,11 @@ section.shop .sc[data-state=in-rail] .act0,section.shop .sc[data-state=update] .
 .sp1 [data-refund]{margin-top:.5rem}
 .sp1 [data-reads]{display:none}  /* on a page's own Shop page, What it needs says what it connects, so the hero doesn't (the mirror pass) */
 .sp1 [data-keyslot]{min-height:10rem}  /* the key's room in the hero from the first paint, before the Shop's script moves the key into it, so nothing shifts */
-@container spg (min-width:52rem){.sp1{grid-template-columns:minmax(0,30rem) minmax(0,1fr);gap:2rem;align-items:center}}
+@container spg (min-width:52rem){.sp1{grid-template-columns:minmax(0,30rem) minmax(0,1fr);gap:2rem;align-items:center}
+  /* its taller picture fills the column beside its words, whatever their height, so no empty area stands under it */
+  .sp1>.spic{align-self:stretch;display:flex;flex-direction:column}
+  .sp1>.spic img{flex:1 1 0;min-height:18rem;aspect-ratio:auto}
+  .sp1>.spic .swt{align-self:flex-start}}
 .shl3{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;margin-top:var(--sell)}
 @container spg (min-width:40rem){.shl3{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:0}.shl3>.shi{display:grid;grid-row:span 2;grid-template-rows:subgrid;align-content:start}}  /* three across, their names and their lines each level, whichever name takes two lines */
 .shi{padding:1.5rem}
@@ -986,7 +1048,7 @@ article.m-tile .kh a:focus-visible{border-radius:var(--r-mark)}
 .m-add.add{min-height:12.5rem;padding:var(--pad);color:var(--ink2);text-decoration:none;cursor:pointer}
 .m-add.add b{color:var(--ink)}
 .m-strip.add{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem 1.5rem;min-height:3.5rem;padding:.75rem var(--pad);border-radius:var(--r-strip);text-align:left;color:var(--ink);cursor:default;background:var(--tile)}  /* the glass's own fill (K14): never a thinner one the sky reads through */
-.m-strip.add>span{display:flex;align-items:center;gap:.5rem;min-width:0;text-wrap:pretty}
+.m-strip.add>span{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-width:0;text-wrap:pretty}  /* its line to copy wraps under the words when there's no room beside them */
 .m-strip.add .ic{flex:none;width:1.125rem;height:1.125rem;margin:0;color:var(--c,var(--step))}
 .m-go{display:inline-flex;align-items:center;gap:2px;font:var(--ca);font-weight:600;letter-spacing:var(--ca-k);color:color-mix(in srgb,var(--c,var(--goals)) 82%,var(--ink));white-space:nowrap;text-decoration:none}  /* a strip's way out, as Research's strip has it: its words and a chevron */
 .m-go>.ic{width:1rem;height:1rem}
@@ -1416,5 +1478,29 @@ button.m-closed{width:100%;font:inherit;color:inherit;text-align:left;-webkit-ap
 /* On a phone every quiet press, every field's Save and a row's open control has a whole finger's room, 44 tall. */
 @media (max-width:599px){.m-sug .nu,.nmv .nu,.m-cap>.dn,.m-cap>.nu,.m-acts .lk,.save,.m-rn{min-height:2.75rem}}
 /* On a phone, Home shows Today first, then the goals. */
-@media (max-width:599px){.hm>.web{display:flex;flex-direction:column;gap:var(--sec)}.hm>.web>.m-today,.hm>.web>.m-today+.m-tipl{order:-1}}  /* Today first on a phone, its tip with it */
+@media (max-width:599px){.hm>.web{display:flex;flex-direction:column;gap:var(--sec)}.hm>.web:not(.fd)>.m-today,.hm>.web:not(.fd)>.m-today+.m-tipl{order:-1}}  /* Today first on a phone, its tip with it; while the first day asks for the goal, Goals stays first */
 
+
+/* The film: one stage of 1280 by 720, scaled to the room it has, each shot a page of its own in a frame over the one
+   before as they cross; the caption in a band of its own under the page, so it reads with the sound off; a line said to
+   Claude, quoted in the kit's own type; and the player's few presses under it. */
+.flm{width:min(100% - 2rem,68rem);max-height:calc(100% - 2rem);padding:0;border:1px solid var(--edge);border-radius:var(--r-card);background:var(--solid);color:var(--ink);box-shadow:0 1.5rem 3rem -1rem var(--shade)}
+.flm::backdrop{background:color-mix(in srgb,var(--deep) 70%,transparent)}
+.flm-in{display:grid;gap:1rem;padding:1.5rem}
+.flm-top{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.flm-h{font:var(--ti);letter-spacing:var(--ti-k)}
+.flm-host{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:var(--r-field);background:var(--deep)}
+.flm-stage{position:absolute;top:0;left:0;transform:scale(var(--flm-k,1));transform-origin:0 0}  /* its size, 1280 by 720, is the runner's */
+.flm-shot{position:absolute;top:0;left:0;width:100%;height:calc(100% - 5.5rem);border:0;opacity:0;visibility:hidden}  /* the page, over its caption's band */
+.flm-say{position:absolute;left:0;right:0;bottom:0;display:grid;place-items:center;height:5.5rem;margin:0;padding:0 3rem;background:var(--deep);color:var(--on-fill);font:var(--fo);letter-spacing:var(--fo-k);text-align:center;text-wrap:balance}  /* its own band: it never covers the page */
+.flm-say:empty{color:transparent}
+.flm-quote{position:absolute;right:3rem;top:1.5rem;max-width:32rem;margin:0;padding:1rem 1.5rem;border-radius:var(--r-strip);background:var(--solid);color:var(--ink);font:var(--fo);letter-spacing:var(--fo-k);font-style:italic;box-shadow:0 1rem 2rem -.75rem var(--shade)}
+.flm-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.flm-out{margin:0;font:var(--bo);letter-spacing:var(--bo-k);text-wrap:pretty}  /* the caption, readable at any width */
+.flm-host:not(.flm-small)+.flm-out{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}  /* in the band, so heard but not shown twice */
+.flm-small .flm-say{visibility:hidden}
+.flm-at{margin-left:auto;font:var(--ca);letter-spacing:var(--ca-k);color:var(--ink2)}
+/* For the renderer: the scene alone, full window. */
+.flm-render,.flm-render body{background:var(--deep);overflow:hidden}
+.flm-render body>:not(.flm-full){display:none}
+.flm-full{position:fixed;inset:0;width:100%;aspect-ratio:auto;border-radius:0}

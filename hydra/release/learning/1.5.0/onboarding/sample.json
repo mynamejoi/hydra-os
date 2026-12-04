@@ -1,0 +1,75 @@
+{
+ "contract": "onboarding-sample/v1",
+ "from": "the made-up person the film follows",
+ "blocks": {
+  "looking": {
+   "entry": {
+    "label": "Add a topic",
+    "placeholder": "Like 'Running shoes'",
+    "aside": "or tell Claude in the chat"
+   },
+   "rows": [
+    {
+     "id": "e-running",
+     "title": "Beginner running plans",
+     "line": "Most beginner 10K plans build over 8 to 10 weeks, with one longer run each week.",
+     "link": {
+      "href": "https://example.org/s01",
+      "text": "example.org"
+     },
+     "acts": [
+      {
+       "action": "stop",
+       "words": "Stop looking",
+       "fields": {
+        "row": "e-running"
+       }
+      }
+     ]
+    },
+    {
+     "id": "e-running-gear",
+     "title": "Running shoes for beginners",
+     "under": "You added this",
+     "line": "Many running shops let you try shoes on a treadmill before you buy.",
+     "link": {
+      "href": "https://example.org/s03",
+      "text": "example.org"
+     },
+     "acts": [
+      {
+       "action": "stop",
+       "words": "Stop looking",
+       "fields": {
+        "row": "e-running-gear"
+       }
+      }
+     ]
+    },
+    {
+     "id": "e-stretching",
+     "title": "Stretching after runs",
+     "under": "You added this",
+     "line": "Most guides suggest a short walk, then gentle stretches, after easy runs.",
+     "link": {
+      "href": "https://example.org/s02",
+      "text": "example.org"
+     },
+     "acts": [
+      {
+       "action": "stop",
+       "words": "Stop looking",
+       "fields": {
+        "row": "e-stretching"
+       }
+      }
+     ]
+    }
+   ],
+   "empty": {
+    "line": "Each topic Research looks into gets a row here."
+   },
+   "says": "Looking into beginner running plans, choosing running shoes and stretching and flexibility."
+  }
+ }
+}

@@ -1,0 +1,73 @@
+{
+ "contract": "film-scene/v1",
+ "id": "goals",
+ "title": "Goals",
+ "poster": 1,
+ "shots": [
+  {
+   "page": "day1-goals",
+   "len": 4,
+   "sky": {
+    "from": "13:00",
+    "to": "13:05"
+   },
+   "caption": "Goals: everything you're working toward, on one page.",
+   "motion": [],
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 3
+  },
+  {
+   "page": "sam-goals",
+   "len": 4,
+   "sky": {
+    "from": "07:10",
+    "to": "07:40"
+   },
+   "caption": "Tell Claude how it went, and the plot moves.",
+   "motion": [
+    {
+     "do": "draw",
+     "sel": ".plot",
+     "at": [
+      0.2,
+      3.4
+     ]
+    }
+   ],
+   "day": "2027-02-07",
+   "tz": 300,
+   "key": 3.6
+  },
+  {
+   "page": "sam-goals",
+   "len": 4,
+   "sky": {
+    "from": "12:00",
+    "to": "12:05"
+   },
+   "caption": "Add a page, and it counts a goal for you.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": ".m-closed",
+     "at": [
+      0,
+      1.2
+     ]
+    },
+    {
+     "do": "reveal",
+     "sel": ".m-closed",
+     "at": [
+      1.2,
+      3.6
+     ]
+    }
+   ],
+   "day": "2027-02-07",
+   "tz": 300,
+   "key": 3.8
+  }
+ ]
+}

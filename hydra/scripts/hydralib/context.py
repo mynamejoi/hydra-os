@@ -18,15 +18,20 @@ import os
 import re
 
 from . import config as cfg
-from . import catalog, files, journal, panel, registry, review_fence, settings, sources, stages, think, you
+from . import catalog, files, journal, pane, panel, registry, review_fence, settings, sources, stages, think, you
 
 # The first day's lines: what each step aims for, and a question or a line that works, for Claude to say in its own
 # words. Home greets them by their account's first name, so their name isn't needed here.
 GOAL_ASK = "What's one thing you'd like to make happen in the next few months?"
-# three everyday goals to tap with the goal question: no money or body figures, each countable by hand on the free
-# pages and one Research can look into
-EXAMPLES = ("Walk three times a week", "Read 12 books this year", "Cook something new every week")
-EXAMPLE_LINES = "; ".join('"%s"' % e for e in EXAMPLES)
+# three goals to tap with the goal question, the same three Home's first day and Goals show (the kit's FIRST_GOALS),
+# each with one line on what Hydra-OS does with it, true with no page added and with the morning review on or not
+FIRST_GOALS = (
+    ("Run a 10K by spring", "Tell Claude each run, and Goals plots how far you've come. Research looks into training plans."),
+    ("Save $3,000 for a trip by August", "Tell Claude what you've put aside, and Goals shows whether you're on pace."),
+    ("Post a video every week", "Tell Claude when each one's out, and Goals counts the weeks you kept to it."),
+)
+EXAMPLES = tuple(t for t, _ in FIRST_GOALS)
+EXAMPLE_LINES = "; ".join('"%s" (%s)' % pair for pair in FIRST_GOALS)
 NOTHING = "No rush. Any of those makes a good start, and you can change it any time. Or skip it for now."
 GOAL_SAVED = "Saved. It's on Home now. When would you like to have done it by? A rough answer is fine."
 # for a goal whose own words say when: said after Goals' own saved line, and nothing asked
@@ -34,19 +39,31 @@ GOAL_DATED = "It's on Home now."
 # a card's heads-up comes before its card: written before the tool's call, in the same reply
 BEFORE_CARD = ("the app may show a card for it, so a line before the tool's call means the card isn't a surprise; "
                "whether to allow it is theirs. A line that works:")
-TURN_ON = "Setting up your morning review now. The app may show a card asking if I may do this each morning."
+# what each of the app's cards lets Claude do, and that Deny is safe: Home's first day says the same beside the chat
+DENY_SAFE = "Deny is safe: nothing changes, and you can turn it on later in Help."
+TURN_ON = ("Setting up your morning review now. The app may show a card asking if I may do this each morning. "
+           + DENY_SAFE)
 # asked for on the first day and at Help's Turn on, in every chat: made only at their yes there
 ASK_REVIEW = ("Shall I set up your morning review? Each morning at 7:40 I'll look over your pages and leave one "
               "suggestion on Home, using a little of your Claude plan.")
 NOT_MADE = ("The app didn't let me set up your morning review just now. You can turn it on any time from Help, or tell "
             "me \"set up my morning review\".")
-DAY_CLOSE = ("That's everything for today. Tomorrow, open the Claude app. By 7:40 there's a new suggestion on Home. "
-             "Each Monday, Research looks into your goal. Any time: tell me a new goal, say 'done' when you finish "
+# the close once the practice review has run: its suggestion is on Home now, today, and the next comes tomorrow
+DAY_CLOSE = ("That's everything for today. Your first suggestion is on Home now, and at 7:40 tomorrow there's a new "
+             "one. Each Monday, Research looks into your goal. Any time: tell me a new goal, say 'done' when you finish "
              "something, or ask 'what is this?' about anything on the page.")
+# part 6's own once the first session is done, in the room its part 5 leaves: moving the review, and their Journal
+SINCE_FIRST = ("Moving the review: change that task's time, then hydra settings set review_at <HH:MM>. Journal: "
+               "\"Note that…\" is hydra act hydra note --words='<their words>' --area=<%s> --from=chat --yes; something "
+               "to know, hydra act hydra tell --words='<their words>' --yes; what you've noticed is in "
+               "hydra/dreams/memory.json, and a wrong line there goes with hydra act hydra forget --row=<its id> --yes.")
+# the film, offered once, with the close: Help has it, and it plays only when they press Play
+FILM_OFFER = "If you'd like to see what Hydra-OS does in about a minute, Help has a short film: Watch the film."
 DAY_CLOSE_OFF = ("That's everything for today. Any time: tell me a new goal, say 'done' when you finish something, or "
                  "ask 'what is this?' about anything on the page.")
 # the move's line, said before the folder change, so they read why before the app shows its card
-MOVE = "I'm moving this chat into your Hydra-OS folder, so I can save things for you."
+MOVE = ("I'm moving this chat into your Hydra-OS folder, so I can save things for you. The app asks you first. "
+        + DENY_SAFE)
 # the app moves the chat as this turn ends, and the review is made there at their next message: the cue, after the
 # folder change, asks for it
 MOVE_CUE = "When the app has moved this chat, say OK and I'll finish setting up your morning review."
@@ -237,14 +254,15 @@ def step_now(root, env=None, session="", hydra="hydra", here=True):
         you.mark_first(root, step)
     goals = _goals(root)
     close = DAY_CLOSE if goals else DAY_CLOSE.replace(" Each Monday, Research looks into your goal.", "")
+    close = close.replace(" at %s tomorrow" % think.shown(think.AT), " at %s tomorrow" % think.shown(think.at(root)))
     if step == "goal":
         lines = ('They have no goal yet. Aim: one goal, in their words, saved, and on Home within a couple of minutes. '
-                 'Your first turn, if you haven\'t said it yet in this chat: their pages are open in their web browser '
-                 'and fill in from what they tell you, in a sentence or two, with no list of pages, no welcome words '
+                 'Your first turn, if you haven\'t said it yet in this chat: their pages are open %s, and fill in '
+                 'from what they tell you, in a sentence or two, with no list of pages, no welcome words '
                  'and no emoji; then the goal question. You can\'t see Home, so go by their message: if it already is '
                  'a goal, such as "I want to run a 10K by spring", that\'s their first goal: shape it with Goals\' '
                  'steps and save it with Goals\' add, with no more questions first. Once Goals\' own line starts '
-                 '"Saved", Home shows it by itself, in their web browser too; reload Home in the Browser pane if '
+                 '"Saved", Home shows it by itself; reload Home in the Browser pane if '
                  'it\'s open there. If their words already say when, as "by spring", "this year" or "in March" do, '
                  'Goals has its date from them (a date Goals doesn\'t read from the line goes in --by on the add, a '
                  'rough time read as its last day), so there\'s nothing to ask: asking by when right after they\'ve '
@@ -254,10 +272,11 @@ def step_now(root, env=None, session="", hydra="hydra", here=True):
                  'first, which prints the next step, and go on with it in the same reply. Only a goal whose words give '
                  'no date gets the question; a line that works then: "%s" If their message isn\'t a goal yet, a '
                  'question that works: "%s", with three examples to tap on the Claude app\'s question card '
-                 '(AskUserQuestion) where it has one, its own choice for their own words, or as lines they can copy '
-                 'without one: %s. If they\'d like help picking: "%s" If they\'d rather not set one now, %s first '
+                 '(AskUserQuestion) where it has one, each with its line in brackets as its description, its own '
+                 'choice for their own words, or as lines they can copy without one: %s. If they\'d like help picking: "%s" If they\'d rather not set one now, %s first '
                  'skip goal moves on. %s'
-                 % (GOAL_DATED, hydra, GOAL_SAVED, GOAL_ASK, EXAMPLE_LINES, NOTHING, hydra, AGAIN % hydra))
+                 % (pane.pages_at(env), GOAL_DATED, hydra, GOAL_SAVED, GOAL_ASK, EXAMPLE_LINES, NOTHING, hydra,
+                    AGAIN % hydra))
     elif step == "review":
         date = ('If their message answers when they\'d like to have done it by, the question asked once their goal '
                 'was saved, set it with %s goals set --goal=<its id> --by=YYYY-MM-DD --yes, a rough answer read as its '
@@ -304,12 +323,12 @@ def step_now(root, env=None, session="", hydra="hydra", here=True):
                      'every page is saved, Home shows it by itself; reload Home in the Browser pane if it\'s open '
                      'there; a close that works: "%s" %s At their no, or '
                      'if they decline its card, run %s settings set review off; a close that works: "%s" %s %s'
-                     % (date, ask, LOOK, BEFORE_CARD, TURN_ON, review_task(root), hydra, hydra, close,
+                     % (date, ask, LOOK, BEFORE_CARD, TURN_ON, review_task(root, hydra), hydra, hydra, close,
                         no_task(hydra, DAY_CLOSE_OFF), hydra, DAY_CLOSE_OFF, not_made(hydra, anyway), AGAIN % hydra))
     elif step == "close":
         close = DAY_CLOSE_OFF if settings.read(root).get("review") is not True else close  # not on: no mornings
         day_done(root)  # handed out: the day is done, so the close is said once, whatever comes next
-        lines = 'A close that works: "%s"' % close
+        lines = 'A close that works: "%s" Then, once, the film, as a line that works: "%s"' % (close, FILM_OFFER)
     else:
         return ""
     return "%s %s" % (STEP_OPEN % NEXT[step], lines)
@@ -502,16 +521,18 @@ def checkin_now(root, session="", today=None, now=None):
             "given as data: %s%s When they answer it, %s" % (owns(title), q(said), given, save))
 
 
-def review_task(root):
+def review_task(root, hydra="hydra"):
     """The morning review, as Claude makes it once ToolSearch has loaded the Claude app's scheduled-task tool (LOOK):
     to them, only the morning review; for Claude, the app's scheduled task, made from the conversation it's asked in,
     so it runs in the Hydra-OS folder, with the install's own task id (think.task_id), or the free one the tool names
-    when that's taken."""
+    when that's taken, at the review's time (think.at), or another they ask for, which hydra settings set review_at
+    records for Home and the day's close."""
     return ('make the morning review. To them, this is the morning review; for you, it\'s a scheduled task: create it '
             'from this conversation with the Claude app\'s own scheduled-task tool, unless that tool already lists one '
             'by its title: taskId "%s" (if that id is taken, call it again with the free id the tool names), title '
-            '"%s", description "%s", daily at %s, notifyOnCompletion false, its prompt exactly: %s'
-            % (think.task_id(root), think.NAME, think.DESCRIPTION, think.AT, think.task_prompt()))
+            '"%s", description "%s", daily at %s (or the time they ask for, recorded once it\'s made with %s settings '
+            'set review_at <HH:MM>), notifyOnCompletion false, its prompt exactly: %s'
+            % (think.task_id(root), think.NAME, think.DESCRIPTION, think.at(root), hydra, think.task_prompt()))
 
 
 def not_made(hydra="hydra", then="."):
@@ -605,12 +626,12 @@ def primer(root):
             "Wellbeing is wellness only: no diagnosis, medication or reading of test results. Asked about a page on "
             "the Shop page, explain what it does, reads and needs from its card in home/catalog.json, with no price and "
             "no buying: nothing is sold yet.")
-    pages = ("3. Their pages beside you: at their first message in each session here, a short one too, open Home in "
-             "the Browser pane with your preview tools (the Hydra-OS entry in .claude/launch.json) before you answer, in "
-             "one tab: when Home's address is open there, bring that tab to the front instead. Open a page in that tab, "
-             "as %s. With no Browser tools, they can turn Browser tools on in the Claude app's Settings. The morning "
-             "review's own session, whose message is \"%s\", opens nothing. When they ask to open Home, hydra open "
-             "opens it in their web browser." % (page, think.task_prompt()))
+    pages = ("3. Their pages beside you: at each session's first message here, a short one too, before you answer, "
+             "front Home's tab if the tab list shows it, or else open Home with your preview tools by the Hydra-OS entry "
+             "in .claude/launch.json. Then, if the tab list now says the pane is hidden, say \"%s\" Open a page in that "
+             "tab, as %s. No Browser tools: they can turn them on in the Claude app's Settings. The morning review's own "
+             "session opens nothing. Asked to open Home, do the same, or run hydra open browser for their web browser if "
+             "they'd rather or have no Browser tools." % (pane.HIDDEN, page))
     place = you.place(root)
     welcomed = settings.read(root).get("welcome") == "seen"  # Home's welcome sheet
     where = ("4. Where they are now: name %s; welcome %s; goals %s; sources %s; city %s; next, %s."
@@ -628,6 +649,9 @@ def primer(root):
               "review. At their word only, turn it off with hydra settings set review off and delete that task. "
               "hydra helpers on or off sets whether its two helpers start at login: say what changes, and run it only "
               "after their yes." % think.NAME)
+    if not first:  # the first session done, its part's room: moving the review, and their Journal's three, thoughts
+        # first, as most notes are, then the other areas they have; the folder's own path, as this chat is in it
+        change += " " + SINCE_FIRST % "|".join(["thoughts"] + [a for a in journal.areas(root) if a != "thoughts"])
     notes = ""
     try:
         with open(os.path.join(root, "yours", "claude.md"), encoding="utf-8") as f:
@@ -741,10 +765,12 @@ TAPS = {  # what Claude does with each kind of tap, said outside the page contex
               "is done or they've said no."),
     "update": "Update on Home: hydra update --check says what's new; run hydra update only after their yes.",
     "remove": "Remove Hydra-OS on Help: ask first, as hydra remove hydra does.",
-    "again": ("Show me again on Help: a sentence or two on what Hydra-OS is, their pages open in their web browser and "
-              "filled in from what they tell you, with no list of pages. With no goal kept, then the goal question, "
-              "with its three examples to tap on the Claude app's question card, or as lines without one: %s. With "
-              "goals, offer to add another or open a page. Their first day stays done." % EXAMPLE_LINES),
+    "again": ("Show me again on Help: a sentence or two on what Hydra-OS is, and that their pages on Home fill in "
+              "from what they tell you, with no list of pages. With no goal kept, then the goal question, "
+              "with its three examples to tap on the Claude app's question card, each with its line in brackets as "
+              "its description, or as lines without one: %s. With goals and the morning review not on, ask about it "
+              "once: \"%s\" With both, offer to add another goal or open a page. Their first day stays done."
+              % (EXAMPLE_LINES, ASK_REVIEW)),
 }
 TAPS_OPEN = "Guidance for the taps in the page context:"
 TAPS_DONE = "Once one is done, or they say no, run hydra panel done <its request id>."
@@ -761,7 +787,8 @@ def taps(root, now=None, session="", hydra="hydra"):
             kinds.append(kind)
     turn_on = ("made only at their yes in this chat. If their message hasn't answered it, a question that works: "
                "\"%s\" At their yes: %s If it's there, %s \"%s\" Then, in the same reply, %s %s %s At their no, run %s "
-               "settings set review off." % (ASK_REVIEW, LOOK, BEFORE_CARD, TURN_ON, review_task(root), not_made(hydra),
+               "settings set review off." % (ASK_REVIEW, LOOK, BEFORE_CARD, TURN_ON, review_task(root, hydra),
+                                             not_made(hydra),
                                              no_task(hydra), hydra))
     said = [("Turn on for the morning review on Help: " + turn_on) if k == "review" else TAPS[k] for k in kinds]
     return " ".join([TAPS_OPEN] + said + [TAPS_DONE]) if kinds else ""

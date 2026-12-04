@@ -1,0 +1,14 @@
+{
+ "contract": "onboarding/v1",
+ "sample": "onboarding/sample.json",
+ "scene": "film/scene.json",
+ "help": {
+  "does": "Each Monday, Research looks into your goals on the web, in general words, and keeps what it finds, with where it found it.",
+  "chore": null,
+  "say": [
+   "Look into beginner 10K plans",
+   "Stop looking into knitting",
+   "What did Research find this week?"
+  ]
+ }
+}

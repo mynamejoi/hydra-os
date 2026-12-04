@@ -1,0 +1,65 @@
+{
+ "contract": "film-scene/v1",
+ "id": "research",
+ "title": "Research",
+ "poster": 1,
+ "shots": [
+  {
+   "page": "day1-research",
+   "len": 4,
+   "sky": {
+    "from": "13:00",
+    "to": "13:05"
+   },
+   "caption": "Research comes with Hydra. It looks into your goals each Monday.",
+   "motion": [],
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 3
+  },
+  {
+   "page": "research",
+   "len": 4,
+   "sky": {
+    "from": "07:10",
+    "to": "07:40"
+   },
+   "caption": "Each topic gets a row: what's new, and where it came from.",
+   "motion": [
+    {
+     "do": "reveal",
+     "sel": "[data-block=looking] .m-r",
+     "at": [
+      0.3,
+      3.4
+     ]
+    }
+   ],
+   "day": "2027-02-01",
+   "tz": 300,
+   "key": 3.6
+  },
+  {
+   "page": "research",
+   "len": 4,
+   "sky": {
+    "from": "12:00",
+    "to": "12:05"
+   },
+   "caption": "It searches in general words, never with your name.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "[data-block=connections]",
+     "at": [
+      0.2,
+      2.2
+     ]
+    }
+   ],
+   "day": "2027-02-01",
+   "tz": 300,
+   "key": 3.5
+  }
+ ]
+}

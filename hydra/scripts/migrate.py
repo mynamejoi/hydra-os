@@ -111,6 +111,8 @@ def main(argv=None):
         free_pages(os.path.abspath(args.root), started + FREE_WAIT)
     if not args.check:  # every update, whichever core runs it: its own update.py has no such step
         twin_step(os.path.abspath(args.root), started + TWIN_WAIT)
+    if not args.check:  # every update: a home set up with an address that has since changed moves to this core's
+        served_step(os.path.abspath(args.root))
     return 0
 
 
@@ -167,6 +169,29 @@ def twin_step(root, deadline=None):
         return
     for line in lines:
         print(line)
+
+
+def served_step(root, env=None, plugin=None):
+    """config.json's shop addresses moved to this core's, as its build wrote them in its served.json, when the home
+    names another https address and this core's is a real one (hydralib/served.py), so a home keeps its Shop and
+    updates after the address it was set up with changes. Never under a test switch. Best effort: whatever happens,
+    the update goes on. plugin: the core whose served.json counts, this one's by default."""
+    env = os.environ if env is None else env
+    if any(k.startswith("HYDRA_TEST_") for k in env):
+        return False
+    try:
+        from hydralib import served
+        path = os.path.join(root, "hydra", "config.json")
+        doc = files.read_json(path, None)
+        moving = served.moved(doc.get("shop"), plugin or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) \
+            if isinstance(doc, dict) else None
+        if not moving:
+            return False
+        files.write_json(path, dict(doc, shop=moving))
+    except Exception:  # noqa: BLE001 (an address never stops an update)
+        return False
+    print("The Shop reads Hydra-OS's catalog from its new address.")
+    return True
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ puts back what came before it and says why in one plain line.
 
   catalog(root)                the catalog in force: the shop's signed one, checked again, or the bundled cards alone
   read_catalog(config, now)    the daily read: the catalog the settings name and its signature, kept once it checks out
-  signed(data, sig)            whether the shop's key signed those bytes, by the Mac's own /usr/bin/openssl
+  signed(data, sig)            whether a shop key, its own or its backup, signed those bytes, by /usr/bin/openssl
   add(config, key, pack=None)  a page by its key, from the catalog's pack, or from a pack file (tests, offline)
   update(config, page=None)    each bought page the catalog has newer, with its kept key, one version kept back
   remove(config, page)         a bought page out of Claude Code and the store; its records stay
@@ -16,10 +16,11 @@ puts back what came before it and says why in one plain line.
   slot(goals, pages)           what Home's dashed slot says: the first page on sale that can show or count a goal
   bought_entries(root)         the store's marketplace entries for bought pages, for setup's store step to keep
 
-The shop's catalog is signed: <catalog>.sig beside it holds the base64 of
-an ECDSA P-256 signature over its exact bytes, made with a key kept off GitHub, whose public half ships here
-(scripts/shop_key.json). Nothing is listed, opened or installed unless /usr/bin/openssl checks that signature, so a
-catalog or a pack changed by anyone without the key, a stolen GitHub login among them, reaches no one. Every pack is
+The shop's catalog is signed: <catalog>.sig beside it holds the base64 of an ECDSA P-256 signature over its exact
+bytes, made with a key kept off GitHub, whose public half ships here (scripts/shop_key.json), and once there's one, a
+backup key's public half beside it, whose private half is kept offline, so losing one key never strands a home: a
+signature by either is taken. Nothing is listed, opened or installed unless /usr/bin/openssl checks that signature, so
+a catalog or a pack changed by anyone without a key, a stolen GitHub login among them, reaches no one. Every pack is
 trusted only through the signed catalog's sha256, a pack file given by hand too.
 
 Python 3.9, standard library only, and /usr/bin/openssl."""
@@ -27,6 +28,7 @@ import base64
 import binascii
 import datetime
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -70,6 +72,17 @@ class Refused(Exception):
 
 
 WRONG_KEY = "That key doesn't open it. Check the key on your receipt."
+# what an add says when the shop fails. "Check the Mac is online" only for a real network failure: an address that
+# answers means the Mac is online, whether it has no list there yet (as while the shop's repo is private), no pack, or
+# a fault of its own (5xx, 429, 403 or any other)
+KEY_NOT_YET = ("The Shop isn't open right now, so this key can't add its page yet. Keep it: it will work once the Shop "
+               "opens.")
+NOT_ANSWERING = "Hydra-OS's shop isn't answering right now, so nothing changed. Try again later."
+CANT_ADD = "%s can't be added right now, so nothing changed. Try again later."  # its pack isn't there
+# a bought page's update, which may come after others went through, so it never says nothing changed
+UPDATE_NOT_READY = "%s's update isn't ready to download yet. Try again later."
+UPDATE_AT_FAULT = "Hydra-OS's shop isn't answering right now, so %s wasn't updated. Try again later."
+OFFLINE = "Hydra-OS couldn't reach the shop. Check the Mac is online, then try again."
 AGAIN = "Add %s again from the Shop to get its updates."
 NEEDS_CORE = "%s %s needs Hydra-OS %s first."  # a page's newer version, left for the core's update to come first
 
@@ -80,6 +93,11 @@ class WrongKey(Refused):
 
     def __init__(self):
         super().__init__(WRONG_KEY)
+
+
+class Unfetched(Refused):
+    """A page's pack that couldn't be had: none listed or none there, the shop at fault, or no answer. On an update of
+    every bought page, that page says its line and stays as it was, and the others go on."""
 
 
 def folder(root):
@@ -342,29 +360,44 @@ def _pem(public_key):
     return der, ("-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n" % "\n".join(lines)).encode("ascii")
 
 
-def shop_key(env=None):
-    """The shop's public key as PEM bytes, or None, so nothing checks out: scripts/shop_key.json (shop-key/v1, its base64
-    DER and the sha256 it must have), shipped with the main plugin. HYDRA_TEST_SHOP_KEY names a made-up one for a
-    test, an absolute path to a .pem, or to a shop-key/v1 .json."""
+def shop_keys(env=None):
+    """The shop's public keys as PEM bytes, [] when none can be trusted, so nothing checks out: scripts/shop_key.json
+    (shop-key/v1), shipped with the main plugin, its key's base64 DER and the sha256 it must have, then its "backup"'s,
+    when there's one, the same way. The shop's own key that isn't what its sha256 says breaks the file, so none is
+    trusted; a backup that isn't, or that's the first again, is left out, so a bad entry never strands a home while the
+    first key still checks. HYDRA_TEST_SHOP_KEY names a made-up one for a test, an absolute path to a .pem, or to a
+    shop-key/v1 .json."""
     env = os.environ if env is None else env
     path = env.get("HYDRA_TEST_SHOP_KEY") or KEY_PATH
     if not os.path.isabs(path) or not os.path.isfile(path) or os.path.getsize(path) > 8192:
-        return None
+        return []
     if path.endswith(".pem"):
         with open(path, "rb") as f:
-            return f.read()
+            return [f.read()]
     doc = files.read_json(path, None)
-    got = _pem(doc.get("public_key")) if isinstance(doc, dict) and doc.get("contract") == "shop-key/v1" else None
-    if not got or hashlib.sha256(got[0]).hexdigest() != doc.get("fingerprint"):
-        return None
-    return got[1]
+    if not isinstance(doc, dict) or doc.get("contract") != "shop-key/v1":
+        return []
+    keys = []
+    for entry in (doc, doc.get("backup")):
+        got = _pem(entry.get("public_key")) if isinstance(entry, dict) else None
+        if not got or hashlib.sha256(got[0]).hexdigest() != entry.get("fingerprint"):
+            break
+        if got[1] not in keys:
+            keys.append(got[1])
+    return keys
+
+
+def shop_key(env=None):
+    """The shop's own public key as PEM bytes, the first of shop_keys, or None."""
+    keys = shop_keys(env)
+    return keys[0] if keys else None
 
 
 def signed(data, sig, env=None):
-    """Whether sig, the base64 of a DER ECDSA signature, signs data's exact bytes by the shop's key, as the Mac's own
-    /usr/bin/openssl checks it, and nothing else does. Never raises."""
-    pem = shop_key(env)
-    if not pem or not isinstance(data, bytes) or not os.access(OPENSSL, os.X_OK):
+    """Whether sig, the base64 of a DER ECDSA signature, signs data's exact bytes by one of the shop's keys, its own or
+    its backup, as the Mac's own /usr/bin/openssl checks it, and nothing else does. Never raises."""
+    pems = shop_keys(env)
+    if not pems or not isinstance(data, bytes) or not os.access(OPENSSL, os.X_OK):
         return False
     try:
         raw = base64.b64decode(b"".join((sig.encode("ascii") if isinstance(sig, str) else sig or b"").split()),
@@ -376,15 +409,21 @@ def signed(data, sig, env=None):
     try:
         with tempfile.TemporaryDirectory(prefix="hydra-signed-") as work:
             body, mark, key = (os.path.join(work, n) for n in ("catalog", "catalog.sig", "key.pem"))
-            for path, value in ((body, data), (mark, raw), (key, pem)):
+            for path, value in ((body, data), (mark, raw)):
                 with open(path, "wb") as f:
                     f.write(value)
-            r = subprocess.run([OPENSSL, "dgst", "-sha256", "-verify", key, "-signature", mark, body],
-                               env={"PATH": "/usr/bin:/bin", "HOME": os.path.expanduser("~")}, stdin=subprocess.DEVNULL,
-                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
+            for pem in pems:
+                with open(key, "wb") as f:
+                    f.write(pem)
+                r = subprocess.run([OPENSSL, "dgst", "-sha256", "-verify", key, "-signature", mark, body],
+                                   env={"PATH": "/usr/bin:/bin", "HOME": os.path.expanduser("~")},
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                   timeout=30)
+                if r.returncode == 0 and r.stdout.strip() == b"Verified OK":
+                    return True
     except (OSError, subprocess.SubprocessError):
         return False
-    return r.returncode == 0 and r.stdout.strip() == b"Verified OK"
+    return False
 
 
 def _bytes(path, most):
@@ -470,8 +509,12 @@ def read_catalog(config, now=None, force=False, env=None):
     most once in 20 hours. Once the shop's key is found to have signed it, its exact bytes and signature are kept
     (catalog.signed.json, catalog.signed.sig) for every later check, and its pages, with when it was read, go to
     <root>/hydra/shop/catalog.json, which Home's Shop page draws. Returns "read", "kept" (not due yet), "none" (no
-    catalog is named), "offline" (it couldn't be read) or "refused" (its signature didn't check out); with either of
-    the last two, the last copy stands. Never raises."""
+    catalog is named), "offline" (no address could be reached), "missing" (the first address answered that there's no
+    list there, as a 404 says, or a list kept as a file isn't there), "unanswered" (an address answered with a fault of
+    its own, 5xx, 429, 403 or any other, or a mirror answered while the first couldn't be reached: the Mac is online) or
+    "refused" (its signature didn't check out); with any of the last four, the last copy stands. Only the first address
+    says a list is missing, as its mirror may be off while the first serves the list; a list that doesn't check out, at
+    either address, is refused. Never raises."""
     root = config["root"]
     now = now or _now()
     addresses = sources(config, env)
@@ -485,12 +528,16 @@ def read_catalog(config, now=None, force=False, env=None):
     if not force and at and at.tzinfo and now - at < CATALOG_EVERY and last.get("source") in addresses:
         return "kept"
     result = "offline"
+    first = source(config, env)  # only the catalog the settings name says a list is missing, never its mirror
     for address in addresses:  # the first, then its mirror; the shop's key checked either way
         got = _read_one(address, env)
         if isinstance(got, tuple):
             data, sig, doc = got
             break
-        result = "refused" if got == "refused" else result
+        if got == "refused" or (got == "missing" and address == first):  # a mirror's 404 never hides the first's fault
+            result = got
+        elif got in ("missing", "unanswered") and result == "offline":  # an address answered: the Mac is online
+            result = "unanswered"
     else:
         return _tried(root, now, result)
     files.folder(folder(root))
@@ -506,18 +553,30 @@ def read_catalog(config, now=None, force=False, env=None):
 
 
 def _read_one(address, env=None):
-    """(bytes, signature, catalog) from one address, or "offline" or "refused"."""
+    """(bytes, signature, catalog) from one address, or "offline", "missing", "unanswered" or "refused"."""
     try:
         data = _fetch(address, CATALOG_MOST)
-    except (OSError, ValueError, Refused):
+    except urllib.error.HTTPError as e:  # the address answered: no list there (404, 410), or a fault of its own
+        e.close()
+        return "missing" if e.code in (404, 410) else "unanswered"
+    except FileNotFoundError:  # a list kept as a file that isn't there, as a 404 is for one on the web
+        return "missing"
+    except Refused:  # an answer larger than a list ever is: not the list
+        return "refused"
+    except (OSError, ValueError, http.client.HTTPException):  # no answer, or one cut off on the way
         return "offline"
     try:
         sig = _fetch(address + ".sig", SIG_MOST)
-    except urllib.error.HTTPError:
+    except urllib.error.HTTPError as e:
+        e.close()
+        if e.code not in (404, 410):  # a fault of the shop's own, never a list that doesn't check out
+            return "unanswered"
         sig = b""  # the shop serves none: refused below
-    except urllib.error.URLError:
+    except FileNotFoundError:
+        sig = b""
+    except (OSError, http.client.HTTPException):  # no answer, or one cut off on the way
         return "offline"
-    except (OSError, ValueError, Refused):
+    except (ValueError, Refused):
         sig = b""
     if not signed(data, sig, env):
         return "refused"
@@ -529,8 +588,10 @@ def _read_one(address, env=None):
 
 
 def _tried(root, now, result, address=""):
-    """The daily read's last try, <root>/hydra/shop/read.json ({"at", "result"}: read, offline or refused), for hydra
-    report and the doctor, so a catalog that didn't check out is seen, not only skipped. Returns the result."""
+    """The daily read's last try, <root>/hydra/shop/read.json ({"at", "result"}: read, offline, missing, unanswered or
+    refused),
+    for hydra report and the doctor, so a catalog that didn't check out is seen, not only skipped. Returns the
+    result."""
     try:
         files.write_json(_p(root, "read.json"), dict({"at": _iso(now), "result": result},
                                                       **({"source": address} if address else {})))
@@ -639,7 +700,8 @@ def _marketplace(root):
 
 
 def _claude(config, args, env=None, timeout=300):
-    return cl.run(config["claude"], args, config.get("claude_config", ""), env, timeout=timeout, cwd=config["root"])
+    return cl.run(cl.chat_claude(config, env), args, config.get("claude_config", ""), env, timeout=timeout,
+                  cwd=config["root"])
 
 
 def _install(config, page, version, staged, key, env=None, prune=True):
@@ -677,6 +739,17 @@ def _install(config, page, version, staged, key, env=None, prune=True):
         _write_bought(root, pages_before)
         _write_keys(root, keys_before)
 
+    moved = False  # Claude Code took the new version, so a put-back moves it back too
+
+    def put_back():
+        back()
+        _claude(config, ["plugin", "marketplace", "update", cfg.STORE], env, timeout=120)  # back to what the store says
+        if moved:  # to the store's own version again, or out of Claude Code for a page it didn't have
+            _claude(config, ["plugin", "update" if had else "uninstall", "%s@%s" % (page, cfg.STORE), "--scope", "local"],
+                    env)
+        registry.build(config, env=env)
+        _unjournal(root)
+
     try:
         doc = dict(market_before)
         doc["plugins"] = [e for e in market_before["plugins"] if not (isinstance(e, dict) and e.get("name") == page)]
@@ -695,20 +768,16 @@ def _install(config, page, version, staged, key, env=None, prune=True):
         code, _ = _claude(config, ["plugin", verb, "%s@%s" % (page, cfg.STORE), "--scope", "local"], env)
         if code != 0:
             raise Refused("Claude couldn't add it from Hydra-OS's store, so nothing changed. Try again in a moment.")
+        moved = True
         reg = registry.build(config, env=env)
         entry = next((a for a in reg.get("apps", []) if a.get("id") == page), None)
-        if not entry:
+        if not entry or entry.get("version") != version:  # a list that failed keeps the last pages: never taken as this
             raise Refused("It didn't show among your pages, so nothing changed. Try again in a moment.")
     except Refused:
-        back()
-        _claude(config, ["plugin", "marketplace", "update", cfg.STORE], env, timeout=120)  # back to what the store says
-        registry.build(config, env=env)
-        _unjournal(root)
+        put_back()
         raise
     except Exception:
-        back()
-        registry.build(config, env=env)
-        _unjournal(root)
+        put_back()
         raise Refused("Something stopped it part way, so nothing changed. Try again in a moment.")
     _unjournal(root)
     shutil.rmtree(aside, ignore_errors=True)
@@ -871,8 +940,9 @@ def _left(config, page, env=None):
     _goals_step(config, "left", page)
 
 
-def _open(config, page, key, pack_file=None, want=None, env=None):
-    """Fetch (or take), check and open one page's pack, staged in <root>/hydra/shop/; returns (version, staged folder)."""
+def _open(config, page, key, pack_file=None, want=None, env=None, updating=False):
+    """Fetch (or take), check and open one page's pack, staged in <root>/hydra/shop/; returns (version, staged folder).
+    updating: a bought page's update, whose words say so, never that it can't be added."""
     root = config["root"]
     work = tempfile.mkdtemp(prefix=".open-", dir=files.folder(folder(root)))
     try:
@@ -881,17 +951,25 @@ def _open(config, page, key, pack_file=None, want=None, env=None):
             if not os.path.isfile(pack_file):
                 raise Refused("That file isn't there.")
             if not want or not want.get("sha256") or not want.get("version"):
-                raise Refused("Hydra-OS can't check that file until the shop lists it. Check the Mac is online, then "
-                              "try again.")
+                raise Refused(CANT_ADD % ((want or {}).get("title") or page))  # the shop lists no file for it
             _fetch(pack_file, PACK_MOST, sealed)
             digest = want["sha256"]  # trusted only through the signed catalog, as every pack is
         else:
             if not want.get("pack") or not want.get("sha256") or not want.get("version"):
+                if updating:  # a newer version listed with no pack yet
+                    raise Unfetched(UPDATE_NOT_READY % (want.get("title") or page))
                 raise Refused("%s isn't ready to add yet." % want.get("title", page))
             try:
                 _fetch(want["pack"], PACK_MOST, sealed)
-            except (OSError, ValueError):
-                raise Refused("Hydra-OS couldn't reach the shop. Check the Mac is online, then try again.")
+            except urllib.error.HTTPError as e:  # the shop answered: no pack there (404, 410), or a fault of its own
+                e.close()
+                if e.code in (404, 410):
+                    raise Unfetched((UPDATE_NOT_READY if updating else CANT_ADD) % (want.get("title") or page))
+                raise Unfetched(UPDATE_AT_FAULT % (want.get("title") or page) if updating else NOT_ANSWERING)
+            except FileNotFoundError:  # a pack kept as a file that isn't there, as a 404 is for one on the web
+                raise Unfetched((UPDATE_NOT_READY if updating else CANT_ADD) % (want.get("title") or page))
+            except (OSError, ValueError, http.client.HTTPException):  # no answer, or one cut off on the way
+                raise Unfetched(OFFLINE)
             digest = want["sha256"]
         if digest and _sha256(sealed) != digest:
             raise Refused("That file isn't the one the shop lists, so it wasn't taken.")
@@ -937,6 +1015,8 @@ def add(config, key, pack_file=None, env=None, said=None):
     page's name is turned off inside Hydra-OS only (hydralib/twins.py), and its line goes on said, a list, after it."""
     root = config["root"]
     page, key = parse_key(key)
+    if not cl.found(config, env):  # before anything: no Claude Code at all can't add a page
+        raise Refused(cl.NOT_FOUND)
     want = _listed(root, page, env)
     have = bought(root).get(page)
     if not pack_file and registry.app(root, page) and (not have or have["version"] == want.get("version")):
@@ -946,7 +1026,11 @@ def add(config, key, pack_file=None, env=None, said=None):
         # nothing to fetch yet: the shop is read again now, rather than at the next daily read
         read = read_catalog(config, force=True, env=env)
         if read == "offline":
-            raise Refused("Hydra-OS couldn't reach the shop. Check the Mac is online, then try again.")
+            raise Refused(OFFLINE)
+        if read == "missing":  # no list yet: never "Check the Mac is online"
+            raise Refused(KEY_NOT_YET)
+        if read == "unanswered":
+            raise Refused(NOT_ANSWERING)
         if read == "refused":
             raise Refused("Hydra-OS couldn't check the shop's list, so nothing was added. Try again later.")
         want = _listed(root, page, env)
@@ -956,13 +1040,14 @@ def add(config, key, pack_file=None, env=None, said=None):
     finally:
         shutil.rmtree(work, ignore_errors=True)
     from . import twins  # lazily: setup's and an update's step too
-    lines = twins.turn_off(config["claude"], root, {page: want["title"]}, config.get("claude_config", ""), env)
+    lines = twins.turn_off(cl.chat_claude(config, env), root, {page: want["title"]}, config.get("claude_config", ""),
+                           env)
     if isinstance(said, list):
         said.extend(lines)
     return "%s is added." % want["title"]  # its Set up, on its tile and its page, hands Claude the rest
 
 
-SET_UP = "Type 'set up %s' in the chat."  # where to go next, after an add from a page
+SET_UP = "Say 'set up %s' in the chat beside this page."  # where to go next, after an add or a Set up from a page
 OFFER = "%s is added. Ready to set it up? It takes about two minutes."  # the chat's own, after an add in the chat
 
 
@@ -991,8 +1076,11 @@ def _keys_keep(root, page, key):
 def update(config, page=None, env=None):
     """Each bought page the catalog has newer, with its kept key, one version kept back. Returns the lines to say.
     A newer version that needs a newer core than this one waits for the core's update: with no page named it's
-    left with its line and the rest go on; named, it's refused, Update Hydra-OS first."""
+    left with its line and the rest go on; named, it's refused, Update Hydra-OS first. A pack that couldn't be had
+    (Unfetched) is the same: with no page named, its line, and the rest go on."""
     root = config["root"]
+    if not cl.found(config, env):  # before anything: no Claude Code at all can't update a page
+        raise Refused(cl.NOT_FOUND)
     out = []
     for p, have in sorted(bought(root).items()):
         if page and p != page:
@@ -1010,9 +1098,14 @@ def update(config, page=None, env=None):
             raise Refused("%s's key isn't kept here. Paste it in the Shop, or give it with hydra add --key." % want["title"])
         _listed(root, p, env)  # named, a page that needs a newer core is refused: Update Hydra-OS first
         try:
-            version, inner, work = _open(config, p, key, None, want, env)
+            version, inner, work = _open(config, p, key, None, want, env, updating=True)
         except WrongKey:  # its key from a test meets the real key's pack: it stays at its version, as it was
             out.append(AGAIN % want["title"])
+            continue
+        except Unfetched as e:  # its pack couldn't be had: named, that's the answer; else its line, and the rest go on
+            if page:
+                raise
+            out.append(str(e))
             continue
         try:  # with the backup, the page's own migrate and the rollback
             from . import update as updating
@@ -1053,7 +1146,7 @@ def take_out(config, page, env=None, strict=False):
     _left(config, page, env)
     try:  # an add-on of theirs that shares its name, turned off inside Hydra-OS when it came: on there again
         from . import twins
-        twins.turn_on(config["claude"], root, page, config.get("claude_config", ""), env)
+        twins.turn_on(cl.chat_claude(config, env), root, page, config.get("claude_config", ""), env)
     except Exception:  # noqa: BLE001 (taking a page out never stops on it)
         pass
 

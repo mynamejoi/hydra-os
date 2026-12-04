@@ -71,12 +71,26 @@ case "$name" in
 esac
 kept="$root/hydra/python/$name/bin/python3"
 from=""
+stage=""
+said=""
+# what a setup cut off by a kill left where mktemp -t makes its folders (the account's own temp folder, else TMPDIR,
+# else /tmp), an hour old or more, goes first. Each is named for its hydra-setup's process, so one whose process still
+# runs is a setup under way, and it stays.
+for temp in "$(/usr/bin/getconf DARWIN_USER_TEMP_DIR 2>/dev/null)" "${TMPDIR:-/tmp}"; do
+  [ -n "$temp" ] && [ -d "$temp" ] && /usr/bin/find "$temp" -maxdepth 1 \( -name 'hydra-python.*' -o -name 'hydra-setup.*' \) \
+    -mmin +60 -exec /bin/sh -c 'for left; do
+      pid=${left##*/}; pid=${pid#*.}; pid=${pid%%.*}
+      case "$pid" in ""|*[!0-9]*) ;; *) kill -0 "$pid" 2>/dev/null && continue ;; esac
+      /bin/rm -rf "$left"
+    done' sh {} + 2>/dev/null
+done
+trap '/bin/rm -rf ${stage:+"$stage"} ${said:+"$said"}' EXIT
+trap 'say "Setup was cut off part way. Run this same hydra-setup again: it picks up from here."; exit 2' INT TERM HUP
 if [ -f "$root/hydra/config.json" ] && "$kept" -I -c '' >/dev/null 2>&1; then
   py=$kept
 else
-  stage=$(/usr/bin/mktemp -d -t hydra-python) || stop "Hydra-OS's setup couldn't start on this Mac."
-  trap '/bin/rm -rf "$stage"' EXIT
-  /usr/bin/curl -fsSL --proto '=https,file' --retry 2 -o "$stage/python.tar.gz" "$url" ||
+  stage=$(/usr/bin/mktemp -d -t "hydra-python.$$") || stop "Hydra-OS's setup couldn't start on this Mac."
+  /usr/bin/curl -fsSL --proto '=https,file' --retry 2 --connect-timeout 30 --max-time 1800 -o "$stage/python.tar.gz" "$url" ||
     stop "Hydra-OS couldn't download its Python. Check that this Mac is online."
   got=$(/usr/bin/openssl dgst -sha256 "$stage/python.tar.gz" 2>/dev/null)
   [ "${got##* }" = "$sum" ] || stop "Hydra-OS's Python download didn't match what its makers published, so it wasn't used."
@@ -93,7 +107,7 @@ fi
 # alone when it can't open a file
 jobs=""
 [ "$helpers" = yes ] && jobs="--jobs"
-said=$(/usr/bin/mktemp -t hydra-setup) || stop "Hydra-OS's setup couldn't start on this Mac."
+said=$(/usr/bin/mktemp -t "hydra-setup.$$") || stop "Hydra-OS's setup couldn't start on this Mac."
 if [ -n "$from" ]; then
   HYDRA_CLAUDE=$claude "$py" -I -B "$here/scripts/install.py" $jobs --root "$root" --python-from "$from" > "$said"
 else
@@ -103,9 +117,11 @@ code=$?
 /bin/cat "$said"
 spoke=no
 [ -s "$said" ] && spoke=yes
-/bin/rm -f "$said"
 if [ "$code" -ne 0 ]; then
   [ "$code" -eq 2 ] && [ "$spoke" = yes ] && exit 2  # setup said its own lines
-  stop "Hydra-OS's setup stopped on something it didn't expect."
+  # it ended with no line of its own, as a kill ends it, so part of it may be done: the next run picks up from there
+  say "Hydra-OS's setup stopped on something it didn't expect."
+  say "Setup didn't finish. Run this same hydra-setup again to pick up from here."
+  exit 2
 fi
 exit 0

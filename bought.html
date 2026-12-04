@@ -58,13 +58,14 @@ footer code { overflow-wrap: anywhere; }
 footer a { color: inherit; }
 .line { align-items: center; }
 .nb { white-space: nowrap; }
-#support, #nosupport { color: var(--soft); }
+#support { color: var(--soft); }
 @media (prefers-reduced-motion: reduce) { .go { transition: none; } .go:active { transform: none; } }</style>
 </head>
 <body>
 <main>
 <h1><span id="title">Thank you</span><span id="titled" hidden><span data-title></span> is yours</span><span id="wrong" hidden>That key doesn&#x27;t look right</span></h1>
 <p class="lede" id="wronglede" hidden>Email us with your receipt, and we&#x27;ll put it right or refund you in full.</p>
+<p class="lede" id="nosupport" hidden>Copy a report on Hydra-OS&#x27;s Help page, and send it to the person who gave you Hydra-OS.</p>
 <div id="has" hidden>
 <p class="lede">Add it to <span class="nb">Hydra-OS</span> on this Mac.</p>
 <p><a class="go" id="add" href="./" target="_blank" rel="noreferrer noopener">Add to Hydra-OS</a></p>
@@ -77,7 +78,6 @@ footer a { color: inherit; }
 <div id="none" hidden><p class="lede">Your key comes in the address your checkout sent you to. Open this page from that link.</p></div>
 <noscript><p class="lede">This page needs JavaScript to show your key.</p></noscript>
 <p id="support" hidden>Questions and refunds: <a id="mail" href="./"></a></p>
-<p id="nosupport" hidden>Our address is on the <a href="./">download page</a>.</p>
 <p id="said" class="said" role="status" aria-live="polite"></p>
 <footer><p>Your records stay as files on your Mac. There&#x27;s no server of ours.</p><p><span class="nb">Hydra-OS</span> uses Claude, an AI. Its answers can be wrong.</p><p><span class="nb">Hydra-OS</span> isn&#x27;t affiliated with or endorsed by Anthropic.</p><p><a href="./">Hydra-OS</a></p></footer>
 </main>
@@ -99,10 +99,12 @@ function hydraMail(a, s) { a.textContent = s.email; a.href = "mailto:" + s.email
   var port = m && m[3] ? Number(m[3]) : 8792;
   var wrong = !!location.hash && location.hash !== "#" &&
     (!m || port < 1024 || port > 65535 || /(^|-)pending($|-)/.test(m[2]));
-  hydraSupport(function (doc, s) {
-    if (s) { hydraMail($("mail"), s); $("support").hidden = false; } else if (wrong) { $("nosupport").hidden = false; }
+  hydraSupport(function (doc, s) {  // an address only where the catalog has one; a wrong key's way on is to email it,
+    // or with none, as until support@<the owner's domain> exists or with no catalog to read, Help's report
+    if (s) { hydraMail($("mail"), s); $("support").hidden = false; }
+    if (wrong) { $(s ? "wronglede" : "nosupport").hidden = false; }
   });
-  if (wrong) { $("title").hidden = true; $("wrong").hidden = false; $("wronglede").hidden = false; return; }
+  if (wrong) { $("title").hidden = true; $("wrong").hidden = false; return; }
   if (!m) { $("none").hidden = false; return; }
   var key = m[1] + "-" + m[2], title = Object.prototype.hasOwnProperty.call(TITLES, m[1]) ? TITLES[m[1]] : m[1];
   [].forEach.call(document.querySelectorAll("[data-title]"), function (e) { e.textContent = title; });

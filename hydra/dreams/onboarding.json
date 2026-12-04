@@ -1,0 +1,28 @@
+{
+ "contract": "onboarding/v1",
+ "sample": "onboarding/sample.json",
+ "scene": "film/scene.json",
+ "help": {
+  "does": "How things are going, in your own words, and what Claude noticed about you, which you can correct.",
+  "chore": null,
+  "say": [
+   "Note that I sleep better after a walk",
+   "What have you noticed about me?",
+   "That's not right: I work late on Tuesdays"
+  ]
+ },
+ "tips": [
+  {
+   "id": "journal-notes",
+   "block": "notes",
+   "text": "Each note is kept here, newest first. Once an area has five, Claude says how it's going.",
+   "when": "data"
+  },
+  {
+   "id": "journal-noticed",
+   "block": "list",
+   "text": "Claude adds what it notices here. Press Not right? on any line that's wrong.",
+   "when": "data"
+  }
+ ]
+}

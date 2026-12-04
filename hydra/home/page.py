@@ -51,21 +51,28 @@ RESEARCH_WHEN = "Research looks into your goals each Monday."  # the one truth o
 # The first run: Home opens as itself. Before the first goal its band is one dashed strip that says where the goal
 # goes; the first goal takes its place with a soft ring, once, and one quiet line under the band, kept as seen as a tip
 # is (TIPS' home-first-goal, never drawn as one).
-FIRST_GOAL = ("Your first goal goes here.", "Tell Claude in the Claude app what you'd like to make happen, and it shows here.")
+FIRST_GOAL = ("Your first goal goes here.", "Tell Claude, in the chat beside this page, what you'd like to make happen, and it shows here.")
+# While the first day's step asks for the goal, the band only says what shows there, so it isn't asked twice.
+FD_SLOT = ("Your first goal shows here.", "With how it's going, once you've told Claude.")
 LANDED_TIP = "home-first-goal"
 # The suggestion tile under the goals band: the morning review's one suggestion.
 SUGGEST = {"head": "This morning\u2019s suggestion", "first": "Your first suggestion", "held": "Your latest suggestion", "new": "New this morning",
-           "every": "Each morning at 7:40, Claude leaves you one suggestion here.",
-           "practice": "From the practice review Claude just ran. Tomorrow at 7:40 there\u2019s a new one.",
+           "every": "Each morning at %s, Claude leaves you one suggestion here.",  # the review's own time (review_said)
+           "practice": "From the practice review Claude just ran. Tomorrow at %s there\u2019s a new one.",
            "morning": "From this morning\u2019s review, at %s.", "yesterday": "From yesterday\u2019s review.", "on": "From the review on %s.",
            "why": "See why on %s",
-           "late": "Today\u2019s suggestion comes when the Claude app is open. Open it, or say \u2018run my morning review\u2019 in the chat."}
+           "late": "Today\u2019s suggestion comes when the Claude app is open. Open it, or say \u2018run my morning review\u2019 in the chat beside this page."}
 # Until the morning review is on, Today promises no time: one quiet line in the suggestion's place, with the way to turn
 # it on. A morning it hasn't run with the app closed, Today's stamp says it's waiting, as its late line does.
 NOT_YET = ("Claude can leave you one suggestion here each morning.", "Say yes when it asks, or turn it on in", "Help")
+# The same place on the first day, under its step, which already says what to do: when it comes, not how.
+FD_TODAY = {"goal": "It starts once you have a goal.", "ask": "It starts with your morning review.",
+            "cards": "Your first one comes here in a minute or two, once your morning review is set up."}
 LATE_STAMP = "Waiting for the Claude app"
-NOT_SET_UP = "Not set up yet. Say \u2018set up %s\u2019 in the chat."  # a page from the Shop, just added, before its setup
-SHOW_AGAIN = ("Show me again", "Claude walks you through Hydra-OS again, in the chat.", "Show me again")  # Help's first row: the request kind again
+NOT_SET_UP = "Not set up yet."  # a page from the Shop, just added, before its setup
+# The film, in Help: what Hydra-OS does in about a minute, one day under its sky; it plays only when pressed.
+FILM = ("Watch the film", "About a minute: a day with Hydra-OS, from overnight to evening. Nothing plays until you press Play.", "Watch", "overview")
+SHOW_AGAIN = ("Show me again", "Claude walks you through your first day again, in the chat beside this page.", "Show me again")  # Help's first row: the request kind again
 # While Wellbeing offers a widget that isn't on Home, the tile names its findings.
 OFFER = re.compile(r"[a-z0-9-]{1,24}")  # an offer's id
 QUOTE = {"text": "First say to yourself what you would be; and then do what you have to do.", "by": "Epictetus"}  # lines.json unread
@@ -77,12 +84,12 @@ LINES = os.path.join(HERE, "lines.json")  # about ninety short public-domain lin
 TIPS = (
     {"id": "home-goals", "block": "goals", "sel": ".m-band a.g", "text": "Your goal is here. Claude keeps it up to date.", "when": "first-visit", "done": "Got it"},
     {"id": "home-asks", "block": "today", "sel": ".m-tq .ask", "text": "Today's question saves on the page, no chat needed.", "when": "data"},
-    {"id": "home-review", "block": "today", "sel": ".m-today p.sgx", "text": "This came from this morning's review.", "when": "after-review"},
+    {"id": "home-review", "block": "today", "sel": ".m-today p.sgx", "text": "This came from your morning review. Press I did it when it's done, or Not useful.", "when": "after-review"},
     {"id": "home-shop", "block": "", "sel": ".rail a.shop", "text": "The Shop has more pages to add.", "when": "day-2"},  # day two's only tip: start tiny
-    {"id": "home-grow", "block": "apps", "sel": ".web .m-tile", "text": "Want a new chart or new data on any page? Ask Claude, in the chat.", "when": "day-3"},
+    {"id": "home-grow", "block": "apps", "sel": ".web .m-tile", "text": "Want a new chart or new data on any page? Ask Claude, in the chat beside this page.", "when": "day-3"},
     {"id": "home-sky", "block": "", "sel": ".head .orb.sun, .head .orb.moon", "text": "Your sky can follow your sun. Tell Claude your city.", "when": "day-3"},
     # the first goal's line under the band, kept as seen as these are, and never drawn as a tip (landed())
-    {"id": "home-first-goal", "block": "goals", "sel": ".m-band a.g", "text": "Your first goal is on Home. Each morning, Claude suggests one step toward it.",
+    {"id": "home-first-goal", "block": "goals", "sel": ".m-band a.g", "text": "Your first goal is on Home. Tell Claude how it's going, and it moves.",
      "when": "first-goal"},
 )
 LANDED = next(t["text"] for t in TIPS if t["id"] == LANDED_TIP)
@@ -182,8 +189,8 @@ def ran_today(root, now):
 def tips(model):
     """Home's tips still to show today: not seen (yours/settings.json's "tips"), and due (kit.tip_due). The first
     goal's waits while its moment's line says it, and goes once that's said; the sky's waits
-    while their city is set, the morning review's until hydra think has run today (ran_today) and, on a home that knows
-    its first day, until day three, as day one's review is the practice one and day two's one tip is the Shop's; the
+    while their city is set, the morning review's until hydra think has run today (ran_today), so its I did it and Not
+    useful are introduced with the first suggestion, the practice review's on day one; the
     Shop's waits while every page it lists is in the rail, and the question's while Today has none to answer."""
     root = model.get("root")
     if not root:
@@ -195,8 +202,7 @@ def tips(model):
             and not (t["id"] == "home-goals" and not model["goals"]["goals"])  # a tip stands by its part: no goal, no goal's tip
             and not (t["id"] == "home-review" and (model.get("suggestion") or {}).get("state") == "empty")  # nothing came from a review
             and not (t["id"] == "home-sky" and model["place"]) and not (t["id"] == "home-asks" and not daily_question(model))
-            and not (t["id"] == "home-shop" and not set(model.get("sold") or ()) - set(model["apps"]))
-            and not (t["id"] == "home-review" and since is not None and (model["now"].date() - since).days < 2)]
+            and not (t["id"] == "home-shop" and not set(model.get("sold") or ()) - set(model["apps"]))]
 
 
 def lights_out(root, apps, today):
@@ -358,6 +364,32 @@ def moment_day(first, now):
     return len(days) == 2 and days[0] == days[1] == now.date()
 
 
+# The day a page arrives from the Shop and takes a goal kept by hand, the band says so under it, as Goals' own page does
+# for two weeks (its store/arrived.json, goal-arrivals/v1).
+COUNTED = "%s is now counted by %s."
+ARRIVED = ("store", "arrived.json")
+
+
+def counted_now(model):
+    """The first goal in hand a page took today when it arrived, {"text", "app_title"}, from Goals' own record of
+    arrivals; else None. A goal counted for longer has nothing to say."""
+    root, apps = model.get("root"), model.get("apps") or {}
+    if not root or "goals" not in apps:
+        return None
+    doc = kit.read_json(os.path.join(kit.record_of(root, "goals", apps), *ARRIVED), {})
+    came = doc.get("apps") if isinstance(doc, dict) and doc.get("contract") == "goal-arrivals/v1" and isinstance(doc.get("apps"), dict) else {}
+    readings = {r.get("id"): r for r in model["goals"]["goals"]}
+    for app, got in came.items():
+        at = kit.moment(got.get("at")) if isinstance(got, dict) else None
+        if not at or at.astimezone(model["now"].tzinfo).date() != model["today"] or app not in apps:
+            continue
+        for gid in got.get("goals") or []:
+            r = readings.get(gid)
+            if r and r.get("app") == app:
+                return {"text": r["text"], "app_title": apps[app].get("title") or r.get("app_title") or app}
+    return None
+
+
 def landed(model):
     """The first goal's moment: on the day it came in (moment_day()), while a goal is in hand, until Home's server
     keeps its line as seen (yours/settings.json's tips, as the page goes). A first goal from another day, or a home
@@ -388,7 +420,7 @@ def suggestion(model):
     yesterday's until the review runs); else its empty line. Nothing piles up: after days away Today shows today, never
     an older suggestion. A suggestion marked Not useful stays out, and once Today's own is set aside no other shows
     until the next review."""
-    empty = {"state": "empty", "text": SUGGEST["every"], "note": "", "app": ""}
+    empty = {"state": "empty", "text": SUGGEST["every"] % review_said(model), "note": "", "app": ""}
     ran, today = ran_at(model["root"]), model["today"]
     if ran and model.get("now") and model["now"].tzinfo:
         ran = ran.astimezone(model["now"].tzinfo)  # its day and time where they are
@@ -414,7 +446,7 @@ def suggestion(model):
         practice = model["first"]["stages"].get("practice_review") or {}
         practiced = practice.get("how") == "done" and str(practice.get("at") or "")[:10] == today.isoformat()
         if ran and ran.date() == today:
-            state, note = ("first", SUGGEST["practice"]) if practiced else ("new", SUGGEST["morning"] % minutes_said(ran.hour * 60 + ran.minute))
+            state, note = ("first", SUGGEST["practice"] % review_said(model)) if practiced else ("new", SUGGEST["morning"] % minutes_said(ran.hour * 60 + ran.minute))
         elif ran:
             state, note = "held", SUGGEST["yesterday"] if (today - ran.date()).days == 1 else SUGGEST["on"] % DAYS[ran.weekday()]
         else:
@@ -451,7 +483,7 @@ def first_step(model):
     chat."; its add filed the request already, and the same step shows nowhere else."""
     for t in model["tiles"]:
         if t["id"] in model.get("sold", ()) and t["setup"] and not t["home"] and not t["reading"] and t["id"] not in model["sourced"]:
-            return {"text": kit.NEXT_FINISH % (t["title"], t["title"])}, t["id"]
+            return {"text": kit.NEXT_FINISH % (t["title"], t["title"]), "copy": kit.SET_UP % t["title"]}, t["id"]
     return None, ""
 
 
@@ -476,12 +508,126 @@ def later_step(model):
 
 
 def next_step(model):
-    """Home's one step at the top of the page: a page from the Shop to finish setting up, else what a page counting a
-    goal needs; "" while Home doesn't need the person."""
+    """Home's one step at the top of the page: the first day's, while it lasts (first_day_step); else a page from the
+    Shop to finish setting up, else what a page counting a goal needs; "" while Home doesn't need the person."""
+    day = first_day_step(model)
+    if day and day["now"] not in ("done", "off", "noton", "later"):
+        return day["html"]
     step, app_id = first_step(model)
     if not step:
         step, app_id = later_step(model)
-    return kit.next_step(step, app_id, here="home") if step else ""
+    if step:
+        return kit.next_step(step, app_id, here="home")
+    return day["html"] if day else ""
+
+
+# Hydra-OS's first day, as Home shows it: the step Claude is asking for in the chat, and the three steps around it.
+FD_STEPS = ("Your first goal", "Your morning review", "Your first suggestion")
+FD_LABEL = "Your first day"
+FD_SAY = {
+    "goal": "Tell Claude one thing you'd like to make happen, in the chat beside this page. Claude offers these three, or use "
+            "your own words.",
+    "ask": "Say yes in the chat beside this page, and each morning Claude leaves you one suggestion here.",
+    # the goal saved with no date: Claude asks when first, then the review, so the step says both, in that order
+    "date": "Tell Claude roughly when you'd like to have done it by, then say yes to your morning review, in the chat beside "
+            "this page. Each morning Claude leaves you one suggestion here.",
+    # the app's cards, as Claude asks for them: from the setup chat, the folder card, then OK, which brings Claude's next
+    # turn in the folder, then the morning's card; from a chat in the folder, the morning's card alone
+    "cards": {2: "Allow the Claude app's card in the chat beside this page, then say OK there. The app asks once more as "
+                 "Claude sets up your morning review, and your first suggestion comes here.",
+              1: "Allow the Claude app's card in the chat beside this page. Then Claude sets up your morning review, and "
+                 "your first suggestion comes here."},
+    "done": "That's everything for today. Your first suggestion is below, and a new one comes each morning at %s.",
+    "off": "That's everything for today. Your morning review is off, so there are no suggestions. Turn it on in Help any time.",
+    # the app's card declined, or the move: not on yet, and asked again in a chat in their Hydra-OS folder
+    "later": "That's everything for today. Your morning review is on, and a suggestion comes here each morning at %s.",
+    "noton": "That's everything for today. Your morning review isn't on yet. Turn it on in Help, or say so in the chat beside "
+             "this page.",
+}
+FD_DONE = "All set."
+# the lines to say at each step, a chip each that copies it
+FD_LINES = {"ask": "Yes, set up my morning review", "cards": "OK", "noton": "Set up my morning review", "off": "Set up my morning review"}
+# Why the app's cards: what each lets Claude do, and that Deny is safe.
+FD_CARDS = {1: "The card lets your morning review run each morning. Deny is safe: nothing changes, and you can turn it on later in Help.",
+            2: "One card moves the chat into your Hydra-OS folder, so Claude can save things for you. The other lets the review run each morning. "
+               "Deny is safe: nothing changes, and you can turn it on later in Help."}
+FD_PLAN = ("It uses a little of your Claude plan each morning.", "What if I reach my limit?", "/help/#q-limit")
+FD_GOAL_LATER = "Your first goal, whenever you want one:"
+
+
+def _you(root):
+    doc = kit.read_json(os.path.join(root, "hydra", "home", "you.json"), {}) if root else {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def first_day_state(model):
+    """Where the first day stands, from the stage record Claude writes and you.json: each of FD_STEPS done, now, next or
+    skipped, and what's asked now ("goal", "ask", "cards", "done" or "off"). None on a home from before the record, and
+    once the first day is over with every step settled."""
+    f = model.get("first") or {}
+    root = model.get("root")
+    if not (root and f.get("recorded")):
+        return None
+    stages, you = f.get("stages") or {}, _you(root)
+    skipped = set(you.get("skipped") or []) if isinstance(you.get("skipped"), list) else set()
+    review = model["settings"].get("review")
+    practice = (stages.get("practice_review") or {}).get("how")
+    goal = "done" if model["goals"]["goals"] or "first_goal" in stages else "skipped" if "goal" in skipped else "now"
+    if goal == "now":
+        states, now = ["now", "next", "next"], "goal"
+    elif practice == "done":
+        states, now = [goal, "done", "done"], "done"
+    elif review is False or practice == "off":
+        states, now = [goal, "skipped", "skipped"], "off"
+    elif ("set_up" in stages or you.get("first_at") == "done") and review is not True and you.get("review_yes") is not True:
+        states, now = [goal, "skipped", "skipped"], "noton"  # closed with the review not on yet: a card declined
+    elif "set_up" in stages or you.get("first_at") == "done":  # closed, the review on, its practice owed to a later chat
+        states, now = [goal, "done", "next"], "later"
+    else:
+        states, now = [goal, "now", "next"], "cards" if review is True or you.get("review_yes") is True else "ask"
+    closed = "set_up" in stages or you.get("first_at") == "done"  # the first day closed, as Hydra-OS reads it too
+    settled = now in ("done", "off", "noton", "later") or closed
+    if closed and now not in ("done", "off", "noton", "later"):
+        states, now = [s if s in ("done", "skipped") else "skipped" for s in states], "done" if practice == "done" else "off"
+    today = model.get("today")
+    ran = kit.moment((stages.get("practice_review") or {}).get("at"))
+    # today is the first day: the first goal came in today (moment_day, its goal set today too), or the practice
+    # review ran today; a stage the core records late for an older home's goal doesn't count
+    lately = bool(model.get("now")) and (moment_day(f, model["now"]) or bool(ran and ran.astimezone(model["now"].tzinfo).date() == today))
+    if settled and not (model.get("first_day") or lately):
+        return None  # the first day is behind them: nothing to pick up
+    return {"states": states, "now": now, "cards": 2 if you.get("move_asked") or you.get("review_yes") is True else 1}
+
+
+def first_day_step(model):
+    """The first day's step on Home, {"now", "html"}, or None (first_day_state)."""
+    st = first_day_state(model)
+    if not st:
+        return None
+    steps = [{"name": n, "state": s} for n, s in zip(FD_STEPS, st["states"])]
+    now, more = st["now"], ""
+    if now == "goal":
+        text, more = FD_SAY["goal"], kit.say_lines(kit.FIRST_GOALS)
+    elif now == "ask":
+        # Claude asks when first for a goal with no date, at the goal's own step, and the review at the next (you.json's
+        # first_at, the step Claude was last given): once it's there, a goal left with no date asks nothing more
+        kept = model["goals"]["goals"]
+        # Claude asks when at the goal's own step (first_at "goal"); at any other, the review alone
+        undated = bool(kept) and all(not g.get("by") for g in kept) and _you(model["root"]).get("first_at") == "goal"
+        text = FD_SAY["date" if undated else "ask"]
+        more = '<p class="fdw">%s <a href="%s" target="_top">%s</a></p>' % (esc(FD_PLAN[0]), esc(FD_PLAN[2]), esc(FD_PLAN[1]))
+    elif now == "cards":
+        text = FD_SAY["cards"][st["cards"]]
+        more = '<p class="fdw">%s</p>' % esc(FD_CARDS[st["cards"]])
+    else:
+        text = FD_SAY[now] % review_said(model) if now in ("done", "later") else FD_SAY[now]
+    line = FD_LINES.get(now) if now != "cards" or st["cards"] == 2 else None  # with one card, there's nothing to say
+    if line and not (now == "ask" and text == FD_SAY["date"]):  # the date is theirs to say
+        more += kit.say_lines([(line, "")])
+    if now in ("done", "off", "noton", "later") and st["states"][0] == "skipped":  # a first goal skipped: here whenever they want one
+        more += '<p class="fdw">%s</p>%s' % (esc(FD_GOAL_LATER), kit.say_lines(kit.FIRST_GOALS))
+    lead = FD_DONE if now in ("done", "off", "noton", "later") else kit.NEXT_LABEL
+    return {"now": now, "html": kit.day_step(text, steps, FD_LABEL, more=more, lead=lead)}
 
 
 def minutes_said(m):
@@ -555,10 +701,13 @@ def band(model):
     if model["goals"]["goals"]:  # one line a goal: its name, one bar when there's something on it, its word and its date
         lead, rest = MORE_GOALS.split("? ", 1)
         first = landed(model)
-        return kit.band(band_rows(model), kit.slot(lead + "?", rest), landed=model["goals"]["goals"][0]["id"] if first else None,
-                        note=LANDED if first else "", note_tip=LANDED_TIP)
-    if model["first"]["before"]:  # nothing to show yet: where the first goal goes, and how
-        return kit.band([], kit.slot(*FIRST_GOAL))
+        if first:
+            return kit.band(band_rows(model), kit.slot(lead + "?", rest), landed=model["goals"]["goals"][0]["id"], note=LANDED, note_tip=LANDED_TIP)
+        moved = counted_now(model)  # else a goal a page took today, on the day it arrived
+        return kit.band(band_rows(model), kit.slot(lead + "?", rest), note=COUNTED % (moved["text"], moved["app_title"]) if moved else "")
+    if model["first"]["before"]:  # nothing to show yet: where the first goal goes, and how, unless the first day's step asks it
+        day = first_day_state(model)
+        return kit.band([], kit.slot(*(FD_SLOT if day and day["now"] == "goal" else FIRST_GOAL)))
     title = '<a href="/goals/" target="_top">Goals</a>' if model["has_goals_app"] else "Goals"
     top = '<div class="gt"><h2 class="h" id="h-goals">%s</h2></div>' % title
     body = '<div class="g0"><ul class="g0l"></ul>%s</div>' % kit.goal_field(first=True, examples=True)
@@ -622,15 +771,25 @@ def web(model):
     """Home, as a day reads it: the Goals band; Today, Claude's one suggestion beside the day's one question; the person's
     added pages, a tile each, with the dashed place for the next; then Research's and Dreams' quiet line each. What
     belongs together lights together: a goal rings the tiles that count it."""
+    day = first_day_state(model)
     return ('<div class="web%s" data-to="%s" data-today="%s">%s\n%s\n%s\n%s</div>') % (
-        " new" if model["new"] else "", window_end(model).isoformat(), model["today"].isoformat(), band(model), today_card(model), pages(model),
+        (" new" if model["new"] else "") + (" fd" if day and day["now"] == "goal" else ""), window_end(model).isoformat(), model["today"].isoformat(), band(model), today_card(model), pages(model),
         background(model))
 
 
 LATE = '<p class="m-focal sgt-late" hidden>%s</p>' % esc(SUGGEST["late"])  # in place of an older suggestion or the empty line
 DONE = "Done."  # a suggestion marked done, in place of its presses, until the next review
 FIRST_DAY = "Suggestions get more personal as Claude learns your usual."  # Today's one more line on Hydra-OS's first day
-TODAY_NEXT = "The next one comes tomorrow at 7:40"  # Today's stamp while there's no suggestion yet
+TODAY_NEXT = "The next one comes tomorrow at %s"  # Today's stamp while there's no suggestion yet (review_said)
+REVIEW_AT = "07:40"  # the morning review's time when they haven't chosen another: hydra think's
+
+
+def review_said(model):
+    """The morning review's time, as the page says it: the one they chose (settings' review_at), else 7:40, said as
+    Claude's own lines say it ("7:40", "18:05"), so the page and the chat never give it two ways."""
+    at = (model.get("settings") or {}).get("review_at") or REVIEW_AT
+    hour, minute = (int(x) for x in at.split(":"))
+    return "%d:%02d" % (hour, minute)
 ASK_LATER = ("asks, from tomorrow", "How it went, in your own words. Your answer updates your progress.")  # before the first check-in
 ASK_FIRST = ("asks, once you have a goal", "How it went, in your own words. Your answer updates your progress.")
 ASK_MOVES = "Your answer updates your progress."
@@ -661,7 +820,7 @@ def today_stamp(model):
         return "%s this morning" % t.rsplit(" ", 1)[0] if ran.hour < 12 else "%s today" % t
     if s["state"] == "held":
         return s["note"].rstrip(".")
-    return TODAY_NEXT if review_on(model) else ""  # a time is promised only once they've said yes to the review
+    return TODAY_NEXT % review_said(model) if review_on(model) else ""  # a time is promised only once they've said yes to the review
 
 
 def review_on(model):
@@ -685,9 +844,12 @@ def today_card(model):
             ' data-late="%s"' % esc(LATE_STAMP) if late else "", "" if when else " hidden", kit.icon("sun"), esc(when)) if when or late else "")
     if s["state"] == "empty":  # Today's line is the page's one 20px line, whatever it says
         quiet = kit.review_off(model["settings"]) and not model["first"]["before"]  # they said no to the morning review: how to turn it on, in its place, from the first goal
+        day = first_day_state(model)
+        day = FD_TODAY.get(day["now"]) if day else None  # the first day's step says what to do; Today says when its first comes
         left = '%s%s%s' % (kit.says("suggests"),
                            '<p class="m-focal nrv">%s %s</p>' % (esc(kit.REVIEW_OFF), kit.REVIEW_ON) if quiet  # one line, with its Turn on
-                           else '<p class="m-focal sgx">%s</p>' % esc(SUGGEST["every"]) if review_on(model)
+                           else '<p class="m-focal sgx">%s</p>%s' % (esc(NOT_YET[0]), kit.m_cap(day)) if day
+                           else '<p class="m-focal sgx">%s</p>' % esc(SUGGEST["every"] % review_said(model)) if review_on(model)
                            else '<p class="m-focal sgx">%s</p><p class="m-cap">%s <a href="/help/" target="_top">%s</a>.</p>' % tuple(map(esc, NOT_YET)), LATE)
     else:
         # its quiet I did it and Not useful, together, apart from the way to its page: the next review reads either
@@ -784,7 +946,7 @@ def page_tile(t, model):
             foot = '<p class="m-acts"><a class="cta" href="/%s/#drop" target="_top">%s</a></p>' % (esc(t["id"]), esc(needs))
         elif needs:
             foot = '<p class="m-acts">%s</p>' % kit.connect(t["id"], needs)
-        said = READING if t["reading"] else NOT_SET_UP % t["title"] if not_set_up(t, model) else kit.capital(about.get("line") or "")
+        said = READING if t["reading"] else NOT_SET_UP if not_set_up(t, model) else kit.capital(about.get("line") or "")
         return kit.tile(t["id"], t["title"], symbol, said, "", "", foot, whole=False, accent=t["accent"], **more)
     stale = home.get("state") in ("stale", "failed") or t["stale"]  # or its say.json is past its stale_after
     as_of = kit.moment(home.get("as_of"))
@@ -899,7 +1061,7 @@ def summary(model, built_at):
                "figures": [{"label": r["text"], "value": band_said(r)} for r in rows],
                "items": [{"id": r["id"], "label": r["text"]} for r in goals["goals"]] if model["measured"] else []},
               {"id": "apps", "title": "Your pages", "says": "",
-               "figures": [{"label": t["title"], "value": ((t["home"].get("move") or {}).get("text") or t["home"].get("line") or "") if t["home"] else NOT_SET_UP % t["title"] if not_set_up(t, model) else t["about"].get("line") or ""} for t in model["tiles"]],
+               "figures": [{"label": t["title"], "value": ((t["home"].get("move") or {}).get("text") or t["home"].get("line") or "") if t["home"] else NOT_SET_UP if not_set_up(t, model) else t["about"].get("line") or ""} for t in model["tiles"]],
                "items": [{"id": t["id"], "label": t["title"]} for t in model["tiles"]]}]
     asked = daily_question(model)
     said = model["suggestion"]["text"] if model["suggestion"]["state"] != "empty" else ""
@@ -923,22 +1085,25 @@ HELP = (
     ("about", "What is Hydra-OS?", DESCRIPTION),
     ("free", "What comes with Hydra-OS?",
      "Home, Goals, Research and the Journal come with it, free. Wellbeing, Finance, People, Inbox and Content are pages you can add from the Shop."),
-    ("home", "How do I open Home again?", "Ask Claude in the chat to open Home. Or bookmark Home in your browser, and open it from there."),
-    ("chat", "Where's the chat?", "In the Claude app: the chat you installed Hydra-OS from, or any chat in your Hydra-OS folder."),
+    ("home", "How do I open Home again?", "Ask Claude to open Home, in any Hydra-OS chat. You could say:", "Open Home"),
+    ("chat", "Where's the chat?", "It's the chat beside this page, in the Claude app: the chat you set up Hydra-OS in, or any chat in your Hydra-OS folder."),
     ("devtools", "My Mac asked to install developer tools. What do I do?",  # Claude Code itself may run git and bring up Apple's window
      "Choose Not Now. Hydra-OS doesn't need them, and Claude works without them."),
     ("goal", "How do I set a goal?",
-     "Tell Claude what you're working toward, in the chat. Goals keeps it, and the page that can count it does."),
+     "Tell Claude what you're working toward, in the chat beside this page. Goals keeps it, and the page that can count it does. "
+     "You could say:", "Run a 10K by spring"),
     ("current", "How do my pages stay up to date?",
      "Each page updates every morning by itself. Pages that read your accounts do it in the morning review, which runs in your "
      "Claude app each morning. The more pages you have, the more of your plan it uses. Others read a file you drop on them."),
-    ("limit", "What happens at my Claude plan's limit?", "The morning review waits until your plan has room again. Your pages keep what they last read."),
-    ("time", "Can the morning review run at another time?", "Yes. Tell Claude in the chat when you'd like it, like \u2018run my morning review at 6:30\u2019."),
+    ("limit", "What happens at my Claude plan's limit?", "The morning review can't run while you're at your plan's limit, so that morning may bring no new suggestion. "
+     "Your pages keep what they last read."),
+    ("time", "Can the morning review run at another time?", "Yes. Tell Claude in the chat beside this page when you'd like it. "
+     "You could say:", "Run my morning review at 6:30"),
     ("repair", "A page says it hasn't updated. What do I do?",
      "Choose Repair above. Hydra-OS checks itself, fixes what it can and says what it changed."),
     ("shop", "How do I add a page from the Shop?",
      "Open the Shop at the foot of the rail. Choose Get, or paste the key you were given in the Shop, and the page joins "
-     "your rail. Then type 'set up' and its name in the chat, like 'set up Finance', and Claude sets it up with you."),
+     "your rail. Then Claude sets it up with you in the chat beside this page. For Finance, say:", "set up Finance"),
     ("update", "How do I update Hydra-OS?",
      "When a newer Hydra-OS is ready, Home says so at the top. Choose Update there, and Hydra-OS updates itself, then shows "
      "what's new. Your goals, your pages' records and your own changes stay."),
@@ -955,8 +1120,36 @@ REPORT = ("Something's wrong. Who do I tell?", "Copy a report", "It shows how Hy
 REMOVE_ASK = ("Remove Hydra-OS? Your Hydra-OS folder goes to the Trash, so you can take it back. "
               "Your Claude chats stay in Claude.")  # asked on the page, in Remove's place
 HELP_FILE = os.path.join(HERE, "help.json")  # the contact address, once one is set
+# Things to say to Claude, by what they're for, each a line to copy; each page's own lines are in its own section
+SAY_GROUPS = (
+    ("Your goals", [(t, "") for t, _ in kit.FIRST_GOALS] + [("Change my goal's date to the end of April", "Claude asks which goal, then moves it.")]),
+    ("Connections", [("What does each of my pages read?", ""),
+                     ("What can I connect?", "Claude says what each of your pages can read, and connects the one you pick.")]),
+    ("The morning review", [("Set up my morning review", "It asks first: it uses a little of your Claude plan."),
+                            ("Run my morning review at 6:30", "")]),
+    ("Changing a page", [("Move the part I look at most to the top of a page", "Claude asks which, shows the change, and you keep it or undo it.")]),
+)
+SAY_TITLE, PAGES_TITLE = "Things to say to Claude", "Your pages"
+OWN_FOLDERS = {"dreams": os.path.join(os.path.dirname(HERE), "dreams")}  # the main app's own pages, beside Home
+
+
+def pages_help(apps, root=None):
+    """Each page in the rail, in its order: (title, what it does, its chore or "", its lines to say), from the page's own
+    onboarding.json's "help"; a page with none is left out."""
+    out = []
+    for app_id in kit.rail_apps(apps or {}, root):
+        entry = (apps or {}).get(app_id) or {}
+        folder = entry.get("root") if isinstance(entry.get("root"), str) else OWN_FOLDERS.get(app_id)
+        doc = kit.read_json(os.path.join(folder, "onboarding.json"), {}) if folder else {}
+        got = doc.get("help") if isinstance(doc, dict) and isinstance(doc.get("help"), dict) else {}
+        does = got.get("does") if isinstance(got.get("does"), str) else ""
+        say = [t for t in got.get("say") or [] if isinstance(t, str) and t.strip()]
+        if does and say:
+            title = entry.get("title") or kit.OWN_PAGES.get(app_id, {}).get("title") or app_id
+            out.append((title, does, got.get("chore") if isinstance(got.get("chore"), str) else "", say))
+    return out
 # Help's first line and its rows.
-HELP_LINE = "Ask Claude anything in the chat."
+HELP_LINE = "Ask Claude anything in the chat beside this page."
 # Hydra-OS's two background helpers, Home's server and the tick, as config.json's "helpers" says: the line under Help's row
 HELPERS = {"on": "Home and the daily reads start when you log in.", "off": "Home and the daily reads start with a Hydra-OS chat."}
 HELP_ROWS = {"review": "Each morning Claude reads your pages and leaves one suggestion on Home. It uses a little of your Claude plan each morning.",  # its plan use
@@ -1081,6 +1274,7 @@ def help_page(model):
         ' id="%s"' % ident if ident else "", esc(name), esc(said), end, more)
     rows = [row(SHOW_AGAIN[0], SHOW_AGAIN[1], '<button type="button" class="cta" data-connect data-kind="again" data-app="">%s</button>' % esc(SHOW_AGAIN[2]),
                 ident="again"),  # files the request kind again: Claude walks them through Hydra-OS again, in the chat
+            row(FILM[0], FILM[1], '<button type="button" class="cta" data-film="%s">%s</button>' % (esc(FILM[3]), esc(FILM[2])), ident="film"),
             row("Morning review: %s" % (HELP_ROWS["review_waits"] if review_waits(model) else "On." if on else "Off."), HELP_ROWS["review"],
                 '<button type="button" class="cta" id="do-review" data-do="review" data-fields=\'{"on": %s}\' data-then="reload">Turn %s</button>'
                 % ("false" if on else "true", "off" if on else "on"), ident="review")]
@@ -1102,20 +1296,29 @@ def help_page(model):
         rows.append('<li class="hr"><div><b>Write to us</b><p>%s</p></div></li>' % esc(contact))
     address = support["email"] if support else contact
     asked = HELP + (("contact", CONTACT_QA[0], CONTACT_QA[1] % address if address else CONTACT_QA[2]),)
-    items = "".join('<details class="qa" id="q-%s"><summary>%s</summary><p class="ha">%s</p></details>' % (i, esc(t), esc(a)) for i, t, a in asked)
+    items = "".join('<details class="qa" id="q-%s"><summary>%s</summary><p class="ha">%s</p>%s</details>' % (
+        q[0], esc(q[1]), esc(q[2]), kit.say_lines([(q[3], "")]) if len(q) > 3 else "") for q in asked)
+    says = "".join('<div class="hsay"><h3>%s</h3>%s</div>' % (esc(name), kit.say_lines(lines)) for name, lines in SAY_GROUPS)
+    pages = "".join('<article class="hpg"><h3>%s</h3><p>%s</p>%s%s</article>' % (
+        esc(title), esc(does), '<p class="hch">%s</p>' % esc(chore) if chore else "", kit.say_lines([(t, "") for t in say]))
+        for title, does, chore, say in pages_help(model.get("apps"), model.get("root")))
     body = ('<section data-block="header" class="hph"><h1 class="crumb"><a href="/" target="_top">Home</a><i aria-hidden="true">/</i><span>Help</span></h1>'
             '<p class="sub">%s</p></section>\n<main class="pg hp">\n'
             '<section class="t sec" data-block="help" aria-labelledby="h-help"><h2 class="h" id="h-help">Your Hydra-OS</h2><ul class="hrows">%s</ul></section>\n'
+            '<section class="t sec" data-block="say" aria-labelledby="h-say"><h2 class="h" id="h-say">%s</h2>%s</section>\n'
+            '%s'
             '<section class="t sec" data-block="answers" aria-labelledby="h-questions"><h2 class="h" id="h-questions">Questions</h2>%s</section>\n'
             '</main>\n%s') % (
-        esc(HELP_LINE), "".join(rows), items,
+        esc(HELP_LINE), "".join(rows), esc(SAY_TITLE), says,
+        '<section class="t sec" data-block="pages" aria-labelledby="h-pages"><h2 class="h" id="h-pages">%s</h2>%s</section>\n' % (esc(PAGES_TITLE), pages)
+        if pages else "", items,
         # one foot: the two lines about Claude, how fresh, then Remove Hydra-OS… as its last quiet line
         kit.footer(model["now"], privacy=True, lines=kit.SHOP_AI, last=(
             '<p class="rm"><button type="button" class="alt" data-do="remove" data-fields=\'{"confirm": true}\' data-yes="Remove" '
             'data-question="%s">Remove Hydra-OS\u2026</button></p>') % esc(REMOVE_ASK)))
     return kit.document("help", "Help", body, accent=205, built_at=model["now"].isoformat(timespec="seconds"), run="by-hand",
                         as_of=model["now"].isoformat(timespec="seconds"), appearance=model["settings"]["appearance"], place=model["place"],
-                        scripts=("/home/help.js",), rail=kit.rail(model["apps"], "help", None if model.get("root") is None else model["root"]))
+                        scripts=("/home/help.js", "/kit/film.js"), rail=kit.rail(model["apps"], "help", None if model.get("root") is None else model["root"]))
 
 
 # Privacy. Its two facts, where the logs are and what removing Hydra-OS does, are the install's; until both are in,
@@ -1271,7 +1474,7 @@ def build(root, now=None):
     shop = kit.document("shop", "Shop", "%s\n<main class=\"pg\">\n%s\n</main>\n%s" % (
         head, cards, kit.footer(model["now"], lines=kit.shop_lines(kit.shop_doc(root).get("foot")))), accent=205,
                         built_at=built, run="by-hand", as_of=built, appearance=model["settings"]["appearance"], place=model["place"],
-                        scripts=("/home/shop.js",), rail=kit.rail(model["apps"], "shop", root))
+                        scripts=("/home/shop.js", "/kit/film.js"), rail=kit.rail(model["apps"], "shop", root))
     privacy = privacy_page(dict(model, root=root))  # written once its two facts are in
     pages = {"index.html": home, "frame.html": home, "shop.html": shop, "help.html": help_page(dict(model, root=root)),
              **({"privacy.html": privacy} if privacy else {}),

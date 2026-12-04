@@ -1,0 +1,82 @@
+{
+ "contract": "film-scene/v1",
+ "id": "people",
+ "title": "People",
+ "poster": 1,
+ "shots": [
+  {
+   "page": "shop",
+   "len": 4,
+   "sky": {
+    "from": "13:00",
+    "to": "13:05"
+   },
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 2,
+   "caption": "People: a page you add. It reads who and when, never what's said.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "#s-network",
+     "at": [
+      0,
+      1.4
+     ]
+    },
+    {
+     "do": "light",
+     "sel": "#s-network",
+     "at": [
+      1.4,
+      3.8
+     ]
+    }
+   ]
+  },
+  {
+   "page": "people",
+   "len": 4,
+   "sky": {
+    "from": "06:50",
+    "to": "07:20"
+   },
+   "day": "2026-11-25",
+   "tz": 300,
+   "key": 3.6,
+   "caption": "Each morning, who's worth a note, and why.",
+   "motion": [
+    {
+     "do": "reveal",
+     "sel": "[data-block=week] .m-r",
+     "at": [
+      0.4,
+      3.4
+     ]
+    }
+   ]
+  },
+  {
+   "page": "people",
+   "len": 4,
+   "sky": {
+    "from": "12:00",
+    "to": "12:05"
+   },
+   "day": "2026-11-25",
+   "tz": 300,
+   "key": 2.6,
+   "caption": "Press We talked, or tell Claude, and they leave the list. It never writes to anyone.",
+   "motion": [
+    {
+     "do": "light",
+     "sel": "[data-block=week] .m-r:first-of-type",
+     "at": [
+      0.5,
+      3.5
+     ]
+    }
+   ]
+  }
+ ]
+}

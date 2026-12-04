@@ -19,7 +19,7 @@ import os
 import platform
 import re
 
-from . import applog, backup, files, health, registry, settings, shop, sources, you
+from . import applog, backup, files, health, registry, settings, shop, sources, stages, you
 
 LOG_LINES = 40
 STAMP = re.compile(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d ")  # a log line's own time, kept
@@ -121,6 +121,7 @@ def build(config, env=None, now=None):
             out.append("Updates: %d backups kept." % len(kept))
     else:
         out.append("Updates: no backup yet.")
+    out += stages.report_lines(root)  # how the first days went, as times only, never a record
     private, theirs = _private(root), _theirs(root)
     lines = [scrub(l, private, theirs) for l in applog.last(root, LOG_LINES)]
     out.append(("Its log's last line:" if len(lines) == 1 else "Its log's last %d lines:" % len(lines)) if lines

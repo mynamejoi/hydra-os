@@ -1,0 +1,65 @@
+{
+ "contract": "film-scene/v1",
+ "id": "journal",
+ "title": "The Journal",
+ "poster": 1,
+ "shots": [
+  {
+   "page": "day1-journal",
+   "len": 4,
+   "sky": {
+    "from": "13:00",
+    "to": "13:05"
+   },
+   "caption": "Your journal: how things are going, in your own words.",
+   "motion": [],
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 3
+  },
+  {
+   "page": "sam-journal",
+   "len": 4,
+   "sky": {
+    "from": "07:10",
+    "to": "07:40"
+   },
+   "caption": "Answer Today's question on Home, and it's kept here.",
+   "motion": [
+    {
+     "do": "reveal",
+     "sel": "[data-block=going] .m-r",
+     "at": [
+      0.3,
+      3.4
+     ]
+    }
+   ],
+   "day": "2027-02-07",
+   "tz": 300,
+   "key": 3.6
+  },
+  {
+   "page": "sam-journal",
+   "len": 4,
+   "sky": {
+    "from": "17:40",
+    "to": "18:00"
+   },
+   "caption": "What Claude noticed about you, which you can correct.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "[data-block=list]",
+     "at": [
+      0.2,
+      2.2
+     ]
+    }
+   ],
+   "day": "2027-02-07",
+   "tz": 300,
+   "key": 3.5
+  }
+ ]
+}

@@ -3,6 +3,9 @@
    exactly that text on the clipboard. Nothing is copied before it's shown, and nothing else is ever copied. */
 (() => {
   'use strict';
+  /* A question the address names (/help/#q-limit, from the first day's "What if I reach my limit?") opens where it's scrolled to. */
+  { const asked = /^#q-[a-z0-9-]{1,24}$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+    if (asked && asked.tagName === 'DETAILS') asked.open = true; }
   const kit = window.HydraKit;
   if (!kit) return;
   const { $, send } = kit;

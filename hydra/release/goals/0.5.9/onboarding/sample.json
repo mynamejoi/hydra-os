@@ -1,0 +1,94 @@
+{
+ "contract": "onboarding-sample/v1",
+ "from": "the made-up person the film follows",
+ "blocks": {},
+ "goals": {
+  "contract": "goals/v1",
+  "goals": [
+   {
+    "id": "g-10k",
+    "text": "Run a 10K by spring",
+    "measured_by": {
+     "app": "goals"
+    },
+    "unit": "km",
+    "start": {
+     "value": 3,
+     "on": "2026-11-01"
+    },
+    "target": 10,
+    "by": "2027-03-20",
+    "status": "active",
+    "set": {
+     "at": "2026-11-01T09:00:00-04:00",
+     "from": "chat"
+    }
+   },
+   {
+    "id": "g-runs",
+    "text": "Run 3 times a week",
+    "measured_by": {
+     "app": "health"
+    },
+    "unit": "runs",
+    "start": {
+     "value": 0,
+     "on": "2026-11-30"
+    },
+    "target": 36,
+    "by": "2027-02-21",
+    "status": "active",
+    "set": {
+     "at": "2026-11-30T09:00:00-04:00",
+     "from": "chat"
+    },
+    "rate": {
+     "n": 3,
+     "per": "week"
+    }
+   },
+   {
+    "id": "g-house",
+    "text": "House deposit",
+    "measured_by": {
+     "app": "finance"
+    },
+    "unit": "$",
+    "start": {
+     "value": 0,
+     "on": "2026-08-01"
+    },
+    "target": 20000,
+    "by": "2027-12-31",
+    "status": "active",
+    "set": {
+     "at": "2026-08-01T09:00:00-04:00",
+     "from": "chat"
+    }
+   },
+   {
+    "id": "g-video",
+    "text": "A video a week",
+    "measured_by": {
+     "app": "content"
+    },
+    "unit": "videos",
+    "start": {
+     "value": 0,
+     "on": "2026-12-28"
+    },
+    "target": 12,
+    "by": "2027-03-21",
+    "status": "active",
+    "set": {
+     "at": "2026-12-28T09:00:00-04:00",
+     "from": "chat"
+    },
+    "rate": {
+     "n": 1,
+     "per": "week"
+    }
+   }
+  ]
+ }
+}

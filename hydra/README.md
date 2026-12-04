@@ -41,6 +41,7 @@ It never starts a model on its own, never signs you in or reads a sign-in, never
 | `health.py` | `health.json`, and the plain-words statuses Home shows |
 | `panel.py`, `context.py` | What Claude knows about your pages: where you are, what you asked, every string quoted as data |
 | `act.py`, `upload.py`, `widgets.py`, `browser.py` | The saves your pages make, the files you drop on them, Home's widgets, and links that open in your own browser |
+| `pane.py` | Home beside the chat in the Claude app's Browser pane: where it goes, as Claude reads it, and nothing opened by itself |
 | `pages.py` | Pages built when what they're drawn from is newer |
 | `runs.py`, `jobs.py` | Starting a page's read, and the two helpers' launch agents |
 | `helpers.py`, `session.py` | The two helpers as you chose them (`hydra helpers on` or `off`), and what each Hydra-OS chat's start and end do: the Claude Code running it noted for its commands, and, with the helpers off, Home's server and the day's reads |

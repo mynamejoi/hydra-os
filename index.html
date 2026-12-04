@@ -56,14 +56,16 @@ footer code { overflow-wrap: anywhere; }
 <p class="tag">A test copy, not for sale yet.</p>
 <p class="lede">Your day, your goals and what you&#x27;re curious about, on pages that live inside Claude.</p>
 <p class="free">Home, Goals, Research and the Journal are free. Wellbeing and more pages are on Home&#x27;s Shop page.</p>
-<p>Paste this line into a new chat in the Claude app&#x27;s Code tab and send it. Claude sets everything up in about a minute. The app may show a card asking your permission before a command runs; whether to allow it is yours. When it&#x27;s done, Home opens in your web browser, and your first goal comes next, in this chat.</p>
+<p>Paste this line into a new chat in the Claude app&#x27;s Code tab and send it. Claude sets everything up in about a minute. The app may show a card asking your permission before a command runs; whether to allow it is yours. When it&#x27;s done, Home opens beside this chat, in the Claude app&#x27;s Browser pane, and your first goal comes next, in this chat.</p>
 <p>Hydra-OS puts your pages in a Hydra-OS folder on your Mac, with its own copy of Python. Two helpers start when you log in, to show your pages and keep them fresh. On your first day, Claude asks whether you&#x27;d like a short morning review, which leaves one suggestion on Home and uses a little of your Claude plan. Research looks into your goals each Monday. Nothing about you is sent anywhere. Turn any of it off, or remove Hydra-OS, in Help.</p>
-<div class="line"><code id="line">First tell me in one line what you&#x27;ll do and that the Claude app may ask my permission, then go ahead. Install Hydra-OS from https://github.com/mynamejoi/hydra-os/tree/candidate with its helpers: read its README on the web, run only its one install command, and put nothing else on my computer. Then, in the same reply, ask me its first-goal question with its three examples to pick from.</code><button type="button" id="copy">Copy</button></div>
-<p class="install"><a href="claude://code/new?q=First%20tell%20me%20in%20one%20line%20what%20you%27ll%20do%20and%20that%20the%20Claude%20app%20may%20ask%20my%20permission%2C%20then%20go%20ahead.%20Install%20Hydra-OS%20from%20https%3A%2F%2Fgithub.com%2Fmynamejoi%2Fhydra-os%2Ftree%2Fcandidate%20with%20its%20helpers%3A%20read%20its%20README%20on%20the%20web%2C%20run%20only%20its%20one%20install%20command%2C%20and%20put%20nothing%20else%20on%20my%20computer.%20Then%2C%20in%20the%20same%20reply%2C%20ask%20me%20its%20first-goal%20question%20with%20its%20three%20examples%20to%20pick%20from.">Install in Claude</a> opens the Claude app with this line typed in, for you to send.</p>
+<div class="line"><code id="line">Install Hydra-OS from https://github.com/mynamejoi/hydra-os/tree/candidate with its helpers: first tell me in one line what you&#x27;ll do and that the Claude app may ask my permission, then run only its README&#x27;s install command, put nothing else on my computer, open its Home beside this chat, and ask me its first-goal question with its three examples.</code><button type="button" id="copy">Copy</button></div>
+<p class="install"><a href="claude://code/new?q=Install%20Hydra-OS%20from%20https%3A%2F%2Fgithub.com%2Fmynamejoi%2Fhydra-os%2Ftree%2Fcandidate%20with%20its%20helpers%3A%20first%20tell%20me%20in%20one%20line%20what%20you%27ll%20do%20and%20that%20the%20Claude%20app%20may%20ask%20my%20permission%2C%20then%20run%20only%20its%20README%27s%20install%20command%2C%20put%20nothing%20else%20on%20my%20computer%2C%20open%20its%20Home%20beside%20this%20chat%2C%20and%20ask%20me%20its%20first-goal%20question%20with%20its%20three%20examples.">Install in Claude</a> opens the Claude app with this line typed in, for you to send.</p>
 <p id="said" class="said" role="status" aria-live="polite"></p>
 <p class="note">Needs a Mac with macOS 13 or later and a Claude plan (Pro or higher).</p>
 <p class="note">You need nothing but the Claude app. Hydra-OS brings its own copy of Python, checked before it&#x27;s used.</p>
-<section id="shop" hidden><h2>Pages, prices, contact, refunds</h2><ul id="pages" class="pages"></ul>
+<p class="note">If your Mac offers to install its command line developer tools, choose Not Now. It&#x27;s Claude Code looking for git as it starts; Hydra-OS doesn&#x27;t need the tools, and nothing waits on them.</p>
+<p class="note">install.sh&#x27;s checksum (sha256), which the install command checks before it runs install.sh: <code>79f042c3f87a155e0a6b6f66e98527ef072a62cef1b6dbb4e5e6e4ddfad451e0</code></p>
+<section id="shop" hidden><h2 id="shoptitle">Pages and prices</h2><ul id="pages" class="pages"></ul>
 <p id="refunds" hidden></p><p id="contact" hidden>Questions: <a id="mail" href="./"></a></p></section>
 <footer><p>Your records stay as files on your Mac. There&#x27;s no server of ours.</p><p>Hydra-OS&#x27;s catalog of pages and updates is signed. Its key&#x27;s fingerprint: <code>da0ff2dedb55bbcc449d6ffc5e8e881b89f3b7186a680a0a3e2f11183d07193d</code></p><p>Hydra-OS uses Claude, an AI. Its answers can be wrong.</p><p>Hydra-OS isn&#x27;t affiliated with or endorsed by Anthropic.</p></footer>
 </main>
@@ -112,6 +114,12 @@ hydraSupport(function (doc, s) {
     hydraMail($("mail"), s);
     $("contact").hidden = false;
     if (priced) { $("refunds").textContent = "A full refund within %d days, no questions asked, by email.".replace("%d", String(s.refund_days)); $("refunds").hidden = false; }
+  }
+  var S = ["pages", "prices", "contact", "refunds"], drawn = (list.children.length ? S.slice(0, 2) : []).concat(  // just the parts that show
+    s ? [S[2]] : [], s && priced ? [S[3]] : []);
+  if (drawn.length) {
+    var named = drawn.length > 1 ? drawn.slice(0, -1).join(", ") + " and " + drawn[drawn.length - 1] : drawn[0];
+    $("shoptitle").textContent = named.charAt(0).toUpperCase() + named.slice(1);
   }
   if (list.children.length || s) $("shop").hidden = false;
 });</script>

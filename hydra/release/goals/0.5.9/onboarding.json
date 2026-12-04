@@ -1,0 +1,14 @@
+{
+ "contract": "onboarding/v1",
+ "sample": "onboarding/sample.json",
+ "scene": "film/scene.json",
+ "help": {
+  "does": "Everything you're working toward, on one page: where each goal stands, and when you'll reach it at this pace.",
+  "chore": null,
+  "say": [
+   "Run a 10K by spring",
+   "Here's how it went today",
+   "Move my goal's date to the end of April"
+  ]
+ }
+}

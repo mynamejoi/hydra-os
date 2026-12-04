@@ -1,0 +1,90 @@
+{
+ "contract": "film-scene/v1",
+ "id": "inbox",
+ "title": "Inbox",
+ "poster": 1,
+ "shots": [
+  {
+   "page": "shop",
+   "len": 4,
+   "sky": {
+    "from": "13:00",
+    "to": "13:05"
+   },
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 2,
+   "caption": "Inbox: a page you add. It reads your mail and calendar, read only.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "#s-inbox",
+     "at": [
+      0,
+      1.4
+     ]
+    },
+    {
+     "do": "light",
+     "sel": "#s-inbox",
+     "at": [
+      1.4,
+      3.8
+     ]
+    }
+   ]
+  },
+  {
+   "page": "inbox",
+   "len": 4,
+   "sky": {
+    "from": "07:00",
+    "to": "07:30"
+   },
+   "day": "2026-11-25",
+   "tz": 300,
+   "key": 3.6,
+   "caption": "Each morning, what's waiting on you, the one to answer first on top.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "[data-block=waiting]",
+     "at": [
+      0,
+      1.2
+     ]
+    },
+    {
+     "do": "reveal",
+     "sel": "[data-block=waiting] .m-r",
+     "at": [
+      1.2,
+      3.6
+     ]
+    }
+   ]
+  },
+  {
+   "page": "inbox",
+   "len": 4,
+   "sky": {
+    "from": "12:00",
+    "to": "12:05"
+   },
+   "day": "2026-11-25",
+   "tz": 300,
+   "key": 2.6,
+   "caption": "Open a reply in Gmail, or mark it Not waiting. It never sends.",
+   "motion": [
+    {
+     "do": "light",
+     "sel": "[data-block=waiting] .m-r:first-of-type",
+     "at": [
+      0.5,
+      3.5
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -110,3 +110,46 @@ def mark(root, name, how, now=None):
         have[name] = {"at": when, "how": how}
         files.write_json(path(root), dict({"contract": CONTRACT}, **have))
     return True
+
+
+ORDER = ("welcome", "tour", "handoff", "first_goal", "practice_review", "set_up")
+SAID = {"welcome": "welcome", "tour": "tour", "handoff": "hand-off", "first_goal": "first goal",
+        "practice_review": "practice review", "set_up": "set up"}
+
+
+def _after(start, at):
+    """Minutes from start to at, said short: "+0 min", "+12 min", "+2 h 5 min", "+3 days"."""
+    m = max(0, int((at - start).total_seconds() // 60))
+    if m >= 24 * 60:
+        return "+%d day%s" % (m // (24 * 60), "" if m // (24 * 60) == 1 else "s")
+    return "+%d h %d min" % (m // 60, m % 60) if m >= 60 else "+%d min" % m
+
+
+def report_lines(root):
+    """Copy a report's lines on how the first days went, as times only, never a record: the first day's stages, each
+    from the first one reached, and each page's setup, from when it was added (its setup request) to when its setup was
+    done. [] while there's none of either."""
+    have = _clean(files.read_json(path(root), {}))
+    reached = sorted((_when(have[n]["at"]), n) for n in ORDER if n in have)
+    out = []
+    if reached:
+        start = reached[0][0]
+        out.append("First day: %s." % "; ".join("%s %s%s" % (SAID[n], _after(start, at), " (%s)" % have[n]["how"] if have[n]["how"] != "done" else "")
+                                                   for at, n in reached))
+    asked, finished = {}, {}
+    for line in files.read_lines(os.path.join(root, "hydra", "panel", "requests.jsonl")):
+        at = _when(line.get("at"))
+        if not at or not isinstance(line.get("id"), str):
+            continue
+        if line.get("kind") == "setup" and isinstance(line.get("app"), str) and line["app"]:
+            first = asked.get(line["app"])
+            if not first or at < first[0]:
+                asked[line["app"]] = (at, line["id"])
+        elif line.get("done") is True:
+            finished.setdefault(line["id"], at)
+    for app in sorted(asked):
+        at, rid = asked[app]
+        out.append("%s: added %s, %s." % (app, at.strftime("%b %-d %H:%M"),
+                                          "set up %s" % _after(at, finished[rid]) if rid in finished else "not set up yet"))
+    return out
+

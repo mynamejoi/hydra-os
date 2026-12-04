@@ -1,0 +1,90 @@
+{
+ "contract": "film-scene/v1",
+ "id": "content",
+ "title": "Content",
+ "poster": 1,
+ "shots": [
+  {
+   "page": "shop",
+   "len": 4,
+   "sky": {
+    "from": "13:00",
+    "to": "13:05"
+   },
+   "day": "2025-06-16",
+   "tz": 240,
+   "key": 2,
+   "caption": "Content: a page you add. It reads the Studio export you drop in each week.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "#s-content",
+     "at": [
+      0,
+      1.4
+     ]
+    },
+    {
+     "do": "light",
+     "sel": "#s-content",
+     "at": [
+      1.4,
+      3.8
+     ]
+    }
+   ]
+  },
+  {
+   "page": "content",
+   "len": 4,
+   "sky": {
+    "from": "06:50",
+    "to": "07:20"
+   },
+   "day": "2026-11-23",
+   "tz": 300,
+   "key": 3.6,
+   "caption": "Each new video against your own usual.",
+   "motion": [
+    {
+     "do": "draw",
+     "sel": "[data-block=goal] .plot, [data-block=goal] svg",
+     "at": [
+      0.4,
+      3.4
+     ]
+    }
+   ]
+  },
+  {
+   "page": "content",
+   "len": 4,
+   "sky": {
+    "from": "12:00",
+    "to": "12:05"
+   },
+   "day": "2026-11-23",
+   "tz": 300,
+   "key": 3.4,
+   "caption": "Your plan, in your order. Tell Claude what you're making next.",
+   "motion": [
+    {
+     "do": "scroll",
+     "to": "[data-block=plan]",
+     "at": [
+      0.2,
+      2
+     ]
+    },
+    {
+     "do": "reveal",
+     "sel": "[data-block=plan] .m-r",
+     "at": [
+      2,
+      3.8
+     ]
+    }
+   ]
+  }
+ ]
+}

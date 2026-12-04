@@ -10,7 +10,7 @@ import os
 import re
 
 from . import claude as cl
-from . import files, sources
+from . import applog, files, sources
 
 CONTRACT = "registry/v1"
 MAIN = "hydra"
@@ -63,8 +63,8 @@ def installed(config, env=None):
         return found
     # the folder Claude Code loads a plugin in place from comes first: it's Hydra-OS's own store, which each setup copies
     # fresh, while Claude Code's own copy isn't refreshed as long as the version is the same
-    for p in cl.plugins(config["claude"], config.get("claude_config", ""), config["store"]["name"], cwd=config["root"],
-                        env=env):
+    for p in cl.plugins(cl.chat_claude(config, env), config.get("claude_config", ""), config["store"]["name"],
+                        cwd=config["root"], env=env, strict=True):
         for where in (p.get("folder"), p["path"]):
             if where and os.path.isfile(os.path.join(where, "column.json")):
                 found.append((p["name"], os.path.realpath(where)))
@@ -110,7 +110,14 @@ def build(config, now=None, env=None, listed=False):
             chosen[r["app"]] = r["id"]
     cols = []
     env_ = os.environ if env is None else env
-    plugins = installed(config, env) if not listed or env_.get("HYDRA_PLUGINS") else listed_pages(config)
+    if not listed or env_.get("HYDRA_PLUGINS"):
+        try:
+            plugins = installed(config, env)
+        except cl.Unlisted as e:  # never a registry from a list that failed: the pages it already lists, or the store's
+            applog.note("registry", "kept its pages: %s" % e)
+            plugins = listed_pages(config)
+    else:
+        plugins = listed_pages(config)
     for app_id, plugin in plugins:
         col = files.read_json(os.path.join(plugin, "column.json"), {})
         if isinstance(col, dict) and col.get("id") == app_id:

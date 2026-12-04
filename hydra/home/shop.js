@@ -53,7 +53,9 @@
     $('[data-line]', c).textContent = LINE[state] ? LINE[state](c, p) : '';
     const get = $('[data-get]', c), refund = $('[data-refund]', c); if (get) get.hidden = !sale;  /* its own page's one Get */
     if (refund) refund.hidden = !sale;
-    const slot = $('[data-keyslot]', c); if (slot) slot.hidden = sale;  /* with no checkout, the key takes Get's place */
+    const slot = $('[data-keyslot]', c); if (slot) slot.hidden = sale || railed(state);  /* with no checkout, the key takes Get's place */
+    $$('[data-go]', c).forEach(n => { n.hidden = !railed(state); });  /* in the rail: its one action is to open it */
+    $$('[data-soon]', c).forEach(n => { n.hidden = !(state === 'available' && !sale); });  /* not on sale yet: said plainly, before the key */
     $('[data-update]', c).hidden = state !== 'update';
   });
 
@@ -79,8 +81,7 @@
     out = where;
     mend(where, a, '');
     if (a && a.ok) { where.textContent = ''; working = body.id || '?'; look(); return; }  // the card says it's adding, once
-    where.textContent = a && typeof a.said === 'string' && a.said ? a.said
-      : path === '/api/shop/key' ? 'Not sent. Paste the key in the chat.' : 'Not sent. Try again in a moment.';
+    where.textContent = a && typeof a.said === 'string' && a.said ? a.said : 'Not sent. Try again in a moment.';  // a key never goes in the chat
   });
 
   cards.forEach(c => {

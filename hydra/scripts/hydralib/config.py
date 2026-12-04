@@ -100,10 +100,12 @@ def session_env(config, given=None):
     """What every Hydra-OS process gets: Hydra-OS's own small tools first on PATH, then Claude Code's folder, then the
     system's, with no Homebrew; HYDRA_PYTHON; Claude Code's git status snapshot off; and once setup has made it
     (hydralib/tools.py), TMPDIR in the Hydra-OS folder. Never a DEVELOPER_DIR: Hydra-OS runs on its own Python, which
-    needs nothing of Apple's developer tools. given: kept for its callers, and not read."""
+    needs nothing of Apple's developer tools. given: the environment Claude Code is found from, as claude.step_claude
+    finds it, never pinned."""
     from . import tools  # noqa: PLC0415 (tools imports files, as this module does)
+    from . import claude as cl  # noqa: PLC0415 (claude imports this module): Claude Code found now, never pinned
     root = config["root"]
-    claude_dir = os.path.dirname(config["claude"]) if config.get("claude") else ""
+    claude_dir = os.path.dirname(cl.step_claude(config, given)) if config.get("claude") else ""
     env = {"PATH": ":".join(p for p in (tools.bin_dir(root), claude_dir, SYSTEM_PATH) if p),
            "HYDRA_PYTHON": config.get("python") or "",
            "CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS": "1"}

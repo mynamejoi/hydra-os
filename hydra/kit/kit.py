@@ -42,7 +42,18 @@ MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", 
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 PACE_WORDS = {"behind": "Behind", "on": "On pace", "ahead": "Ahead"}
 SUMMARY_MAX = 24 * 1024
-GOAL_EXAMPLES = ("Run a 10K by spring", "Save $5,000 for a trip", "Ship my side project")
+# The first-goal examples: the same three wherever a new person is asked for a first goal, on a page or in the chat,
+# each with one line on what Hydra-OS does with it, true with no page added and with the morning review on or not:
+# Goals keeps it and shows how it's going as they tell Claude, and Research looks into it each Monday.
+FIRST_GOALS = (
+    ("Run a 10K by spring", "Tell Claude each run, and Goals plots how far you've come. Research looks into training plans."),
+    ("Save $3,000 for a trip by August", "Tell Claude what you've put aside, and Goals shows whether you're on pace."),
+    ("Post a video every week", "Tell Claude when each one's out, and Goals counts the weeks you kept to it."),
+)
+GOAL_EXAMPLES = tuple(t for t, _ in FIRST_GOALS)
+# The chat, by one name everywhere a page sends the person to it: Home and every page sit beside it.
+CHAT = "the chat beside this page"
+EXAMPLE_TAG = "Example, made up"  # said so it can't be taken for theirs: a block drawn from its page's sample dataset before the person's own data is there
 # The name of an app that isn't installed, as the Goals app's list has it: Wellbeing for health, and the id with a
 # capital for the others.
 LISTED = {"health": "Wellbeing"}
@@ -645,6 +656,8 @@ def settings_of(root):
     return {"appearance": look if look in ("sun", "light", "dark", "system") else "sun", "walkthrough": got.get("walkthrough") == "seen",
             "phone": got.get("phone") is True, "suggestions": got.get("suggestions") is not False,
             "review": got.get("review") if isinstance(got.get("review"), bool) else None,
+            # the morning review's time when they chose another, "HH:MM" as its task runs; None for hydra think's own
+            "review_at": got["review_at"] if isinstance(got.get("review_at"), str) and re.fullmatch(r"([01][0-9]|2[0-3]):[0-5][0-9]", got["review_at"]) else None,
             "walkthroughs": [w for w in seen if isinstance(w, str)] if isinstance(seen, list) else [],
             "tips": {k: [i for i in v if isinstance(i, str)] for k, v in tips.items() if isinstance(k, str) and isinstance(v, list)} if isinstance(tips, dict) else {}}
 
@@ -832,14 +845,14 @@ def saved_line(ident, undo=True):
             % ('<button type="button" class="undo" id="%s" hidden>Undo</button>' % esc(ident) if undo else ""))
 
 
-GOAL_LINE = "Tell Claude what you're working toward, in the chat."
+GOAL_LINE = "Tell Claude what you're working toward, in the chat beside this page."
 GOAL_ZERO = "No goals yet. Your goals show here, with how each one is going."  # day zero, under the next step that asks for one
 # Under goals already in hand, on Home's band and Goals' list.
-SOMETHING_ELSE = "Working toward something else? Tell Claude, in the chat."
+SOMETHING_ELSE = "Working toward something else? Tell Claude, in the chat beside this page."
 # Goals' day zero: its first line no longer says the first-visit
 # tip's sentence, "Goals are set by telling Claude, in the chat.", so it isn't said twice.
 DAY_ZERO = GOAL_LINE
-DAY_ZERO_EXAMPLES = ("Swim twice a week", "Walk three times a week", "Read 12 books this year")
+DAY_ZERO_EXAMPLES = GOAL_EXAMPLES  # the same three as everywhere (FIRST_GOALS)
 DAY_ZERO_ROWS = "Your goals show here, with how each one is going."  # day zero's last line: what shows here
 
 
@@ -853,9 +866,8 @@ def goal_field(page_app=None, first=True, examples=False, label=None, placeholde
     """
     zero = examples or quiet  # day zero, or under the page's next step
     out = '<p class="cl0" id="%s">%s<span>%s</span></p>' % (esc(ident), icon("target" if zero else "message"), esc(GOAL_ZERO if zero else GOAL_LINE))
-    if examples:
-        said = ["\u201c%s\u201d" % esc(t) for t in GOAL_EXAMPLES]
-        out += '<p class="egs0">Like %s or %s.</p>' % (", ".join(said[:-1]), said[-1])
+    if examples:  # the three first goals, each a line to copy, with what Hydra-OS does with it
+        out += '<div class="egs0">%s</div>' % say_lines(FIRST_GOALS)
     return out
 
 
@@ -1068,7 +1080,8 @@ def connect(app_id, words="Connect", service=None, label=None, kind="connect"):
 # empty states wear.
 NEXT_LABEL = "Your next step:"
 NEXT_MOST = 140
-NEXT_FINISH = "Finish setting up %s: type 'set up %s' in the chat."  # a page from the Shop not yet set up
+NEXT_FINISH = "Finish setting up %s: say 'set up %s' in the chat beside this page."  # a page from the Shop not yet set up
+SET_UP = "set up %s"  # its line to say, a chip that copies it
 
 
 def next_step(step, app_id="", setup=False, here=None):
@@ -1085,41 +1098,119 @@ def next_step(step, app_id="", setup=False, here=None):
         return ""
     do = step.get("do") if isinstance(step.get("do"), dict) else {}
     label, act = plain(do.get("label")), ""
-    if label and do.get("kind") in ("setup", "connect") and app_id:
+    if plain(step.get("copy")):  # a line to say in the chat: its chip copies it, and says so beside it
+        act = '%s<span class="cpd" role="status" aria-live="polite" data-ok="%s" data-no="%s"></span>' % (
+            copy_chip(plain(step["copy"])), esc(COPIED[0]), esc(COPIED[1]))
+    elif label and do.get("kind") in ("setup", "connect") and app_id:
         act = connect(app_id, label, kind=do["kind"])
     elif label and page_link(do.get("link"), (here or app_id) or None):
         href = page_link(do["link"], (here or app_id) or None)
         act = '<a class="cta" href="%s"%s>%s</a>' % (esc(href), "" if href.startswith("#") else ' target="_top"', esc(label))
     return ('<p class="t nstep"%s><span class="nsi" aria-hidden="true">%s</span><span class="nst"><b>%s</b> %s</span>%s</p>'
-            % (" data-setup" if setup else "", icon("to" if act else "message"), esc(NEXT_LABEL), esc(text), act))
+            % (" data-setup" if setup else "", icon("to" if act and not plain(step.get("copy")) else "message"), esc(NEXT_LABEL), esc(text), act))
+
+
+# Lines to say to Claude: each a chip that copies its words, to paste in the chat beside the page, since a page can't
+# type in the chat itself. What pressing one did is said once, under them.
+COPIED = ("Copied. Paste it in the chat beside this page.", "Select it and copy it, then paste it in the chat beside this page.")
+
+
+def copy_chip(text):
+    """One line to say to Claude, in quotes, as a chip that copies it."""
+    return '<button type="button" class="eg cp" data-copy="%s" aria-label="Copy “%s”">“%s”</button>' % (esc(text), esc(text), esc(text))
+
+
+def say_lines(items):
+    """Lines to say to Claude, [(words, what happens)]: each a chip that copies its words, with its one line after it on
+    what Hydra-OS does with it, and one quiet status under them all for what the press did."""
+    rows = "".join('<li>%s%s</li>' % (copy_chip(t), '<span>%s</span>' % esc(w) if plain(w) else "") for t, w in items if plain(t))
+    return ('<ul class="says">%s</ul><p class="said cpd" role="status" aria-live="polite" data-ok="%s" data-no="%s"></p>'
+            % (rows, esc(COPIED[0]), esc(COPIED[1]))) if rows else ""
+
+
+STEP_SAID = {"done": "Done", "now": "Now", "next": "Next", "skipped": "Skipped"}
+
+
+def step_strip(steps, label):
+    """A few steps in order, each with where it stands, done, now, next or skipped, as one short strip: so someone who
+    left can see where they are and pick up. steps: [{"name", "state"}]. The one now is the current step."""
+    items = ""
+    for n, s in enumerate(steps, 1):
+        state = s.get("state") if s.get("state") in STEP_SAID else "next"
+        items += '<li class="%s"%s><span class="ssn" aria-hidden="true">%s</span><b>%s</b><span class="ssw">%s</span></li>' % (
+            state, ' aria-current="step"' if state == "now" else "", icon("check") if state == "done" else n, esc(s.get("name", "")), STEP_SAID[state])
+    return '<ol class="sst" aria-label="%s">%s</ol>' % (esc(label), items)  # its own name, the steps, under its box's
+
+
+def day_step(text, steps, label, more="", lead=NEXT_LABEL, block="first"):
+    """The one next step with the steps around it, in the next-step chip's lime: its lead ("Your next step:"), the step
+    in plain words, what goes with it (`more`: lines to say, a why), then the strip of steps (step_strip). Home's first
+    day wears it, and a page's setup."""
+    return ('<section class="t nstep fday" data-block="%s" aria-label="%s"><div class="fdh"><span class="nsi" aria-hidden="true">%s</span>'
+            '<p class="nst"><b>%s</b> %s</p></div>%s%s</section>') % (
+        esc(block), esc(label), icon("check" if lead != NEXT_LABEL else "message"), esc(lead), esc(text), more, step_strip(steps, "Steps"))
 
 
 def empty_state(symbol, line, action="", via="", steps=(), drop="", step=None, link=""):
     """An empty section: its symbol, one line on what will appear there, and the one thing it needs.
 
     steps  a few plain lines, in order, for what to do first; step  which of them they're on, from 1, marked as the
-           current one (none when it's missing or out of range).
+           current one: the first when it's missing, none when it's out of range.
     drop   a drop place (drop_place()), in place of an action. link  a link that leaves the page (out_link()), among
            the actions.
     """
     out = '<div class="es">%s<p>%s</p>' % (icon(symbol), esc(line))
     lines = [t for t in steps or () if isinstance(t, str) and t.strip()]
-    on = step if isinstance(step, int) and not isinstance(step, bool) and 1 <= step <= len(lines) else 0
-    how = ""
-    if lines:
-        how += '<ol class="steps">%s</ol>' % "".join(
-            '<li class="on" aria-current="step">%s</li>' % esc(t) if i == on else "<li>%s</li>" % esc(t) for i, t in enumerate(lines, 1))
-    if drop:
-        how += drop
-    if lines or drop:  # a page asks for one thing (T8): the steps and the drop place wait behind their one button
-        out += '<details class="m-how"><summary class="cta">Add the file yourself</summary>%s%s</details>' % (
-            how, '<p class="acts">%s</p>' % link if link else "")
+    on = (1 if step is None else step if isinstance(step, int) and not isinstance(step, bool) and 1 <= step <= len(lines)
+          else 0)
+    if lines:  # the steps in sight, each done, now or next, as Claude leads them in the chat beside the page
+        out += '<ol class="steps">%s</ol>' % "".join(
+            '<li class="%s"%s><span class="ssn" aria-hidden="true">%s</span><span class="stx">%s</span><span class="ssw">%s</span></li>' % (
+                state, ' aria-current="step"' if state == "now" else "", icon("check") if state == "done" else i, esc(t), STEP_SAID[state])
+            for i, t, state in ((i, t, "done" if on and i < on else "now" if i == on else "next") for i, t in enumerate(lines, 1)))
+    if drop:  # the drop place waits behind its one button (T8), open once Claude is at the last step, the drop itself
+        out += '<details class="m-how"%s><summary class="cta">Add the file yourself</summary>%s%s</details>' % (
+            " open" if lines and on == len(lines) else "", drop, '<p class="acts">%s</p>' % link if link else "")
         link = ""
     if action or link:
         out += '<p class="acts">%s</p>' % (action + link)
     if via:
         out += '<p class="via">%s</p>' % esc(via)
     return out + "</div>"
+
+
+def example_split(empty, drawn):
+    """Where a block's example starts in its drawing: after the whole elements it shares with the block drawn empty (its
+    section, its title, its entry), so those stay above the Example tag, live; else right inside the block's own tag."""
+    n = 0
+    while n < min(len(empty), len(drawn)) and empty[n] == drawn[n]:
+        n += 1
+    first = drawn.index(">") + 1
+    k = drawn.rfind(">", 0, n) + 1
+    if k <= first:
+        return first
+    depth = 0  # only at the block's own level: every element opened after its tag is closed again before k
+    for m in re.finditer(r"<(/?)(section|article|header|footer|div|ul|ol|li|p|details|summary|form|label|span|b|i|em|strong|h[1-6]|a|button|"
+                         r"table|thead|tbody|tr|th|td|select|figure|figcaption)\b[^>]*?(/?)>", drawn[first:k]):
+        if m.group(3):
+            continue
+        depth += -1 if m.group(1) else 1
+        if depth < 0:
+            return first
+    return k if depth == 0 else first
+
+
+def element_end(markup, at):
+    """The end of the one element that starts at `at` in markup (just past its closing tag), else None."""
+    m = re.match(r"<([a-z][a-z0-9]*)\b[^>]*>", markup[at:])
+    if not m:
+        return None
+    name, depth = m.group(1), 0
+    for t in re.finditer(r"<(/?)%s\b[^>]*>" % name, markup[at:]):
+        depth += -1 if t.group(1) else 1
+        if depth == 0:
+            return at + t.end()
+    return None
 
 
 def needs_setup(column):
@@ -1741,9 +1832,8 @@ def goals_stack(readings, record=(), today=None, selected=None, block="goals", s
     where it counts from, by its id."""
     readings, record, said, sources = list(readings), list(record), said or {}, sources or {}
     if not readings and not record:  # day zero: the first step, and what shows here
-        eg = ["“%s”" % t for t in DAY_ZERO_EXAMPLES]
         zero = '<article class="t m-goal m-zero"><h2 class="m-focal">%s</h2>%s%s</article>' % (
-            esc(DAY_ZERO), m_line("Like %s or %s." % (", ".join(eg[:-1]), eg[-1])), m_cap(DAY_ZERO_ROWS))
+            esc(DAY_ZERO), say_lines(FIRST_GOALS), m_cap(DAY_ZERO_ROWS))
         return '<section class="m-sec m-goals" data-block="%s" aria-label="Your goals">%s</section>' % (esc(block), zero)
     ids = [r["id"] for r in readings + record]
     if selected not in ids:
@@ -1761,7 +1851,8 @@ def goals_stack(readings, record=(), today=None, selected=None, block="goals", s
         out.append('<button type="button" class="t m-closed fold"%s><span class="nm">%s</span>%s</button>' % (
             _attrs(aria_expanded="true" if opened else "false", aria_controls=ended_id), esc(ended_words(record)), icon("chev", "ic ch")))
         out.append('<div%s>%s</div>' % (_attrs("m-ended", id=ended_id, hidden=not opened), "".join(pair(r) for r in record)))
-    out.append(add_strip(SOMETHING_ELSE, "message"))
+    have = {plain(r.get("text")).lower() for r in readings + record}
+    out.append(add_strip(SOMETHING_ELSE, "message", say=next((t for t, _ in FIRST_GOALS if t.lower() not in have), None)))
     return '<section class="m-sec m-goals" data-block="%s" aria-label="Your goals">%s</section>' % (esc(block), "".join(out))
 
 
@@ -1908,9 +1999,14 @@ SHOP_LINE = "Pages you can add to Hydra-OS."
 SHOP_NONE = "Every page in the Shop is already in your rail."
 SHOP_EMPTY = "No pages to add right now."  # while the catalog in force lists none for sale
 SHOP_SEE = "See %s"  # a card's way to its own page, /shop/?p=<id>
-SHOP_PARTS = ("What it needs", "Your privacy")  # its own page's two notes, side by side under its highlights
+SHOP_PARTS = ("What it needs", "Your privacy")  # what it needs, beside its one action; its privacy, under its highlights
+SHOP_OPEN = "Open %s"  # a page's own Shop page, once it's in the rail: its one action
+SHOP_WATCH = "Watch it: %d seconds"  # on its picture: its scene from the film, played only when pressed
 SHOP_CONNECTS = "Connects: %s"  # what a page reads, on its tile and in its hero
-SHOP_KEY = ("Have a key?", "A key comes with each page you buy. If a page didn't add itself, paste its key here.")  # the key's tile, the grid's last
+# A page with no checkout yet: said plainly where its Get will be, with what happens next, and the key after it.
+SHOP_SOON = ("Not available to add yet.", "Pages go on sale when Hydra-OS launches, and you'll get them right here. If you have a key, paste it below.")
+SHOP_SOON_CARD = "Not available yet"  # on the Shop's list, in place of a price
+SHOP_KEY = ("Have a key?", "A key comes with each page you buy. Paste it here to add the page.")  # the key's tile, the grid's last
 SHOP_PRIVACY_MORE = "More in Privacy"  # under a page's privacy on its Shop page, when Privacy says more
 HIGHLIGHTS_MOST, HIGHLIGHT_WORDS, HIGHLIGHT_CHARS = 3, (4, 12), (40, 120)  # a page's highlights, and the most words and characters in a title and in a line
 
@@ -1920,6 +2016,7 @@ KEY_LABEL = "Have a key? Paste it here."
 SHOP_AI = ("Hydra-OS uses Claude, an AI. Its answers can be wrong.", "Hydra-OS isn't affiliated with or endorsed by Anthropic.")
 KEY_HINT = "Your key"  # a paste adds its page at once; Return sends a typed one
 SHOP_PICTURES = os.path.join(os.path.dirname(KIT), "home", "shop")  # each catalog page's picture, light and dark
+HERO_SIZE = (450, 960)  # a page's own Shop page's: the same top of the page, and more of it, to fill its column
 PICTURE_SIZE = (450, 312)  # as tests/shop_pictures.mjs makes them: the top of the page at 750 wide, at 0.6
 
 
@@ -1930,15 +2027,21 @@ def shop_price(page):
     return "" if len(text) > 40 or "://" in text or "www." in text else text
 
 
-def shop_picture(page_id, title):
+def shop_picture(page_id, title, hero=False):
     """The card's picture of the page, drawn from made-up data, in the theme that's showing:
-    the main app's home/shop/<id>-light.webp and -dark.webp, served beside the Shop. "" while it has none."""
-    if not all(os.path.isfile(os.path.join(SHOP_PICTURES, "%s-%s.webp" % (page_id, t))) for t in ("light", "dark")):
+    the main app's home/shop/<id>-light.webp and -dark.webp, served beside the Shop. `hero`: its own Shop page's taller
+    one, <id>-hero-light.webp and -dark.webp, which fills the column beside its words; the card's while it has none.
+    "" while it has neither."""
+    name, size = ("%s-hero" % page_id, HERO_SIZE) if hero else (page_id, PICTURE_SIZE)
+    if hero and not all(os.path.isfile(os.path.join(SHOP_PICTURES, "%s-%s.webp" % (name, t))) for t in ("light", "dark")):
+        name, size = page_id, PICTURE_SIZE
+    if not all(os.path.isfile(os.path.join(SHOP_PICTURES, "%s-%s.webp" % (name, t))) for t in ("light", "dark")):
         return ""
     # its own class: `.pic` is the goal plot's grid, which would draw this in a 2.75rem column
     return '<p class="spic">%s</p>' % "".join(
-        '<img data-for="%s" src="/home/shop-%s-%s.webp" alt="%s" width="%d" height="%d" loading="lazy" decoding="async">' % (
-            t, esc(page_id), t, esc("%s's page, drawn from made-up data" % title), PICTURE_SIZE[0], PICTURE_SIZE[1]) for t in ("light", "dark"))
+        '<img data-for="%s" src="/home/shop-%s-%s.webp" alt="%s" width="%d" height="%d" loading="%s" decoding="async">' % (
+            t, esc(name), t, esc("%s's page, drawn from made-up data" % title), size[0], size[1], "eager" if size == HERO_SIZE else "lazy")
+        for t in ("light", "dark"))
 SHOP_STATE = {"in-rail": "In your rail", "needs-hydra": "Update Hydra-OS first."}  # and "<Page> <version> is ready"
 _VERSION = re.compile(r"\d{1,4}(\.\d{1,4}){0,3}")
 MAIN_VERSION = str((read_json(os.path.join(os.path.dirname(KIT), ".claude-plugin", "plugin.json"), {}) or {}).get("version") or "")
@@ -2024,6 +2127,17 @@ def _highlight(h):
     return None
 
 
+def shop_scene(title):
+    """A Shop page's scene from the film (kit/film/scenes/<its title>.json, film-scene/v1): (its id, its seconds), or
+    None while it has none."""
+    sid = re.sub(r"[^a-z0-9-]", "", str(title or "").lower())
+    doc = read_json(os.path.join(KIT, "film", "scenes", "%s.json" % sid), None) if sid else None
+    if not isinstance(doc, dict) or doc.get("contract") != "film-scene/v1" or doc.get("id") != sid:
+        return None
+    seconds = sum(s.get("len") for s in doc.get("shots") or [] if isinstance(s, dict) and isinstance(s.get("len"), (int, float)))
+    return (sid, int(round(seconds))) if seconds else None
+
+
 def shop_highlights(page):
     """A page's highlights, as its catalog card has them ("highlights": [{"title", "line", "tile"}], "tile" the tile or
     section of its page each is about), else as the main app's own card has them: [(title, line)], three at most, any
@@ -2069,7 +2183,8 @@ def _shop_card(p, readings, installed, have, pending):
     price = price if sale else ""  # a price shows only where it can be paid
     return {"does": said.replace("{goal}", fit["text"]) if fit and said else p["does"], "state": state, "sale": sale, "cost": price,
             "line": SHOP_STATE.get(state) or ("%s %s is ready" % (p["title"], shown_version(p.get("version"))) if state == "update" else ""),
-            "price": '<span class="price">%s</span>' % esc(price) if price else "",
+            "price": '<span class="price">%s</span>' % esc(price) if price else
+                     '<span class="soon" data-soon%s>%s</span>' % ("" if state == "available" else " hidden", esc(SHOP_SOON_CARD)),
             "setup": ""}  # a page in the rail not yet set up: its one step is its own page's chip and Home's, nowhere else
 
 
@@ -2091,18 +2206,27 @@ def shop_page(p, readings, installed=(), have=None, pending=(), privacy=None, su
               if support else "")
     mark = icon(p.get("icon") or "apps")
     shown = "".join('<article class="t shi"><h3>%s%s</h3><p>%s</p></article>' % (mark, esc(t), esc(line)) for t, line in shop_highlights(p))
-    notes = ('<section class="snotes"><article class="t"><h2 class="h">%s</h2><p>%s</p></article><article class="t"><h2 class="h">%s</h2>%s</article>'
-             '</section>') % (esc(SHOP_PARTS[0]), esc(p["needs"]), esc(SHOP_PARTS[1]), "<p>%s</p>%s" % (
+    notes = '<section class="snotes"><article class="t"><h2 class="h">%s</h2>%s</article></section>' % (esc(SHOP_PARTS[1]), "<p>%s</p>%s" % (
         esc(brief), '<p><a href="/privacy/" target="_top">%s</a></p>' % esc(SHOP_PRIVACY_MORE) if more else ""))
+    needs = '<p class="sneed"><b>%s</b> %s</p>' % (esc(SHOP_PARTS[0]), esc(p["needs"]))  # beside its one action, before the key
+    picture, scene = shop_picture(p["id"], p["title"], hero=True), shop_scene(p["title"])
+    if picture and scene:  # its scene plays over its picture, only when pressed
+        picture = picture[:-len("</p>")] + '<button type="button" class="swt" data-film="%s" aria-label="%s">%s%s</button></p>' % (
+            esc(scene[0]), esc("%s: %s" % (p["title"], SHOP_WATCH % scene[1])), icon("play"), esc(SHOP_WATCH % scene[1]))
+    railed = c["state"] in ("in-rail", "update")
     return ('<section%s data-view="%s" hidden><article%s>%s<div class="sw"><header class="ch"><h2>%s%s</h2><span class="st" data-line>%s</span></header>'
             '<p class="say">%s</p>%s<p class="act0"><button type="button" class="cta" data-get%s>%s</button>'
-            '<button type="button" class="cta" data-update%s>Update</button></p>%s%s<div class="skin" data-keyslot%s></div>'
+            '<button type="button" class="cta" data-update%s>Update</button><a class="cta" href="/%s/" target="_top" data-go%s>%s</a></p>'
+            '%s%s%s%s<div class="skin" data-keyslot%s></div>'
             '<p class="said" data-said role="status" aria-live="polite"></p></div></article>%s%s</section>') % (
         _attrs(" ".join(x for x in ("spg", cls) if x), style), esc(p["id"]),
         _attrs(" ".join(x for x in ("t", "sc", "sp1", cls) if x), style, id="p-" + p["id"], data_page=p["id"], data_title=p["title"],
                data_state=c["state"]),
-        shop_picture(p["id"], p["title"]), mark, esc(p["title"]), esc(c["line"]), esc(c["does"]), _connects(p),
-        "" if c["sale"] else " hidden", esc(get), "" if c["state"] == "update" else " hidden", refund, c["setup"], " hidden" if c["sale"] else "",
+        picture, mark, esc(p["title"]), esc(c["line"]), esc(c["does"]), _connects(p),
+        "" if c["sale"] else " hidden", esc(get), "" if c["state"] == "update" else " hidden", esc(p["id"]), "" if railed else " hidden",
+        esc(SHOP_OPEN % p["title"]), refund, c["setup"],
+        '<p class="soon" data-soon%s><b>%s</b> %s</p>' % ("" if c["state"] == "available" and not c["sale"] else " hidden", esc(SHOP_SOON[0]), esc(SHOP_SOON[1])),
+        needs, " hidden" if c["sale"] or railed else "",
         '<section class="shl3" aria-label="%s">%s</section>' % (esc("What %s does" % p["title"]), shown) if shown else "", notes)
 
 
@@ -2443,12 +2567,22 @@ def slot(title, words):
     return '<p class="m-slot"><b>%s</b>%s</p>' % (esc(title), esc(words))
 
 
-def add_strip(words, symbol="message", app=None, go=None):
+LIKE = re.compile(r"^(.*\blike) '([^']{2,60})'\.?$")  # "Tell Claude one, like 'Save $5,000 for a trip'."
+
+
+def add_strip(words, symbol="message", app=None, go=None, say=None):
     """The dashed slot as one strip, 56 tall: where the next page or goal joins, in one line. `app` colours its symbol and
-    its link. `go`, {"words", "href"}, is its one link, such as "See it in the Shop"."""
+    its link. `go`, {"words", "href"}, is its one link, such as "See it in the Shop". `say` is a line to say to Claude,
+    as a chip that copies it; a line that ends "like 'X'." gives its X as that chip, so the ask comes with words to copy."""
     cls, style = tint(app) if app else ("", "")
+    like = LIKE.match(words or "") if not say else None
+    if like:
+        words, say = like.group(1), like.group(2)
     link = '<a class="m-go" href="%s" target="_top">%s%s</a>' % (esc(go["href"]), esc(go["words"]), icon("to")) if isinstance(go, dict) and go.get("words") else ""
-    return '<p%s><span>%s%s</span>%s</p>' % (_attrs(" ".join(c for c in ("t add m-strip", cls) if c), style), icon(symbol), esc(words), link)
+    chip = ('%s<span class="cpd" role="status" aria-live="polite" data-ok="%s" data-no="%s"></span>' % (
+        copy_chip(say), esc(COPIED[0]), esc(COPIED[1]))) if plain(say) else ""
+    return '<p%s><span>%s%s%s</span>%s</p>' % (_attrs(" ".join(c for c in ("t add m-strip", cls) if c), style), icon(symbol), esc(words),
+                                               " " + chip if chip else "", link)
 
 
 def add_tile(title, words, href):
@@ -2515,7 +2649,7 @@ def band(readings, slot_html="", block="goals", landed=None, note="", note_tip="
             _attrs(classes, style, data_g=r["id"] if r.get("app") else None, data_by=r.get("app") or None), esc(r["id"]), mark, esc(r["text"]),
             goal_bar(r, tick=False) if has_track(r) else "", goal_status(r))  # no plan tick on Home's band
     one, zero = len(readings) == 1, not readings
-    line = '<p class="m-landed" data-tip="%s">%s</p>' % (esc(note_tip), esc(note)) if plain(note) else ""
+    line = '<p class="m-landed"%s>%s</p>' % (' data-tip="%s"' % esc(note_tip) if note_tip else "", esc(note)) if plain(note) else ""
     return ('<section class="t gband m-band" data-block="%s" aria-labelledby="h-%s"><div class="gt"><h2 class="h" id="h-%s">Goals</h2></div>'
             '<div class="gl5%s"%s>%s%s%s</div></section>') % (
         esc(block), esc(block), esc(block), " one" if one else " zero" if zero else "",
@@ -2975,6 +3109,8 @@ class Page(object):
         self.new = self.say is None
         self._dropped, self._again = False, ""  # a block's day-zero drop place drawn; Connections' drop place, once the readings are in
         self.data = data or {}
+        if not self.new:  # only an example, of a block that waits for data: shown before the first run, never after
+            self.data = {k: v for k, v in self.data.items() if not (isinstance(v, dict) and set(v) == {"example"})}
         self.root = root
         self.now = now or _dt.datetime.now().astimezone()
         self.today = self.now.date()
@@ -3787,6 +3923,36 @@ class Page(object):
 
     # The whole page
 
+    def _example(self, block, data, out, drawer):
+        """A block with nothing of the person's yet, drawn from its page's sample dataset (its data's "example", the
+        block's own dataset in the same shape) so they see what will show there: under an "Example" tag with its empty
+        line, in a quieter tint, inert, so nothing in it can be pressed or saved, and counted nowhere, as the page's
+        summary keeps the empty block's entry. Their own data replaces it, block by block, the moment it's there."""
+        ex = data.get("example") if isinstance(data.get("example"), dict) else None
+        if not ex or not self.new or block["type"] in FIXED or not ('class="es"' in out or 'class="m-line m-none"' in out):
+            return out  # only before the page's first run: a block the person emptied since says so, with no example
+        was = self.new, self.say
+        self.new, self.say = False, self.say or {}  # the example is drawn as a page that has run, with nothing said
+        try:  # with the block's own entry, so the field over it is the same, and live; none of the example's extras or
+            # its lead line, which would come before the entry and take the field into the example
+            drawn, _ = drawer(block, dict(ex, example=None, entry=data.get("entry"), caption=None, fold=None, watching=None,
+                                          line=data.get("line")))
+        except (KitError, KeyError, TypeError, ValueError, AttributeError):
+            return out  # an example the block can't draw leaves the empty state as it was
+        finally:
+            self.new, self.say = was
+        if not drawn or 'class="es"' in drawn or "</" not in drawn:
+            return out
+        empty = data.get("empty") if isinstance(data.get("empty"), dict) else {}
+        tag = '<p class="extag"><b>%s</b>%s</p>' % (esc(EXAMPLE_TAG), " %s" % esc(empty["line"]) if plain(empty.get("line")) else "")
+        start = example_split(out, drawn)
+        live = out.rfind('class="ent')  # a live entry never goes into the example, nor out of the page
+        if live >= 0 and start <= live:
+            return out
+        gone = element_end(out, start)  # the empty element the example stands in for, else everything to the block's end
+        gone = out.rindex("</") if gone is None else gone
+        return out[:start] + tag + '<div class="exm" inert>' + drawn[start:drawn.rindex("</")] + "</div>" + out[gone:]
+
     def _draw(self):
         if self._drawn is not None:
             return self._drawn
@@ -3801,6 +3967,7 @@ class Page(object):
                     continue  # a block whose dataset is missing isn't drawn
                 data = {}
             out, entry = draw[block["type"]](block, data or {})
+            out = self._example(block, data or {}, out, draw[block["type"]])
             out = self._old(block, out)
             if not out:
                 continue
@@ -3850,7 +4017,7 @@ class Page(object):
 
     def html(self):
         body, _ = self._draw()
-        body = with_tip(self.app, self.tips(), body)  # its one tip due, in place
+        body = with_tip(self.acts_app, self.tips(), body)  # its one tip due, in place, kept under the app its presses post as
         if self.preview:
             body += "\n" + layout_bar(self.app, self.preview)
         return document(self.app, self.title, body, accent=self.column.get("accent"), built_at=self.now.isoformat(timespec="seconds"),
@@ -3883,7 +4050,7 @@ class Page(object):
         request. Else the step its header data gives ("next"), while the page needs the person. "" for neither: a page
         with nothing to set up (needs_setup) starts by itself, and a page built with no root has none."""
         if self._setting_up():
-            return next_step({"text": NEXT_FINISH % (self.title, self.title)}, self.app, setup=True)
+            return next_step({"text": NEXT_FINISH % (self.title, self.title), "copy": SET_UP % self.title}, self.app, setup=True)
         head = self.data.get("header")
         return next_step(head.get("next"), self.app) if isinstance(head, dict) else ""
 
@@ -3932,12 +4099,14 @@ class Page(object):
         return self._step
 
     def tips(self):
-        """This page's tips still to show (tips_of), those due today. A page built with no root has none."""
+        """This page's tips still to show (tips_of), those due today; one at the drop place only before the page's first
+        run, as it points at the way in, and the file is in after it. A page built with no root has none."""
         if not self.root:
             return []
         since = installed_on(self.root)
         here = {b.get("id") for b in self.blocks}  # a block the page draws
-        return [t for t in tips_of(self.column.get("tips"), self.settings["tips"].get(self.app, []), blocks=here) if tip_due(t, self.now.date(), since)]
+        return [t for t in tips_of(self.column.get("tips"), self.settings["tips"].get(self.acts_app, []), blocks=here)
+                if tip_due(t, self.now.date(), since) and (t["at"] != "drop" or self.new)]
 
 
 def render_blocks(layout, yours, say, data, column, root=None, now=None, run="by-hand", answers=None, move=""):
@@ -3946,16 +4115,55 @@ def render_blocks(layout, yours, say, data, column, root=None, now=None, run="by
     return page.html(), page.summary()
 
 
+def theirs(value):
+    """A dataset as it's written, the person's own: its "example" (made-up rows from the page's sample, a dict, which the
+    page draws before its first run) is for the drawing alone, since Claude reads page/data/ as theirs."""
+    if isinstance(value, dict) and isinstance(value.get("example"), dict):
+        return {k: v for k, v in value.items() if k != "example"}
+    return value
+
+
+def no_examples(folder):
+    """Each file in a page's data folder that an older kit wrote with an example in it, written again as the person's
+    own, or gone when the example was all it held. It never raises: a build's own error is the one said."""
+    try:
+        names = sorted(n for n in os.listdir(folder) if n.endswith(".json"))
+    except OSError:
+        return
+    for name in names:
+        path = os.path.join(folder, name)
+        doc = read_json(path)
+        if not (isinstance(doc, dict) and isinstance(doc.get("example"), dict)):
+            continue
+        own = theirs(doc)
+        try:
+            if own:
+                write_whole(path, json.dumps(own, ensure_ascii=False, indent=1) + "\n")
+            else:
+                os.remove(path)
+        except OSError:
+            pass
+
+
 def build(plugin, record, root=None, now=None, run="by-hand", data=None, answers=None, move="", names=None):
     """Build an app's page into its record: page/data/<name>.json, page/index.html and page/summary.json.
 
     plugin  the plugin's folder, for column.json and layout.json.
     record  the app's record folder, which must exist: say.json is read from it, and page/ is made in it.
     data    the app's datasets by name. Returns {"path", "blocks", "bytes"}: a path and counts, never a name or a figure.
+            A dataset's "example" is drawn and never written (theirs).
     names   the app's own things a question names, {"project": {id: words}} (fill_names), read from its store.
     """
     if not os.path.isdir(record):
         raise KitError("no record folder to build the page in")
+    folder = os.path.join(record, "page")
+    try:
+        return _build(plugin, record, folder, root, now, run, data, answers, move, names)
+    finally:  # even when it stops partway, or before it writes: no file of theirs keeps a made-up example
+        no_examples(os.path.join(folder, "data"))
+
+
+def _build(plugin, record, folder, root, now, run, data, answers, move, names):
     column = read_json(os.path.join(plugin, "column.json"))
     layout = read_json(os.path.join(plugin, "layout.json"))
     if not isinstance(column, dict) or not isinstance(layout, dict):
@@ -3969,17 +4177,19 @@ def build(plugin, record, root=None, now=None, run="by-hand", data=None, answers
         raise KitError("the page's summary is over 24 KB")
     if len(text.encode("utf-8")) > 1024 * 1024:
         raise KitError("the page is over 1 MB")
-    folder = os.path.join(record, "page")
     for path in (folder, os.path.join(folder, "data")):
         os.makedirs(path, mode=0o700, exist_ok=True)
         os.chmod(path, 0o700)
     for name, value in sorted((data or {}).items()):
         if not isinstance(name, str) or not name.replace("-", "").replace("_", "").isalnum():
             raise KitError("a dataset's name is letters, digits, - and _, and %r isn't" % name)
-        body = json.dumps(value, ensure_ascii=False, indent=1) + "\n"
+        own, path = theirs(value), os.path.join(folder, "data", name + ".json")
+        if own == {} and own is not value and not os.path.exists(path):
+            continue  # only its example, on a block that never had data of theirs: no file, as before examples
+        body = json.dumps(own, ensure_ascii=False, indent=1) + "\n"
         if len(body.encode("utf-8")) > 256 * 1024:
             raise KitError("the dataset %s is over 256 KB" % name)
-        write_whole(os.path.join(folder, "data", name + ".json"), body)
+        write_whole(path, body)  # an emptied one of theirs still overwrites the old
     write_whole(os.path.join(folder, "summary.json"), packed + "\n")
     write_whole(os.path.join(folder, "index.html"), text)
     return {"path": os.path.join(folder, "index.html"), "blocks": len(summary["blocks"]), "bytes": len(text.encode("utf-8"))}

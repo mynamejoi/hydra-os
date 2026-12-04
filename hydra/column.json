@@ -8,6 +8,20 @@
     "home",
     "dreams"
   ],
+  "tips": [
+    {
+      "id": "journal-notes",
+      "block": "notes",
+      "text": "Each note is kept here, newest first. Once an area has five, Claude says how it's going.",
+      "when": "data"
+    },
+    {
+      "id": "journal-noticed",
+      "block": "list",
+      "text": "Claude adds what it notices here. Press Not right? on any line that's wrong.",
+      "when": "data"
+    }
+  ],
   "fresh_within": 26,
   "guard": null,
   "headless": [],

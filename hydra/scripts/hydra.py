@@ -12,7 +12,7 @@ and exits 0 when it did what it said, 2 when it refused (with why), and 1 when H
   hydra panel clear
   hydra panel done <request-id>
   hydra where <page> | <name>/<version>
-  hydra open
+  hydra open [browser]
   hydra run <page>
   hydra settings set <key> <value>
   hydra notes add "<line>"
@@ -112,7 +112,8 @@ def sources_cmd(config, args):
         col = files.read_json(os.path.join(entry.get("root") or "", "column.json"), {})
         declared = [s for s in (col.get("sources") or []) if isinstance(s, dict) and isinstance(s.get("id"), str)] \
             if isinstance(col, dict) else []
-        listed = cl.mcp_servers(config["claude"], config.get("claude_config", "")) if opts["via"] == "connector" else []
+        listed = (cl.mcp_servers(cl.chat_claude(config), config.get("claude_config", ""))
+                  if opts["via"] == "connector" else [])
         try:
             got = sources.add(root, app, source, opts["via"], opts["reads"], installed, declared, opts.get("server", ""),
                               listed, opts.get("account", ""))
@@ -263,11 +264,16 @@ def panel_cmd(config, args):
 # ---- where -----------------------------------------------------------------------------------------------------------
 
 def open_cmd(config, args):
-    """Home in their own web browser, as setup opens it at its end, when they ask to open Home."""
-    if args:
-        raise Refused("Say it as: hydra open")
-    from hydralib import browser  # lazily: only this verb opens anything
+    """Home when they ask to open it. From the Claude app: beside the chat, in the Browser pane, for Claude to open there
+    by its address, and nothing opened here. `hydra open browser`, or anywhere else: in their own web browser, for a
+    chat with no Browser tools, or at their ask."""
+    if args not in ([], ["browser"]):
+        raise Refused("Say it as: hydra open, or hydra open browser")
+    from hydralib import pane
     home = "http://localhost:%d" % config["home"]["port"]
+    if not args and pane.in_app(os.environ):  # beside the chat, for Claude to open there: nothing opens here
+        return ["Home goes beside this chat, " + pane.where(home, own(config))]
+    from hydralib import browser  # lazily: only this verb opens anything
     if browser.opened(home, os.environ, "Home"):
         return ["Home has opened in your web browser, at %s." % home]
     return ["Home didn't open by itself. It's at %s, for your web browser." % home]
@@ -322,10 +328,19 @@ def run_cmd(config, args):
 def settings_cmd(config, args):
     root = config["root"]
     if len(args) != 3 or args[0] != "set":
-        raise Refused("Say it as: hydra settings set <key> <value>, with appearance, suggestions, phone or review.")
+        raise Refused("Say it as: hydra settings set <key> <value>, with appearance, suggestions, phone, review or "
+                      "review_at.")
     key, value = args[1], args[2]
+    if key == "review_at":  # the morning review's time, once its task runs at another, for Home and the day's close
+        if not settings.TIME.fullmatch(value):
+            raise Refused("review_at is a time of day as HH:MM, such as 06:30.")
+        new = settings.read(root)  # every other key kept as it is
+        new["review_at"] = value
+        settings.write(root, new)
+        return ["Home now says the morning review runs at %s." % think.shown(value)]
     if key not in SETTINGS or value not in SETTINGS[key]:
-        raise Refused("appearance is sun, light, dark or system; suggestions is on or off.")
+        raise Refused("appearance is sun, light, dark or system; suggestions and phone are on or off; review is on, off "
+                      "or not-on; review_at is a time of day as HH:MM.")
     if key == "phone":
         raise Refused("Phone access comes in a later version of Hydra-OS.")
     new = settings.read(root)  # every other key kept as it is, the walkthrough's "seen" with them

@@ -4,8 +4,8 @@
   'use strict';
   const kit = window.HydraKit; if (!kit) return;
   const { $, $$ } = kit;
-  /* The suggestion tile while the morning review hasn't run this morning: once Home's server says it's late (past 09:30
-     with no run today, from its first morning on), the tile says so in its own hidden line, which says how to run it
+  /* The suggestion tile while the morning review hasn't run this morning: once Home's server says it's late (110 minutes
+     past the review's time with no run today, 09:30 for 7:40, from its first morning on), the tile says so in its own hidden line, which says how to run it
      now, in place of an older suggestion or its empty line, and its stamp says it's waiting for the Claude app, never
      when the next comes. Once the review has run, Home builds again. */
   { const tile = $('main [data-block=today]'), late = tile && $('.sgt-late', tile), stamp = tile && $('.m-stamp[data-late]', tile);
@@ -24,15 +24,17 @@
      visit: Home's server keeps it as seen as the page goes, as a tip is, so it doesn't come back. */
   { const ring = $('.gband a.g.landed'), landed = $('.m-landed[data-tip]');
     if (ring && matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => ring.classList.remove('landed'), 1200);
-    if (landed) addEventListener('pagehide', () => {
+    if (landed && kit.live) addEventListener('pagehide', () => {
       try { fetch('/api/tips/seen', { method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true,
                                       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'home', tip: landed.dataset.tip }) }).catch(() => {}); } catch (e) {}
     }, { once: true });
   }
 
   /* Arriving from the checkout: Home opened at /#add=<key>, from the thank-you page's Add to Hydra-OS. The key comes out
-     of the address at once, so a reload never adds twice, and goes to Home's server as a pasted key does, with no click,
-     since the person has paid; while it's being added, Home asks again each second. Its line shows at the top of the
+     of the address at once, so a reload never adds twice, and stays in this page alone, never kept. Any page on the web
+     can open this address, so nothing is added until the person presses Add: Home's top line names the page with Add
+     beside it, and only that press sends the key to Home's server, as a pasted key goes; while it's being added, Home
+     asks again each second. Its line shows at the top of the
      page, and while it says the page is added, Undo beside it takes the add back (POST /api/shop/undo), saying that
      answer and then the next. While the line says to set the page up in the chat, the page's own Set up on Home (its
      next-step chip, its tile's Set up) steps aside, so one place says it. Any other fragment, and a key the core's key
@@ -48,8 +50,9 @@
      page where it ends, it asks again (thirty seconds at most); the line is kept from before the key goes, so Home
      opening again in that first second still asks; and an add never seen at work or done says it wasn't added. */
   { const KEY = /^#add=(([a-z][a-z0-9]{0,23})-[A-Za-z0-9-]{8,128})$/, KEPT = 'hydra-add-line', FOR = 10 * 60 * 1000;
+    const NOT_ADDED = 'Not added. Paste the key in the Shop instead.';  /* a key never goes in the chat */
     const ID = /^[a-z][a-z0-9]{0,23}$/;
-    let line = null, said = null, undo = null, page = '', again = false;  /* again: Home has opened again once for this line */
+    let line = null, said = null, undo = null, add = null, page = '', again = false;  /* again: Home has opened again once for this line */
     const aside = (at, on) => {  /* set aside while the line says it, and back after */
       if (on && !at.hidden) { at.hidden = true; at.dataset.held = ''; }
       else if (!on && 'held' in at.dataset) { at.hidden = false; delete at.dataset.held; }
@@ -66,9 +69,10 @@
         said = document.createElement('span'); said.className = 'nst'; said.setAttribute('role', 'status');
         undo = document.createElement('button'); undo.type = 'button'; undo.className = 'cta'; undo.textContent = 'Undo';
         undo.addEventListener('click', back);
-        line.append(mark, said, undo); main.insertBefore(line, main.firstChild);
+        add = document.createElement('button'); add.type = 'button'; add.className = 'cta'; add.hidden = true; add.dataset.add = '';
+        line.append(mark, said, undo, add); main.insertBefore(line, main.firstChild);
       }
-      said.textContent = text; undo.hidden = !canUndo;
+      said.textContent = text; undo.hidden = !canUndo; add.hidden = true;
       line.className = rest ? 't upd' : 't nstep'; $('.nsi', line).hidden = !!rest;  /* a lime chip while it carries Home's one step; Undo's, carrying none, a plain line */
       hold(!rest);
       kit.keep.set(KEPT, { text, undo: canUndo, page, busy: busy || '', again, rest: !!rest, at: Date.now() });
@@ -91,7 +95,7 @@
       }
       if (kind === 'undo') draw(text || (removed ? `${p.title} is removed.` : 'Taken back.'), false, '', true);
       else if (lost && added) draw(`${p.title} is added.`, true, '', true);  /* a plain line: Home's own step says what to type */
-      else draw(added || (!!p && text.includes(p.title)) ? text : 'Not added. Paste the key in the chat.', added);
+      else draw(added || (!!p && text.includes(p.title)) ? text : NOT_ADDED, added);
     }, (d, tries) => {  /* not begun yet: until it's seen at work, or the page where it ends, thirty seconds at most */
       if (page && d.working === page) saw = true;
       const p = (Array.isArray(d.pages) ? d.pages : []).find(x => x && x.id === page);
@@ -105,15 +109,29 @@
         again = false; draw(a.said, false, 'undo'); finish('undo');  /* the Undo gets its own once */
       });
     }
+    /* The person's press: the key goes to Home's server, and the line says how it went. */
+    const go = key => {
+      draw('Adding…', false, 'add');  /* kept before the key goes: Home opening again before its answer still asks how it went */
+      kit.send('POST', '/api/shop/key', { key }).then(a => {
+        if (a && !a.ok) { draw(typeof a.said === 'string' && a.said ? a.said : NOT_ADDED, false); return; }
+        draw(a && typeof a.said === 'string' && a.said ? a.said : 'Adding…', false, 'add'); finish('add');  /* no answer: Home's server says how it went */
+      });
+    };
     const m = KEY.exec(location.hash);
     if (m) {
       if (kit.holdTips) kit.holdTips();
       history.replaceState(null, '', location.pathname + location.search);
       page = m[2];
-      draw('Adding…', false, 'add');  /* kept before the key goes: Home opening again before its answer still asks how it went */
-      kit.send('POST', '/api/shop/key', { key: m[1] }).then(a => {
-        if (a && !a.ok) { draw(typeof a.said === 'string' && a.said ? a.said : 'Not added. Paste the key in the chat.', false); return; }
-        draw(a && typeof a.said === 'string' && a.said ? a.said : 'Adding…', false, 'add'); finish('add');  /* no answer: Home's server says how it went */
+      const key = m[1];
+      kit.keep.set(KEPT, null);  /* an older line of this tab's gives way to this one */
+      kit.send('GET', '/api/shop').then(d => {  /* the page by its name, from the Shop's list, with Add; nothing is sent before the press */
+        const p = (d && Array.isArray(d.pages) ? d.pages : []).find(x => x && x.id === page), title = p && typeof p.title === 'string' ? p.title : '';
+        if (!p || !title) { draw("That page isn't in the Shop right now.", false, '', true); kit.keep.set(KEPT, null); return; }  /* nothing to offer that could be added */
+        if (p.have) { draw(`${title} is already in Hydra-OS.`, false, '', true); kit.keep.set(KEPT, null); return; }
+        draw(`${title} is ready to add.`, false, '', false);
+        kit.keep.set(KEPT, null);  /* never kept: the key isn't, so a reload has nothing to add */
+        add.textContent = `Add ${title}`; add.hidden = false;
+        add.addEventListener('click', () => { add.hidden = true; go(key); }, { once: true });
       });
     } else {
       const k = kit.keep.get(KEPT);
@@ -151,7 +169,7 @@
   }
 
   /* What's new, once: Home's server is told it was seen as the page goes, so the next build leaves it out. */
-  if ($('[data-block=whats-new]')) addEventListener('pagehide', () => {
+  if ($('[data-block=whats-new]') && kit.live) addEventListener('pagehide', () => {
     try { fetch('/api/whats-new', { method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}); } catch (e) {}
   }, { once: true });
   const web = $('.web'); if (!web) return;

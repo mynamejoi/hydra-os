@@ -28,12 +28,12 @@ def find(env=None):
 
 def chat_claude(config, env=None):
     """The Claude Code for a command the person asked for in their chat: HYDRA_CLAUDE, the one running that chat, when
-    it's given, else config.json's."""
+    it's given, else the one step_claude finds."""
     env = os.environ if env is None else env
     given = env.get("HYDRA_CLAUDE") or ""
     if os.path.isabs(given) and os.path.isfile(given) and os.access(given, os.X_OK):
         return given
-    return config["claude"]
+    return step_claude(config, env)
 
 
 ENGINES = os.path.join("Library", "Application Support", "Claude", "claude-code")  # the Claude app's own, in the home
@@ -77,10 +77,34 @@ def app_engine(env=None, home=None):
     return None
 
 
+NOT_FOUND = "Hydra-OS can't find Claude Code on this Mac. Start a chat in the Claude app's Code tab, then try again."
+
+
+class Unlisted(Exception):
+    """Claude Code didn't list its plugins: it couldn't start, or it answered with an error or nothing readable."""
+
+
 def step_claude(config, env=None):
-    """The Claude Code for a step a page's button started, with no chat: config.json's, the one the last Hydra-OS chat
-    ran on, while it's there, else the Claude app's own newest (app_engine)."""
-    return config["claude"] if _runs(config.get("claude")) else (app_engine(env) or config["claude"])
+    """The Claude Code for any call Hydra-OS makes, found at each call, never pinned: the one config holds while it's
+    there; else the one config.json names now, as each new chat in the folder writes the one it runs on, so a process
+    started long ago, as Home's server, sees it; else the Claude app's own newest (app_engine), as the app moves its copy
+    at each of its updates. The one config holds when there's none at all, so a call fails plainly (found says so)."""
+    held = config.get("claude") or ""
+    if _runs(held):
+        return held
+    try:
+        now = (cfg.load(config["root"]).get("claude") or "") if config.get("root") else ""
+    except Exception:  # noqa: BLE001  (a config.json that can't be read names nothing new)
+        now = ""
+    if _runs(now):
+        return now
+    return app_engine(env) or held
+
+
+def found(config, env=None):
+    """The Claude Code chat_claude finds when it can run, else None: the caller says NOT_FOUND."""
+    claude = chat_claude(config, env)
+    return claude if _runs(claude) else None
 
 
 def _env(claude_config="", base=None):
@@ -123,18 +147,23 @@ def version(claude, claude_config=""):
     return ("%d.%d.%d" % ver if ver else text.split(" ")[0]) if text else "", ver
 
 
-def plugins(claude, claude_config="", marketplace="", cwd=None, env=None):
+def plugins(claude, claude_config="", marketplace="", cwd=None, env=None, strict=False):
     """[{"name", "version", "path", "folder"}] for each installed, enabled plugin, from `claude plugin list --json`, kept
     to one marketplace when one is named: path is Claude Code's own copy (installPath), folder the one it loads the
     plugin in place from (readFromFolder), when there's one. Run from cwd: Hydra-OS installs at local scope in <root>, and
     a plugin installed so lists as enabled only from that folder.
     One row each: 2.1.310 lists a plugin once for every folder it's installed in, each enabled from a folder that has it,
     so on a Mac that set Hydra-OS up in an earlier folder, every app came twice. This folder's own row is kept when it's
-    there."""
+    there. strict: Unlisted when Claude Code gives no list at all, as when it can't start, never an empty one, so no
+    registry is ever built from a list that failed."""
     code, out = run(claude, ["plugin", "list", "--json"], claude_config, env, cwd=cwd)
     try:
-        rows = json.loads(out) if code == 0 and out.strip() else []
+        rows = json.loads(out) if code == 0 and out.strip() else None
     except ValueError:
+        rows = None
+    if not isinstance(rows, list):  # no list at all: never the same as an empty one when it matters (strict)
+        if strict:
+            raise Unlisted("Claude Code didn't list its plugins (exit %s)." % code)
         rows = []
     found, at = [], {}
     for p in rows if isinstance(rows, list) else []:

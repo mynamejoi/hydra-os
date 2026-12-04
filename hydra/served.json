@@ -1,0 +1,1 @@
+{"contract": "served/v1", "catalog": "https://raw.githubusercontent.com/mynamejoi/hydra-os/main/catalog.json", "mirror": "https://mynamejoi.github.io/hydra-os/catalog.json", "channel": "https://raw.githubusercontent.com/mynamejoi/hydra-os/%s/catalog.json"}

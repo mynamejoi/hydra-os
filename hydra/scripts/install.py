@@ -52,7 +52,7 @@ sys.path.insert(0, HERE)
 
 from hydralib import claude as cl  # noqa: E402
 from hydralib import config as cfg  # noqa: E402
-from hydralib import applog, browser, files, health, jobs, pages, registry, settings, shop, space, stages, tools, twins, you  # noqa: E402
+from hydralib import applog, browser, files, health, jobs, pages, pane, registry, served, settings, shop, space, stages, tools, twins, you  # noqa: E402
 from hydralib import release as builds  # noqa: E402  (Setup takes a release folder of that name)
 
 PLUGIN = os.path.dirname(HERE)  # <release>/hydra/<version>
@@ -73,36 +73,68 @@ NO_CLAUDE = "Setup couldn't find the Claude Code this chat runs on, so nothing w
 OLD_CLAUDE = ("The Claude Code this chat runs on is older than Hydra-OS needs, 2.1.310 or newer, so nothing was "
               "changed. Once Claude is up to date, run this same hydra-setup again.")
 BROKEN_RELEASE = "This copy of Hydra-OS is damaged, so nothing was set up. Install Hydra-OS again."
-# the catalog of pages, and its mirror on another host of the same account, for a raw-host outage or rate limit
-SHOP_CATALOG = "https://raw.githubusercontent.com/mynamejoi/hydra-os/main/catalog.json"
-SHOP_MIRROR = "https://mynamejoi.github.io/hydra-os/catalog.json"
-# a test channel's catalog: the same repo's branch its core names in channel.json, never main's, with no mirror
-CHANNEL = re.compile(r"[a-z][a-z0-9-]{0,30}")
-CHANNEL_CATALOG = "https://raw.githubusercontent.com/mynamejoi/hydra-os/%s/catalog.json"
 # setup's own lines in the person's chat, while it works and at its end; Claude says the messages around them
 CHAT_STEPS = ("Adding your pages…", "Starting them…")
+# the first of a fresh setup's lines, which reach the chat at setup's end: Claude Code itself looks for git as it
+# starts, which on a Mac without Apple's command line developer tools may bring up Apple's offer to install them,
+# during setup and as chats start. Every fresh setup says it, as it can't tell what was shown.
+DEV_TOOLS = ("While Hydra-OS was set up, macOS may have offered to install its command line developer tools. Not Now "
+             "is safe: it's Claude Code looking for git as it starts, and Hydra-OS doesn't need the tools. macOS may "
+             "offer again when a chat starts.")
+# said before the helpers are loaded for the first time, which is when macOS shows its notice for them
+BACKGROUND = ("macOS will show a Background Items Added notice for Hydra-OS. It's the two helpers, and you can turn them "
+              "off in Help.")
 CHAT_DONE = "Hydra-OS is set up."
+# a fresh setup under way marks it in <root>/hydra/.setup/, which every setup that finishes or stops takes away, so a
+# mark left there is one the chat's end cut off part way, with no stop of its own (Setup.cut_off)
+UNDER_WAY = "fresh"
+# for tests only: HYDRA_TEST_SETUP_CUT=<step> ends setup at once after that step, with no undo and no cleanup, as the
+# chat's command ending kills it
+CUT_STEPS = ("space", "python", "release", "claude", "root", "pages", "command", "catalog", "server", "jobs",
+             "launch", "list", "tidy")
+BUSY = ("Another Hydra-OS setup is running on this Mac, so nothing was changed. Wait for it to finish, then run this "
+        "same hydra-setup again.")
 # what Claude does next, carried by setup's own last lines: the plugin's skills load only in a chat in the Hydra-OS
 # folder, so the chat that runs setup has only these. Claude tells the person in its own words. One line, after
-# CHAT_DONE. The first-goal question and its three examples are the first day's own (context.GOAL_ASK and
-# context.EXAMPLES), so Claude has them without running anything
+# CHAT_DONE. The first-goal question is the first day's own (context.GOAL_ASK), and its three examples are the same
+# three as the kit's own FIRST_GOALS, each with its line on what Hydra-OS does with it, true with no page added, so
+# Claude has them without running anything. FIRST_GOAL_LINES is them as setup's line says them, written out, and every
+# line here is string literals and names joined by +, so a static read of this file takes it whole
+FIRST_GOALS = (
+    ("Run a 10K by spring", "Tell Claude each run, and Goals plots how far you've come. Research looks into training plans."),
+    ("Save $3,000 for a trip by August", "Tell Claude what you've put aside, and Goals shows whether you're on pace."),
+    ("Post a video every week", "Tell Claude when each one's out, and Goals counts the weeks you kept to it."),
+)
+FIRST_GOAL_LINES = ("\"Run a 10K by spring\": Tell Claude each run, and Goals plots how far you've come. Research "
+                    "looks into training plans. \"Save $3,000 for a trip by August\": Tell Claude what you've put "
+                    "aside, and Goals shows whether you're on pace. \"Post a video every week\": Tell Claude when "
+                    "each one's out, and Goals counts the weeks you kept to it.")
 CHAT_NEXT = ("Setup finished. The download check's result is the line install.sh printed before setup's own, "
              "to tell them as it is. What Hydra-OS touches goes with it: only its own folder and its two helpers, "
              "and Help removes it all. They may be new to Claude, so everyday words help; nothing here is private, "
-             "so answer anything they ask in full. %s Later, they can ask you in the chat to open Home, or bookmark "
-             "it in their browser; their Hydra-OS chat is this one, or any chat in their Hydra-OS folder. Their "
-             "first goal comes next, here in this chat, in the same "
+             "so answer anything they ask in full. %s Their Hydra-OS chat is this one, or any chat in their "
+             "Hydra-OS folder. Their first goal comes next, here in this chat, in the same "
              "reply, with no new chat to open. Hydra-OS's first-goal question: \"What's one thing you'd like to "
-             "make happen in the next few months?\" Its three examples: \"Walk three times a week\", \"Read 12 "
-             "books this year\", \"Cook something new every week\". For the steps after it, the goal's date and "
-             "the morning review, `%s first` gives each step's aim and a question that works. The morning review "
-             "comes after their goal, made only at their yes, from their Hydra-OS folder, so it runs there.")
-# what setup's last step did: Home opened in their own web browser, or, with Home's server not answering or nothing
-# opened, its address for them to open
+             "make happen in the next few months?\" Its three examples, each with its line on what Hydra-OS does "
+             "with it: " + FIRST_GOAL_LINES + " For the steps after it, the goal's date and the morning review, `%s "
+             "first` gives each step's aim and a question that works. The morning review comes after their goal, made "
+             "only at their yes, from their Hydra-OS folder, so it runs there.")
+# what setup's last step did, described for Claude, with how they open Home later. From the Claude app, Home goes
+# beside this chat, in the app's Browser pane (pane.where), for Claude to open by its address alone, and nothing opens
+# here; with Home's server not answering yet, where it goes, and hydra open for how, once it answers. Elsewhere, Home
+# opened in their own web browser, or, with Home's server not answering or nothing opened, its address for them to open
+BESIDE_LATER = " Later, they can ask you in the chat to open Home, and it opens beside that chat the same way."
+HOME_BESIDE = ("Home is ready, and its place is beside this chat, so they see their pages fill in from what they tell "
+               "you here. It goes %s" + BESIDE_LATER)
+HOME_NOT_READY = ("Home isn't answering yet, so nothing can open beside this chat now. Its place is beside this chat, in "
+                  "the Claude app's Browser pane, at %s, so they see their pages fill in from what they tell you here; "
+                  "once it answers, as after running this same hydra-setup again at their yes, `%s open` says how it "
+                  "opens there.")
+BROWSER_LATER = " Later, they can ask you in the chat to open Home, or bookmark it in their browser."
 HOME_OPENED = ("Home has opened in their web browser, at %s: their pages are there, and they fill in from what they "
-               "tell you here.")
+               "tell you here." + BROWSER_LATER)
 HOME_NOT_OPENED = ("Home didn't open by itself, so it's theirs to open in their web browser, at %s: their pages are "
-                   "there, and they fill in from what they tell you here.")
+                   "there, and they fill in from what they tell you here." + BROWSER_LATER)
 CHAT_FAILED = ("This step didn't finish, and nothing was changed. Running this same hydra-setup again, at "
                "their yes, picks it up from here.")
 CHAT_SAY_IT = ("Once they've renamed it, running this same hydra-setup again, at their yes, picks it up.")
@@ -116,7 +148,20 @@ TICK_WAIT = 20  # seconds for the tick's own job, started by setup, to write wha
 ALLOW = ("Bash(hydra:*)", "Edit(/hydra/think/answers/**)")
 PUBLIC_LIST = "hydra-os-get"  # the public plugin list a buyer adds (shell/mac-app/make_list.py), left once setup is done
 LOCAL_SETTINGS = "settings.local.json"  # Claude Code's own file for a plugin installed at local scope
+# what setup makes in the folder beside hydra/ and the pages' own folders (Setup.page_folders), by the folder it's in:
+# a cut-off setup's take-back takes these, and no other thing that's there
+MADE = {"": ("yours",), ".claude": ("settings.json", "launch.json")}
 NOT_OURS = "There's already a folder named Hydra-OS in your home folder, so nothing was changed. It needs another name first."
+
+
+def home_line(home, answering, env, hydra):
+    """Setup's line for Claude on Home. From the Claude app: beside this chat, in the app's Browser pane, for Claude to
+    open by its address, and nothing opened here, with hydra (the command as this chat runs it) for their web browser
+    when the chat has no Browser tools. Elsewhere: opened in their own web browser when Home answers, through the one
+    opener, which records it under a test switch and opens nothing for a test."""
+    if pane.in_app(env):
+        return HOME_BESIDE % pane.where(home, hydra) if answering else HOME_NOT_READY % (home, hydra)
+    return (HOME_OPENED if answering and browser.opened(home, env, "Home") else HOME_NOT_OPENED) % home
 
 
 class Stop(Exception):
@@ -139,6 +184,17 @@ def mid(said):
 def synced(path):
     real = os.path.realpath(path) + "/"
     return any(part in real for part in SYNCED)
+
+
+def gone(path):
+    """A file or folder taken away, a link as itself, with nothing to do when it's already gone."""
+    try:
+        if os.path.isdir(path) and not os.path.islink(path):
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            os.unlink(path)
+    except FileNotFoundError:
+        pass
 
 
 def free_port(first):
@@ -182,8 +238,15 @@ class Setup:
         self.python_from = os.path.abspath(python_from) if python_from else None
         self.python = os.path.abspath(python) if python else sys.executable
         self.loaded = []  # every launch agent this setup started, so a stop takes them back
+        self.held = None  # the home folder's lock, once this setup holds it (hold)
+        self.marked = False  # whether this setup marked the folder its own, a fresh one under way (UNDER_WAY)
+        self.tried = []  # every launch agent it went to load, so a stop takes back one whose load broke part way
         loader = load
-        self.load = lambda paths: self.loaded.extend(loader(paths) or []) or self.loaded_last(paths)
+
+        def loading(paths):
+            self.tried.extend(os.path.basename(p)[:-len(".plist")] for p in paths)
+            return self.loaded.extend(loader(paths) or []) or self.loaded_last(paths)
+        self.load = loading
 
     def loaded_last(self, paths):
         """What the last load started, as jobs.load answers: each label whose plist it was given and that's loaded now."""
@@ -193,49 +256,89 @@ class Setup:
     # ---- the run --------------------------------------------------------------------------------------------------
 
     def run(self):
-        """Setup in the person's own chat. It prints only CHAT_STEPS as it goes and CHAT_DONE at its end, then
-        CHAT_NEXT, since the plugin's own setup skill loads only in a new chat. A stop prints its one line, then
+        """Setup in the person's own chat. It prints only CHAT_STEPS as it goes, BACKGROUND just before the helpers'
+        first load, and CHAT_DONE at its end, then CHAT_NEXT, since the plugin's own setup skill loads only in a new
+        chat. A stop prints its one line, then
         CHAT_FAILED. 0 once done; 2 with one line when a step stopped it. A fresh setup that stops takes away all it
-        made (undo), so nothing is left changed; over a folder already set up, it picks up where it was left."""
+        made (undo), so nothing is left changed; over a folder already set up, it picks up where it was left. One setup
+        at a time: it holds the home folder's lock (hold) from its first step to its last line."""
+        self.held = None
+        try:
+            return self.held_run()
+        finally:
+            if self.held is not None:
+                os.close(self.held)
+                self.held = None
+
+    def held_run(self):
         fresh = False
         try:
+            self.hold()
             self.space_step()
-            self.existing = self.read_existing()
+            self.cut_here("space")
+            if synced(self.root):
+                raise Stop(SYNCED_SAID)
+            if self.cut_off():  # a fresh setup the chat's end cut off before its pages were in: taken back first
+                self.take_back_cut_off()
+                self.existing = None
+            else:
+                self.existing = self.read_existing()
             fresh = self.existing is None
             if fresh and not self.ours():
                 raise Stop(NOT_OURS)
+            if fresh:
+                files.write_text(os.path.join(self.root, "hydra", ".setup", UNDER_WAY), "")
+                self.marked = True
             self.python_step()
+            self.cut_here("python")
             self.release = self.given_release or self.assemble()
+            self.cut_here("release")
             self.claude_step()
+            self.cut_here("claude")
             if fresh:
                 self.root_step()
+                self.cut_here("root")
             else:
                 self.resume_config()
             you.fill_from_account(self.root, self.env)  # Home's greeting, from the Mac account's own full name
+            if fresh:
+                print(DEV_TOOLS, flush=True)
             print(CHAT_STEPS[0], flush=True)
             if fresh:
                 self.store_step()
+                self.cut_here("pages")
                 self.command_step()
+                self.cut_here("command")
+                settings.mark_whats_new(self.root, str((registry.app(self.root, registry.MAIN) or {}).get("version")
+                                                       or "0"))
+                # the morning review isn't on until their yes on the first day, which records it on
+                stages.start(self.root)
+                # its own steps done and its pages in: from here, a cut-off is picked up as any setup again is
+                os.unlink(os.path.join(self.root, "hydra", ".setup", UNDER_WAY))
             else:
                 self.resume_step()
             for line in self.twins:  # an add-on of theirs that shares a page's name, off inside Hydra-OS only
                 print(line, flush=True)
             self.catalog_step()
+            self.cut_here("catalog")
             print(CHAT_STEPS[1], flush=True)
+            if self.jobs_on and not self.jobs_were_on():  # the helpers' first load, before macOS's notice for them
+                print(BACKGROUND, flush=True)
             self.server_step()
+            self.cut_here("server")
             self.jobs_step()
+            self.cut_here("jobs")
             self.launch_step()
-            if fresh:
-                settings.mark_whats_new(self.root, str((registry.app(self.root, registry.MAIN) or {}).get("version")
-                                                       or "0"))
-                # the morning review isn't on until their yes on the first day, which records it on
-                stages.start(self.root)
+            self.cut_here("launch")
             self.leave_public_list()
+            self.cut_here("list")
             self.python_tidy()
+            self.cut_here("tidy")
         except Stop as e:
             if fresh:
                 self.undo()
-            applog.note("install", "setup stopped: %s" % e)
+            if self.held is not None:  # one turned away notes nothing in the running one's log
+                applog.note("install", "setup stopped: %s" % e)
             print(str(e), flush=True)
             print(CHAT_SAY_IT if str(e) == NOT_OURS else CHAT_FAILED, flush=True)
             return 2
@@ -246,8 +349,12 @@ class Setup:
             print(CHAT_BROKE, flush=True)
             print(CHAT_FAILED, flush=True)
             return 2
-        finally:
-            shutil.rmtree(os.path.join(self.root, "hydra", ".setup"), ignore_errors=True)
+        finally:  # the release it laid out goes, and .setup with it, but for a cut-off one's mark, left for the next
+            if self.held is not None:  # never a setup's that's running, when this one was turned away
+                setup = os.path.join(self.root, "hydra", ".setup")
+                shutil.rmtree(os.path.join(setup, "release"), ignore_errors=True)
+                if not os.path.isfile(os.path.join(setup, UNDER_WAY)):
+                    shutil.rmtree(setup, ignore_errors=True)
         self.self_test()
         try:  # the chat setup ran in, kept in the folder's record of its chats
             from hydralib import session
@@ -261,14 +368,55 @@ class Setup:
                 unfinished = True
                 print("Something didn't finish setting up: %s." % mid(said))
         home = "http://localhost:%d" % self.config["home"]["port"]
-        # at its very end, Home in their own web browser, their first goal next in this chat: only with Home's
-        # server answering, and through the one opener, which records it under a test switch and opens nothing for a test
-        shown = self.checks.get("server", (True, ""))[0] and browser.opened(home, self.env, "Home")
+        # at its very end, Home: beside this chat from the Claude app, else in their own web browser; their first
+        # goal next in this chat
+        hydra = tilde(os.path.join(self.root, "hydra", "bin", "hydra"))
+        line = home_line(home, self.checks.get("server", (True, ""))[0], self.env, hydra)
         print(CHAT_DONE, flush=True)
-        print(CHAT_NEXT % ((HOME_OPENED if shown else HOME_NOT_OPENED) % home,
-                           tilde(os.path.join(self.root, "hydra", "bin", "hydra"))) +
-              (CHAT_UNFINISHED if unfinished else ""), flush=True)
+        print(CHAT_NEXT % (line, hydra) + (CHAT_UNFINISHED if unfinished else ""), flush=True)
         return 0
+
+    def cut_here(self, step):
+        """For tests only: HYDRA_TEST_SETUP_CUT=<step> ends setup at once after that step, as the chat's command ending
+        kills it: no undo, no cleanup, exit 9."""
+        if self.env.get("HYDRA_TEST_SETUP_CUT") == step:
+            sys.stdout.flush()
+            os._exit(9)
+
+    def hold(self):
+        """One setup at a time in this home: a second while the first still runs, as one the chat's end left running,
+        stops with one line and changes nothing. The hold is the home folder's own lock, which goes with the process;
+        a home folder that can't be opened is held by an open of the root's own parent's instead, and one on a disk
+        that takes no lock at all, as some network homes, isn't held: setup goes on as it did before the hold."""
+        import fcntl
+        try:
+            fd = os.open(self.home, os.O_RDONLY)
+        except OSError:
+            fd = os.open(os.path.dirname(os.path.abspath(self.root)) or "/", os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:  # held by another
+            os.close(fd)
+            raise Stop(BUSY)
+        except OSError:
+            pass
+        self.held = fd
+
+    def cut_off(self):
+        """Whether a fresh setup was cut off here part way, as by the chat's command ending, before its own steps were
+        done: its mark is still in <root>/hydra/.setup, which it takes away once its pages are in and before Home's
+        server starts, and which a setup that stops takes away with all it made."""
+        return os.path.isfile(os.path.join(self.root, "hydra", ".setup", UNDER_WAY))
+
+    def take_back_cut_off(self):
+        """A fresh setup cut off part way, before its own steps were done or as its stop took it back, taken back as
+        its own stop would have (undo): the pages it installed and its store's list taken out of Claude Code, and what
+        it made in the folder taken away, but for the Python it kept, so the setup that follows starts anew from the
+        install's own file. No helper of its runs then: they start only once the mark is gone, and a stop stops them
+        before it marks the folder again. Home was never shown. Anything in the folder that setup never makes, as a
+        file the person put there since, stays, and the folder is then theirs to rename (NOT_OURS)."""
+        self.out_of_claude(cl.find(self.env))
+        self.take_back(keep_python=True, only_its_own=True)
 
     # ---- the steps ------------------------------------------------------------------------------------------------
 
@@ -407,30 +555,25 @@ class Setup:
             files.write_json(path, dict(doc, permissions=dict(perms, allow=allow + missing)))
 
     def shop_channel(self):
-        """The catalog's address and its mirror for the core being set up: main's, or, when the core names a test
-        channel in its own channel.json, that branch's, with no mirror, so its Shop, packs and updates stay there."""
-        doc = files.read_json(os.path.join(PLUGIN, "channel.json"), {})
-        branch = doc.get("branch") if isinstance(doc, dict) else None
-        if isinstance(branch, str) and CHANNEL.fullmatch(branch) and branch != "main":
-            return CHANNEL_CATALOG % branch, ""
-        return SHOP_CATALOG, SHOP_MIRROR
+        """The catalog's address and its mirror for the core being set up, as its build wrote them in its served.json:
+        main's, or, when the core names a test channel in its own channel.json, that branch's, with no mirror, so its
+        Shop, packs and updates stay there (hydralib/served.py)."""
+        return served.for_core(PLUGIN)
 
     def shop_setting(self):
-        """config.json's shop.catalog, the catalog's address, when it names none, so a page can be added on this Mac.
-        Never in a test: a run with any HYDRA_TEST_ switch names no shop, so its tick reads HYDRA_TEST_SHOP_CATALOG or
-        nothing, and no test reaches the network."""
+        """config.json's shop.catalog, the catalog's address, and its mirror, from this core's (hydralib/served.py),
+        when it names none, so a page can be added on this Mac; one it names that's another https address moves to
+        this core's, so a home set up with an address that has since changed keeps its Shop and updates. Only to a
+        real address: a core on the placeholder names none. Never in a test: a run with any HYDRA_TEST_ switch names
+        no shop, so its tick reads HYDRA_TEST_SHOP_CATALOG or nothing, and no test reaches the network."""
         shop_cfg = self.raw.get("shop") if isinstance(self.raw.get("shop"), dict) else {}
         if any(k.startswith("HYDRA_TEST_") for k in self.env):
             return False
-        named = shop_cfg.get("catalog")
-        if named:
-            if named == SHOP_CATALOG and not shop_cfg.get("mirror"):  # the mirror beside it
-                self.raw["shop"] = dict(shop_cfg, mirror=SHOP_MIRROR)
-                return True
-            return False
-        catalog, mirror = self.shop_channel()
-        self.raw["shop"] = dict(shop_cfg, catalog=catalog, mirror=mirror)
-        return True
+        moving = served.moved(shop_cfg, PLUGIN)  # none named, or another https address: this core's, when it's real
+        if moving:
+            self.raw["shop"] = moving
+            return True
+        return False
 
     def jobs_were_on(self):
         return bool(self.existing is not None and (self.raw.get("tick") or {}).get("on"))
@@ -707,7 +850,7 @@ class Setup:
         if not NAME.fullmatch(main.get("name") or "") or not ver:
             raise Stop(BROKEN_RELEASE)
         out = os.path.join(self.root, "hydra", ".setup", "release")
-        shutil.rmtree(os.path.dirname(out), ignore_errors=True)
+        shutil.rmtree(out, ignore_errors=True)  # its own folder alone: a fresh setup's mark beside it stays
         files.folder(out)
         mine = os.path.join(out, main["name"], ver)
         shutil.copytree(PLUGIN, mine, symlinks=False, ignore=lambda d, names: ["release"] if d == PLUGIN else [])
@@ -720,46 +863,96 @@ class Setup:
     def undo(self):
         """A fresh setup that stopped, taken back whole: the jobs it started stopped and their plists removed, the
         pages it installed at local scope uninstalled and the store's list removed, and the folder it made taken away
-        (ours: it held nothing of the person's)."""
-        for label in list(self.loaded):
+        (ours: it held nothing of the person's). Once no helper runs, it's marked as under way again, as it was until
+        its own steps were done, so an undo cut off part way is taken back by the next setup (take_back)."""
+        for label in dict.fromkeys(self.loaded + self.tried):  # one whose load broke part way too
             jobs.unload(label)
             plist = os.path.join(jobs.agents_folder(self.home), "%s.plist" % label)
             if os.path.exists(plist):
                 os.unlink(plist)
         if self.server and self.server.poll() is None:
             self.server.terminate()
-        if self.claude and os.path.isdir(self.root):
-            market = files.read_json(os.path.join(self.root, "hydra", "store", ".claude-plugin", "marketplace.json"), {})
-            for e in (market.get("plugins") or []) if isinstance(market, dict) else []:
-                if isinstance(e, dict) and isinstance(e.get("name"), str):
-                    cl.run(self.claude, ["plugin", "uninstall", "%s@%s" % (e["name"], cfg.STORE), "--scope", "local"],
-                           env=self.env, timeout=120, cwd=self.root)
-            cl.run(self.claude, ["plugin", "marketplace", "remove", cfg.STORE], env=self.env, timeout=120, cwd=self.root)
-        if self.ours() or os.path.exists(cfg.path(self.root)):
-            self.take_back()
+            try:
+                self.server.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.server.kill()
+        hydra = os.path.join(self.root, "hydra")
+        if self.marked and os.path.isdir(hydra) and not os.path.islink(hydra):
+            try:
+                files.write_text(os.path.join(hydra, ".setup", UNDER_WAY), "")
+            except OSError:
+                pass
+        self.out_of_claude(self.claude)
+        if self.marked or self.ours() or os.path.exists(cfg.path(self.root)):  # marked: it was ours when it began
+            self.take_back(keep_python=self.on_kept_python())
 
-    def take_back(self):
-        """The folder setup made, taken away, but for Claude Code's own .claude/settings.local.json from the plugin's
-        install at local scope, which stays, so 'try again' finds the plugin where it was."""
-        kept = os.path.join(self.root, ".claude", LOCAL_SETTINGS)
-        if not os.path.isfile(kept) or os.path.islink(kept):
-            shutil.rmtree(self.root, ignore_errors=True)
+    def on_kept_python(self):
+        """Whether this setup runs on the Python an earlier one kept in <root>/hydra/python/, as hydra-setup runs it
+        over a folder with a config.json, so a stop keeps that Python, the one running it."""
+        kept = os.path.realpath(os.path.join(self.root, "hydra", "python")) + os.sep
+        return not self.python_from and os.path.realpath(self.python).startswith(kept)
+
+    def out_of_claude(self, claude):
+        """The pages setup installed from its store, and the store's list, taken out of Claude Code again."""
+        if not claude or not os.path.isdir(self.root):
             return
+        market = files.read_json(os.path.join(self.root, "hydra", "store", ".claude-plugin", "marketplace.json"), {})
+        for e in (market.get("plugins") or []) if isinstance(market, dict) else []:
+            if isinstance(e, dict) and isinstance(e.get("name"), str):
+                cl.run(claude, ["plugin", "uninstall", "%s@%s" % (e["name"], cfg.STORE), "--scope", "local"],
+                       env=self.env, timeout=120, cwd=self.root)
+        cl.run(claude, ["plugin", "marketplace", "remove", cfg.STORE], env=self.env, timeout=120, cwd=self.root)
+
+    def take_back(self, keep_python=False, only_its_own=False):
+        """The folder setup made, taken away, but for Claude Code's own .claude/settings.local.json from the plugin's
+        install at local scope, which stays, so 'try again' finds the plugin where it was; keep_python keeps the Python
+        kept in hydra/python/ too, which the setup that takes a cut-off one back runs on; only_its_own leaves whatever
+        setup never makes there (MADE). config.json goes first, so what's left of a take-back the chat's end cuts off
+        part way never reads as a folder set up, nor gives hydra-setup a Python half taken away to run on; and a fresh
+        setup's mark goes last of all, so the next setup takes back what's left. The pages' own folders go right after
+        config.json, before the registry that names them."""
+        if not os.path.isdir(self.root):
+            return
+        kept = os.path.join(self.root, ".claude", LOCAL_SETTINGS)
+        whole = (not os.path.isfile(kept) or os.path.islink(kept)) and not keep_python
+        hydra = os.path.join(self.root, "hydra")
+        pages_ = self.page_folders()
+        if os.path.isdir(hydra) and not os.path.islink(hydra):
+            gone(os.path.join(hydra, "config.json"))
+        for name in pages_:
+            gone(os.path.join(self.root, name))
         for name in os.listdir(self.root):
             path = os.path.join(self.root, name)
-            if name == ".claude":
+            if name == "hydra" and os.path.isdir(path) and not os.path.islink(path):
                 for inner in os.listdir(path):
-                    there = os.path.join(path, inner)
-                    if inner == LOCAL_SETTINGS:
-                        continue
-                    if os.path.isdir(there) and not os.path.islink(there):
-                        shutil.rmtree(there, ignore_errors=True)
-                    else:
-                        os.unlink(there)
-            elif os.path.isdir(path) and not os.path.islink(path):
-                shutil.rmtree(path, ignore_errors=True)
-            else:
-                os.unlink(path)
+                    if inner != ".setup" and not (inner == "python" and keep_python):
+                        gone(os.path.join(path, inner))
+            elif name == ".claude" and not whole and os.path.isdir(path) and not os.path.islink(path):
+                for inner in os.listdir(path):
+                    if inner != LOCAL_SETTINGS and (not only_its_own or inner in MADE[".claude"]):
+                        gone(os.path.join(path, inner))
+            elif not only_its_own or name in MADE[""] or name in pages_:
+                gone(path)
+        gone(os.path.join(hydra, ".setup"))  # the mark, last
+        if whole:
+            shutil.rmtree(self.root, ignore_errors=True)
+        elif not keep_python:
+            try:
+                os.rmdir(hydra)
+            except OSError:
+                pass
+
+    def page_folders(self):
+        """The folders setup made beside hydra/ for the pages, each page's record as the registry names it."""
+        doc = files.read_json(registry.path(self.root), {})
+        names = []
+        for a in (doc.get("apps") or []) if isinstance(doc, dict) else []:
+            rec = a.get("record") if isinstance(a, dict) and a.get("kind") != "main" else None
+            if isinstance(rec, str) and os.path.dirname(os.path.abspath(rec)) == os.path.abspath(self.root):
+                name = os.path.basename(rec)
+                if name and not name.startswith(".") and name not in ("hydra", "yours"):
+                    names.append(name)
+        return names
 
     def leave_public_list(self):
         """The first list left: the main plugin as installed from it uninstalled at local scope in <root>, and the list

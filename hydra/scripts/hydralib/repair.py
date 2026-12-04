@@ -11,6 +11,7 @@ Python 3.9 standard library only."""
 import os
 import subprocess
 
+from . import claude as cl
 from . import config as cfg
 from . import files, helpers, jobs, registry
 
@@ -50,7 +51,7 @@ def _resume(config):
     main = helpers._main_root(config)
     argv = [config["python"], "-I", "-B", os.path.join(main, "scripts", "install.py"), "--root", root,
             "--python", config["python"]] + (["--jobs"] if helpers.is_on(config) else [])
-    env = dict(cfg.run_env(config), HYDRA_CLAUDE=config["claude"], **cfg.test_switches())
+    env = dict(cfg.run_env(config), HYDRA_CLAUDE=cl.step_claude(config), **cfg.test_switches())
     try:
         r = subprocess.run(argv, cwd=root, env=env, capture_output=True, text=True, timeout=SETUP_MOST,
                            stdin=subprocess.DEVNULL)
