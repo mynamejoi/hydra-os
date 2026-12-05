@@ -76,9 +76,16 @@ def source_words(what: str) -> str:
 
 
 def you_said(doc: dict, record, today) -> dict:
-    """{goal id: {"words", "on"}}: each goal's newest check-in answer from the last 28 days, with its day; else, for a
+    """{goal id: {"words", "on"}}: each goal's newest words from the last 28 days, with their day: its check-in's
+    answer, or the step they told Claude, whichever is newer by its day, the step on a day they share; else, for a
     goal with none, their own words for why it matters, {"words"}."""
     said = checkin.said(doc, record, today)
+    for g in doc["goals"]:  # a step they told Claude, when it's newer than the check-in's answer
+        step = g.get("step") if isinstance(g.get("step"), dict) else None
+        d = common.day(step.get("on") or "") if step else None
+        if (d is not None and g.get("status") == "active" and 0 <= (today - d).days < checkin.SHOWN_DAYS
+                and step["on"] >= (said.get(g["id"]) or {}).get("on", "")):
+            said[g["id"]] = {"words": step["words"], "on": step["on"]}
     for g in doc["goals"]:
         why = " ".join(str(g.get("why") or "").split())
         if g["id"] not in said and why:

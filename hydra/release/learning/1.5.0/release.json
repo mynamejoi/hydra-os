@@ -1,9 +1,0 @@
-{
-  "contract": "release/v1",
-  "plugin": "learning",
-  "version": "1.5.0",
-  "tag": "learning--v1.5.0",
-  "commit": "84298cc964c745096f3cd9ebb5d98c026a1f4f61",
-  "exported_at": "2026-12-04T10:42:00-05:00",
-  "marketplace": "hydra-pillars"
-}

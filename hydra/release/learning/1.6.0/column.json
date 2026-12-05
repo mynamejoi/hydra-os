@@ -7,11 +7,15 @@
  "accent": 300,
  "icon": "scope",
  "home": {"size": "medium", "line": "Looks into your goals each Monday.", "needs": "", "via": ""},
- "tips": [
-  {"id": "topics", "block": "looking", "text": "Each topic gets a row, with the newest thing Research found and when it looks again.",
-   "when": "data"},
-  {"id": "add-topic", "block": "looking", "at": "field", "text": "Add a topic in the box at the top of the list, or tell Claude in the chat.",
-   "when": "data"}
+ "tour": [
+  {"block": "looking", "title": "What Research looks into",
+   "text": "Your goals become general topics, each with a row here. Each row says when Research looks next, and shows the newest find with its source."},
+  {"block": "looking", "at": "field", "title": "Add a topic of your own",
+   "text": "Type one in the box, or tell Claude in the chat. Research looks into it the same way, in general words."},
+  {"block": "looking", "at": "acts", "title": "Stop a topic any time",
+   "text": "Stop looking takes a topic off the list. It waits under Stopped, where Start again brings it back."},
+  {"block": "connections", "title": "Where the finds come from",
+   "text": "Claude's own web search does the looking, each Monday, in general words. Your name and details never go into a search, and your notes stay on this Mac."}
  ],
  "shape": {"name": "notes", "version": 1, "fields": {"title": "text", "day": "date", "topics": "text"}},
  "sources": [

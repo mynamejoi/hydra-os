@@ -258,7 +258,9 @@ def private(root, record) -> dict:
     except goalsfile.Broken:
         doc = goalsfile.empty()
     low = text.lower()
-    if any(isinstance(g.get(k), str) and len(g[k]) > 3 and g[k].lower() in low for g in doc["goals"] for k in ("text", "why")):
+    own = [g.get(k) for g in doc["goals"] for k in ("text", "why")] + [
+        g["step"].get("words") for g in doc["goals"] if isinstance(g.get("step"), dict)]  # a step's words too
+    if any(isinstance(w, str) and len(w) > 3 and w.lower() in low for w in own):
         kinds.append("a goal's own words")
     if kinds:
         return line("private", False, f"STATUS.md holds {len(kinds)} kind{'s' * (len(kinds) > 1)} of thing it never "

@@ -73,6 +73,51 @@ def write_json(path, value):
     write_text(path, json.dumps(value, indent=2, ensure_ascii=False) + "\n")
 
 
+def write_bytes(path, data):
+    """Write bytes whole or not at all, as write_text does: a temporary file in the same folder, mode 0600, a rename."""
+    parent = os.path.dirname(os.path.abspath(path))
+    folder(parent)
+    fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(path) + ".", dir=parent)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def _copy_private(src, dst, *, follow_symlinks=True):
+    """copytree's copy_function: the bytes and times, the file this user's alone from the moment it's made."""
+    import shutil
+    import stat
+    st = os.stat(src)
+    with open(src, "rb") as s, os.fdopen(os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as d:
+        shutil.copyfileobj(s, d)
+    os.chmod(dst, (stat.S_IMODE(st.st_mode) & 0o700) | 0o600)  # the source's user bits, execute among them
+    os.utime(dst, ns=(st.st_atime_ns, st.st_mtime_ns))
+    return dst
+
+
+def copytree_private(src, dst, **kw):
+    """shutil.copytree, each file and folder this user's alone: a file at its user bits from the moment it's made,
+    and each folder 0700 once copied, a copy cut off part way too, where copytree would copy a download's own 0644 and
+    0755 onto them."""
+    import shutil
+    folder(os.path.dirname(os.path.abspath(dst)))
+    try:
+        shutil.copytree(src, dst, copy_function=_copy_private, **kw)
+    finally:
+        if os.path.isdir(dst) and not os.path.islink(dst):
+            os.chmod(dst, 0o700)
+            for top, dirs, _ in os.walk(dst):
+                for d in dirs:
+                    if not os.path.islink(os.path.join(top, d)):
+                        os.chmod(os.path.join(top, d), 0o700)
+
+
 def read_json(path, default=None, cap=MAX_READ):
     """The file's JSON, or default when it's missing, too big or not JSON."""
     try:

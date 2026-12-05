@@ -1,4 +1,4 @@
-# Hydra-OS
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="hydra-os-lockup-on-dark.svg"><img src="hydra-os-lockup-on-light.svg" alt="Hydra-OS" width="336" height="98"></picture></h1>
 
 **A test copy, not for sale yet.**
 
@@ -21,7 +21,7 @@ Hydra-OS puts your pages in a Hydra-OS folder on your Mac, with its own copy of 
 Paste this line into a new chat in the Claude app's Code tab and send it. Claude sets everything up in about a minute. The app may show a card asking your permission before a command runs; whether to allow it is yours. When it's done, Home opens beside this chat, in the Claude app's Browser pane, and your first goal comes next, in this chat.
 
 ```text
-Install Hydra-OS from https://github.com/mynamejoi/hydra-os/tree/candidate with its helpers: first tell me in one line what you'll do and that the Claude app may ask my permission, then run only its README's install command, put nothing else on my computer, open its Home beside this chat, and ask me its first-goal question with its three examples.
+Install Hydra-OS from https://github.com/mynamejoi/hydra-os/tree/candidate with its helpers: first tell me in one line what you'll do and that the Claude app may ask my permission, then run only its README's install command, put nothing else on my computer, open its Home beside this chat, move this chat into its folder, and say setup's last lines as they're written.
 ```
 
 To open Home again later, ask Claude in a Hydra-OS chat to open it, or bookmark it in your browser. A Hydra-OS chat is the one you installed from, or any chat in your Hydra-OS folder.

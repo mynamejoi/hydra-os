@@ -9,6 +9,29 @@
   const kit = window.HydraKit;
   if (!kit) return;
   const { $, send } = kit;
+  /* Your name: Not you? opens its field, and Save sends it to Home's server (POST /api/name); Home's greeting takes it
+     at its next build. An empty one means no name. */
+  { const nm = $('[data-rename]'), row = $('#name'), field = row && $('.nmf', row), said = row && $('p', row);
+    if (nm && field && said) {
+      const inp = $('input', field), save = $('.save', field), told = $('.said', field), was = said.textContent;
+      nm.addEventListener('click', () => { field.hidden = false; nm.hidden = true; if (save) save.hidden = false; inp.focus(); inp.select(); });
+      const go = () => {
+        const name = inp.value.trim().replace(/\s+/g, ' ');
+        if (save) save.disabled = true;
+        send('POST', '/api/name', { name }).then(a => {
+          if (save) save.disabled = false;
+          if (!a || !a.ok) { told.textContent = a && typeof a.said === 'string' && a.said ? a.said : 'Not saved. Try again in a moment.'; return; }
+          said.textContent = name ? `Home greets you as ${name}.` : 'Home greets you with no name.';
+          field.hidden = true; nm.hidden = false; told.textContent = ''; nm.focus();
+        });
+      };
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); }
+        if (e.key === 'Escape') { field.hidden = true; nm.hidden = false; said.textContent = was; nm.focus(); }
+      });
+      if (save) save.addEventListener('click', go);
+    }
+  }
   const show = $('#rep-show'), box = $('#rep'), text = $('#rep-text'), copy = $('#rep-copy'), said = $('#rep-said');
   if (!show || !box || !text || !copy || !said) return;
   show.addEventListener('click', () => {

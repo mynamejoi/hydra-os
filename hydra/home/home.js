@@ -4,6 +4,11 @@
   'use strict';
   const kit = window.HydraKit; if (!kit) return;
   const { $, $$ } = kit;
+  /* A condition from the core's health check, as Home's server reads it too: a code and its one plain line, words
+     only, never blank, two hundred characters at most and no control characters. */
+  const nowOk = c => !!c && typeof c.code === 'string' && typeof c.said === 'string' && !!c.said.trim() && c.said.trim().length <= 200
+    && !/[\u0000-\u001f\u007f]/.test(c.said);
+
   /* The suggestion tile while the morning review hasn't run this morning: once Home's server says it's late (110 minutes
      past the review's time with no run today, 09:30 for 7:40, from its first morning on), the tile says so in its own hidden line, which says how to run it
      now, in place of an older suggestion or its empty line, and its stamp says it's waiting for the Claude app, never
@@ -11,11 +16,27 @@
   { const tile = $('main [data-block=today]'), late = tile && $('.sgt-late', tile), stamp = tile && $('.m-stamp[data-late]', tile);
     const words = stamp && ([...stamp.childNodes].find(n => n.nodeType === 3) || stamp.appendChild(document.createTextNode('')));
     const was = words ? words.textContent : '', bare = !!(stamp && stamp.hidden);
+    const WHY = ['disk-low', 'offline', 'limit'];  /* the top line says why the review hasn't come: Today's late line steps aside */
+    const firstRun = !!$('.fr[data-fr]');  /* the first run's day: the review was just set up, so it's never late yet */
     if (tile && late) kit.onPanel(p => {
-      const on = !!(p && p.review && p.review.state === 'late');
+      const why = !!(p && Array.isArray(p.now) && p.now.some(c => nowOk(c) && WHY.includes(c.code)));
+      const on = !firstRun && !!(p && p.review && p.review.state === 'late') && !why;
       late.hidden = !on;
       for (const e of $$('.sgx:not(.sgt-late), .sgm, .sgb', tile)) e.hidden = on;  /* the older suggestion, its because and its links */
       if (stamp) { words.textContent = on ? stamp.dataset.late : was; stamp.hidden = on ? false : bare; }
+    });
+  }
+
+  /* What's wrong right now: /api/panel's "now", the core's health check, the first in Home's order in its one plain
+     line atop Home, and gone once the check no longer finds it, with no reload. A panel with no "now" leaves it as
+     drawn. */
+  { const line = $('main > [data-block=now]'), ORDER = ['disk-low', 'offline', 'limit', 'closed', 'caught-up'];
+    if (line) kit.onPanel(p => {
+      if (!p || !Array.isArray(p.now)) return;
+      const lateUp = !!$('main [data-block=today] .sgt-late:not([hidden])');  /* the app closed: Today's late line says it, with how to fix it */
+      const top = ORDER.filter(code => !(code === 'closed' && lateUp)).map(code => p.now.find(c => nowOk(c) && c.code === code)).find(Boolean);
+      line.textContent = top ? top.said.trim() : '';
+      line.hidden = !top;
     });
   }
 
@@ -145,26 +166,157 @@
     }
   }
 
-  /* Not you?: the name Home greets with, from the Mac account, changed on the page. Save sends it to Home's server, and
-     the greeting takes it at once, arriving with opacity and a scale from .98, 300 ms, or a fade with reduced motion; an
-     empty one means no name. The name is theirs then, so Not you? goes. */
-  { const nm = $('[data-rename]'), box = $('.nmf'), h = $('[data-greet]');
-    if (nm && box && h) {
-      const inp = $('input', box), save = $('.save', box), said = $('.said', box);
-      nm.addEventListener('click', () => { box.hidden = false; nm.hidden = true; if (save) save.hidden = false; inp.value = h.dataset.name || ''; inp.focus(); inp.select(); });
-      const go = () => {
-        const name = inp.value.trim().replace(/\s+/g, ' ');
-        if (save) save.disabled = true;
-        kit.send('POST', '/api/name', { name }).then(a => {
-          if (save) save.disabled = false;
-          if (!a || !a.ok) { said.textContent = a && typeof a.said === 'string' && a.said ? a.said : 'Not saved. Try again in a moment.'; return; }
-          h.dataset.name = name; box.hidden = true; nm.hidden = true; said.textContent = '';
-          h.tabIndex = -1; h.focus();
-          kit.paintSky(); h.classList.remove('arrive'); void h.offsetWidth; h.classList.add('arrive');
-        });
+  /* The first run, Home's side: one side leads at a time. While Home leads, it wears the lime edge and its "Your turn"
+     tag; while the chat leads, Home fades back and nothing new shows on it. The step comes from the stage record (the
+     page's own copy first, then GET /api/panel's each second), and every move is the person's:
+       no film yet              the welcome, the film paused, faded: the chat has just pointed here (1); Play plays it (2)
+       the film done or skipped the end card (3); once a message comes in the chat, the waiting slot, faded (4)
+       the first goal saved     faded, the goal landed behind; when the person comes to Home (a move, a press, a key),
+                                the goal with its "Just added" ring and the line with Show me around (5); the tour (6)
+       the tour done or closed  the card that asks for one thing they did (7); once a message comes, faded (8)
+       the review answered      faded; when the person comes to Home, "You're set" (9), and the first session is over
+     The page records only the film and the tour (POST /api/stage), each once; Help's Show me around (?tour=1) plays the
+     film and the tour again and records nothing. An arrival from the checkout is said first: the welcome waits. While
+     Home leads, the open page doesn't reload under it; while it's faded, a goal landing may build it again. */
+  { const fr = $('.fr[data-fr]');
+    if (fr) {
+      if (kit.holdTips) kit.holdTips();  /* the first run says each step itself: Home's tips wait till it's over */
+      let seed = {}; try { seed = JSON.parse(fr.dataset.fr) || {}; } catch (e) {}
+      const replay = /(?:^|[?&])tour=1(?:&|$)/.test(location.search);
+      const arriving = /^#add=/.test(location.hash);
+      const KEY = 'hydra-fr', W = window.sessionStorage;
+      const local = (() => { try { return JSON.parse(W.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+      const keep = () => { try { W.setItem(KEY, JSON.stringify(local)); } catch (e) {} };
+      /* the record as last known in this tab, so a swapped-in build never shows a step it's already past */
+      const newer = (a, b) => { const out = { ...a }; for (const [k, v] of Object.entries(b || {})) if (!out[k] || Date.parse(v.at) > Date.parse(out[k].at)) out[k] = v; return out; };
+      let st = newer(seed.stages || {}, local.st), playing = false, touring = false, shown = '';
+      const wel = $('.fr-wel', fr), end = $('.fr-end', fr), land = $('.fr-land', fr), tried = $('.fr-try', fr), set = $('.fr-set', fr);
+      const edge = $('.fr-edge', fr), steps = $('ol.htour', fr), band = $('main [data-block=goals]');
+      const main = $('main');  /* the two cards go to the top of Home's column when they show; the rest stays over it, outside */
+      const at = k => (st[k] && Date.parse(st[k].at)) || 0;
+      const chatAfter = k => !!st.chat && Date.parse(st.chat.at) > at(k);
+      let posts = Promise.resolve();
+      const mark = (stage, how) => {
+        if (replay || st[stage]) return;
+        st = { ...st, [stage]: { at: new Date().toISOString(), how } };  /* at once here; the record has it next */
+        const one = () => kit.send('POST', '/api/stage', { stage, how }); posts = posts.then(one, one);
       };
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } if (e.key === 'Escape') { box.hidden = true; nm.hidden = false; nm.focus(); } });
-      if (save) save.addEventListener('click', go);
+      const step = () => {
+        if (replay) return touring ? 'tour' : playing ? 'film' : local.replayed ? 'none' : 'welcome';
+        if (st.set_up || (st.review_set && st.first_step)) return local.set ? 'set' : 'set-wait';  /* Help's switch mid-run isn't step 8 */
+        if (st.first_step) return 'chat';
+        if (st.tour) return touring ? 'tour' : chatAfter('tour') ? 'chat' : 'try';
+        if (st.first_goal) return touring ? 'tour' : local.landed ? 'land' : 'land-wait';
+        if (seed.skipped) return 'none';
+        if (st.film) return playing ? 'film' : chatAfter('film') ? 'goal-wait' : 'end';
+        if (arriving) return 'none';
+        return playing ? 'film' : 'welcome';
+      };
+      /* the welcome leads from the start: Claude's last line points right, to Play */
+      const LEADS = ['welcome', 'film', 'end', 'land', 'tour', 'try', 'set'], QUIET = ['goal-wait', 'land-wait', 'chat', 'set-wait'];
+      let letGo = null;
+      const paint = () => {
+        const now = step();
+        if (now === shown) return;
+        shown = now;
+        if (now === 'goal-wait') local.waited = true;  /* faded for the goal: it lands behind, and leads when they come back */
+        if (now === 'land-wait' && !local.waited) { local.landed = true; return paint(); }  /* opened with the goal already in: it leads */
+        keep();
+        const full = now === 'welcome' || now === 'film' || now === 'end';
+        wel.hidden = !(now === 'welcome' || now === 'film'); end.hidden = now !== 'end';
+        if (land) land.hidden = now !== 'land'; tried.hidden = now !== 'try'; set.hidden = now !== 'set';
+        for (const [card, on] of [[set, now === 'set'], [tried, now === 'try']]) if (on && main && card.parentElement !== main) main.prepend(card);
+        if (land && now === 'land' && band && band.nextElementSibling !== land) band.after(land);  /* under the goal it's about */
+        const html = document.documentElement;
+        html.classList.add('fr-on'); html.classList.toggle('fr-full', full); html.classList.toggle('fr-lead', LEADS.includes(now)); html.classList.toggle('fr-quiet', QUIET.includes(now));
+        edge.hidden = !LEADS.includes(now);
+        $$('main > *').forEach(e => { e.inert = full; });
+        const ring = $('.gband a.g.landed, .gband .g.landed');
+        if (ring) {
+          ring.classList.toggle('fr-added', now === 'land');
+          let tag = $('.fr-tag', ring);
+          if (!tag && seed.added) { tag = document.createElement('span'); tag.className = 'fr-tag'; tag.textContent = seed.added; ring.append(tag); }
+          if (tag) tag.hidden = now !== 'land';
+        }
+        /* a newer build swaps in place, keeping this step, so only the film holds the page still while it plays (the
+           tour's spotlight holds it itself) */
+        if (now === 'film' && !letGo && kit.hold) letGo = kit.hold();
+        if (now !== 'film' && letGo) { letGo(); letGo = null; }
+        const first = { welcome: '[data-fr-play]', end: '[data-fr-again]', land: '[data-fr-around]' }[now];
+        if (first && !touring) { const b = $(first, fr); if (b && document.hasFocus()) b.focus({ preventScroll: true }); }
+      };
+      /* the person comes back to Home: what landed while it was faded leads now */
+      const back = () => {
+        const now = step();
+        if (now === 'land-wait') { local.landed = true; keep(); paint(); }
+        else if (now === 'set-wait') { local.set = true; keep(); paint(); }
+      };
+      ['pointermove', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, back, { passive: true }));  /* the person's own, never a focus put back */
+      kit.onPanel(p => { if (p && p.stages && typeof p.stages === 'object' && !replay) { st = p.stages; local.st = st; keep(); paint(); } });
+
+      /* the film: Play loads it and plays it in the welcome, muted, with its captions, its bar, Sound and Skip */
+      const box = $('.fr-film', wel), cv = $('canvas', box), cap = $('.fr-cap', box), bar = $('.fr-bar i', wel);
+      const sound = $('[data-fr-sound]', wel), play = $('[data-fr-play]', wel);
+      let film = null, audio = null, t0 = 0, raf = 0, paused = true, soundOn = false;
+      if (!('sound' in box.dataset)) sound.hidden = true;  /* no music beside the page: no Sound to offer */
+      const stopFilm = () => { cancelAnimationFrame(raf); paused = true; if (audio) audio.pause(); };
+      const ended = how => {
+        stopFilm(); playing = false; box.classList.remove('on');
+        if (replay) { local.replayed = true; tourNow(); return; }
+        if (local.again) { local.again = false; keep(); paint(); return; }  /* Watch again records nothing */
+        mark('film', how); paint();
+      };
+      const frame = now => {
+        if (paused || !film) return;
+        const t = (now - t0) / 1000;
+        if (t >= film.DURATION) { film.draw(cv.getContext('2d'), film.DURATION); ended('done'); return; }
+        film.draw(cv.getContext('2d'), t);
+        const c = film.CAPTIONS.find(x => t >= x.at && t < x.to);
+        const words = c ? c.text : '';
+        if (cap.textContent !== words) cap.textContent = words;
+        bar.style.width = `${(100 * t / film.DURATION).toFixed(2)}%`;
+        raf = requestAnimationFrame(frame);
+      };
+      const start = () => {
+        playing = true; local.replayed = false; paint(); box.classList.add('on'); play.hidden = true;
+        import(box.dataset.filmSrc).then(m => (m.ready ? m.ready().then(() => m) : m)).then(m => {
+          film = m; cv.width = m.W; cv.height = m.H;
+          if (m.SOUND && 'sound' in box.dataset) {  /* the music behind Sound, when it's beside the page; with none, Sound isn't offered */
+            audio = new Audio(new URL(m.SOUND, new URL(box.dataset.filmSrc, location.href)).href); audio.muted = !soundOn; audio.preload = 'auto';
+            audio.addEventListener('error', () => { sound.hidden = true; audio = null; }, { once: true });
+          } else sound.hidden = true;
+          paused = false; t0 = performance.now(); if (audio && soundOn) audio.play().catch(() => {});
+          raf = requestAnimationFrame(frame);
+        }).catch(() => ended('skipped'));  /* a film that can't load moves on as skipped: the end card still hands back */
+      };
+      play.addEventListener('click', start);
+      /* while it waits for Play, the film shows a still of its opening: Home, with Goals and Research around it */
+      const poster = () => {
+        if (!wel || wel.hidden || film || box.dataset.poster) return;
+        box.dataset.poster = '1';
+        import(box.dataset.filmSrc).then(m => (m.ready ? m.ready().then(() => m) : m)).then(m => {
+          if (film || playing) return;
+          cv.width = m.W; cv.height = m.H; m.draw(cv.getContext('2d'), Math.min(5, m.DURATION));
+        }).catch(() => {});
+      };
+      $('[data-fr-skip]', wel).addEventListener('click', () => ended('skipped'));
+      sound.addEventListener('click', () => {
+        soundOn = !soundOn; sound.setAttribute('aria-pressed', String(soundOn)); sound.textContent = soundOn ? sound.dataset.on : sound.dataset.off;
+        if (!audio) return;
+        audio.muted = !soundOn;
+        if (soundOn && !paused) { audio.currentTime = Math.max(0, (performance.now() - t0) / 1000); audio.play().catch(() => {}); } else audio.pause();
+      });
+      $('[data-fr-again]', end).addEventListener('click', () => { local.again = true; keep(); start(); });
+
+      /* Home's tour: four steps, at their pace */
+      const tourNow = () => {
+        const list = $$('li', steps).map(li => ({ parts: $$(li.dataset.sel).slice(0, 1), title: li.dataset.title || '', line: li.textContent.trim() }));
+        touring = true; paint();
+        kit.spotlight(list, { onEnd: how => { touring = false; if (replay) { try { history.replaceState(null, '', location.pathname); } catch (e) {} return paint(); } mark('tour', how); paint(); } });
+      };
+      const around = land && $('[data-fr-around]', land);
+      if (around) around.addEventListener('click', tourNow);
+      if (replay) start(); else { paint(); poster(); }
     }
   }
 

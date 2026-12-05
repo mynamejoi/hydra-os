@@ -22,6 +22,23 @@
       "when": "data"
     }
   ],
+  "tour": [
+    {
+      "block": "going",
+      "title": "How things are going",
+      "text": "Your own words, by area of your life. Answer Today's question on Home, or tell Claude in the chat."
+    },
+    {
+      "block": "notes",
+      "title": "Your notes",
+      "text": "Each note you tell Claude is kept here, newest first."
+    },
+    {
+      "block": "list",
+      "title": "What Claude noticed",
+      "text": "Each night, Claude reads your pages and notes and keeps what it learns about you. Press Not right? on any line that's wrong."
+    }
+  ],
   "fresh_within": 26,
   "guard": null,
   "headless": [],

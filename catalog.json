@@ -25,9 +25,9 @@
       },
       "reads": "Your iPhone's Health data, or a file of days. Read only.",
       "needs": "About 10 minutes to set up, with Claude walking you through it, then a new export from your iPhone each week. Its morning review uses a little of your Claude plan.",
-      "version": "1.4.3",
-      "pack": "health-1.4.3-250cc5e6cc48.pack",
-      "sha256": "250cc5e6cc484775ab767c6c44f35c0582ba4038b87f345199e4a490e4d82b6a",
+      "version": "1.4.4",
+      "pack": "health-1.4.4-36441dbdaa4b.pack",
+      "sha256": "36441dbdaa4b0238692731d4ac726f28dff975e5865cee3535bf0e78e72cf630",
       "checkout": "",
       "price": "",
       "min_hydra": "1.7.0",
@@ -215,13 +215,13 @@
   ],
   "foot": "Paid once, updates included. Works with your own Claude plan.",
   "core": {
-    "version": "1.7.0",
-    "zip": "hydra-1.7.0.zip",
-    "sha256": "374023ff91eff5a57dc46a4acbe5f14eebbda1132133969fe104592938e5e00a",
+    "version": "1.8.0",
+    "zip": "hydra-1.8.0.zip",
+    "sha256": "d9a5c437f2190073a0e35b9c147da0eac3a1ece457e3265fd77f766ced351bae",
     "notes": [
-      "A page you buy is added only when you press Add, on Home.",
-      "Help groups what you can say to Claude by what it's for.",
-      "A new page shows a made-up example of what it holds, until your own data comes in."
+      "Each page shows you around once, the next time you open it.",
+      "A page's key goes in Home's Shop, under Have a key?, never in the chat.",
+      "What Hydra-OS keeps on your Mac is now private to your Mac account."
     ]
   }
 }

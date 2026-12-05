@@ -1,5 +1,10 @@
 # Research: what changed
 
+## 1.6.0
+
+- The first time you open Research, a short tour shows its list, adding or stopping a topic, and where finds come from.
+- The tour replaces Research's two tips, so nothing is said twice.
+
 ## 1.5.0
 
 - Until Research's first morning, an empty list shows a made-up example of what a row looks like, marked as one.

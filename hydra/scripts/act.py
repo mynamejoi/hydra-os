@@ -250,4 +250,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    os.umask(0o077)  # what this process and its children make is this user's alone, whatever umask started it
     sys.exit(main(sys.argv[1:]))

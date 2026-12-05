@@ -1,6 +1,6 @@
 # What Hydra-OS installs
 
-Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.7.0.
+Everything Hydra-OS puts on your Mac, everything it runs, every address it reaches, and how to remove it. This is Hydra-OS 1.8.0.
 
 ## The folder
 
@@ -60,7 +60,7 @@ Hydra-OS's own code reaches only these:
 - **The hydra-<version>.zip file,** Hydra-OS itself. `install.sh`, published beside the README, fetches `catalog.json` and its signature, `catalog.json.sig`, checks the signature with the Mac's own `/usr/bin/openssl` against the public key written out in it (The signing key, below), then fetches the zip the catalog names and checks it against the sha256 the catalog gives, before it's unpacked with the Mac's own `ditto`, and says "The download matches what this repo publishes." That confirms the download matches what this repo publishes, not that the code is safe: install.sh is short, and you can read it before it runs. The signature check prints nothing of its own. `hydra update` fetches a newer one the same way, for a folder already set up, keeps a backup, and puts everything back if a step fails.
 - **Its own Python,** CPython 3.12.16, the `install_only` build of Astral's python-build-standalone for your Mac's chip, release 20261124, from `https://github.com/astral-sh/python-build-standalone/releases/tag/20261124`. `hydra-setup` fetches it with the Mac's own `curl` and checks it against the sha256 Astral publishes for it in that release's `SHA256SUMS`, `https://github.com/astral-sh/python-build-standalone/releases/download/20261124/SHA256SUMS`, written in the zip's `scripts/python.pins`, before anything is unpacked. It runs with its signatures as Astral made them: on Apple chips each of its programs is signed and verifies as shipped, and on Intel they're unsigned, as Intel allows. If it doesn't start, setup says so in one line and uses nothing. It's kept in `~/Hydra-OS/hydra/python/`, and every hook, helper and `hydra` command runs on it.
 
-**At its end, Claude opens Home beside this chat,** in the Claude app's Browser pane, at Home's address on this Mac, `http://localhost:<its port>`, and setup itself opens nothing. Set up from anywhere but the Claude app, setup opens Home in your web browser, with the Mac's own `/usr/bin/open`. Your first goal comes next, in the chat you installed in, with no new chat to open.
+**At its end, Claude opens Home beside this chat,** in the Claude app's Browser pane, at Home's address on this Mac, `http://localhost:<its port>`, and setup itself opens nothing. Set up from anywhere but the Claude app, setup opens Home in your web browser, with the Mac's own `/usr/bin/open`. From the Claude app, Claude then moves this chat into your Hydra-OS folder, with the app's own folder change, which asks you first: there, the folder's own settings let Hydra-OS's command run without asking each time. If you'd rather not, the chat stays where it is. Home's short film waits for you to press Play, and your first goal comes next, in this chat, with no new chat to open.
 
 **An update to a folder an older Hydra-OS set up on the Mac's own `python3`** fetches Hydra-OS's own Python the same way, from the same pinned address, checked by the same sha256 before it's unpacked, keeps it in `~/Hydra-OS/hydra/python/`, and moves the folder onto it. If any step of the update fails, everything is put back as it was.
 
@@ -74,7 +74,7 @@ Claude reaches your own services only in your chats and in the morning review: t
 
 ## The morning review
 
-Made later, at your yes: on your first day, Claude asks whether you'd like it, and only at your yes moves the chat into your Hydra-OS folder, where it runs, and makes a scheduled task in the Claude app, "Hydra-OS morning review", daily at 07:40, whose whole prompt is "Run hydra think and follow what it prints. If there's no hydra command here, stop." It leaves one suggestion on Home and uses a little of your Claude plan each day, in `~/Hydra-OS`, under the fence above. Research looks into your goals each Monday. Turn it off on Help, and each run stops at once, with nothing done; ask Claude to turn it off, or remove Hydra-OS, and Claude deletes the task. It never deletes itself. You can pause or delete it in the Claude app, any time.
+Made later, at your yes: on your first day, Claude asks whether you'd like it, and only at your yes makes a scheduled task in the Claude app, "Hydra-OS morning review", daily at 07:40, whose whole prompt is "Run hydra think and follow what it prints. If there's no hydra command here, stop." It leaves one suggestion on Home and uses a little of your Claude plan each day, in `~/Hydra-OS`, under the fence above. It's made from a chat in your Hydra-OS folder, so if the chat you set up in didn't move there at setup's end, Claude asks to move it first. Research looks into your goals each Monday. Turn it off on Help, and each run stops at once, with nothing done; ask Claude to turn it off, or remove Hydra-OS, and Claude deletes the task. It never deletes itself. You can pause or delete it in the Claude app, any time.
 
 ## No telemetry
 

@@ -19,9 +19,9 @@ and exits 0 when it did what it said, 2 when it refused (with why), and 1 when H
   hydra name set "<their name>"
   hydra place set "<city>" --lat=<number> --lon=<number>
   hydra place clear
-  hydra first | hydra first skip name|goal|connect | hydra first yes | hydra first done
+  hydra first | hydra first skip name|goal|connect | hydra first yes | hydra first step | hydra first done
   hydra widget add|remove <page> <offer>
-  hydra add --key <key> | hydra add <pack file> --key <key>
+  hydra add      (a page's key goes in Home's Shop, under Have a key?, never in the chat)
   hydra update [hydra | <page> | --check]
   hydra remove <page>
   hydra shop
@@ -157,7 +157,7 @@ def _options(args, names):
     opts, pos, i = {}, [], 0
     while i < len(args):
         a = args[i]
-        m = re.fullmatch(r"--([a-z]+)(?:=(.*))?", a, re.S)
+        m = re.fullmatch(r"--([a-z][a-z-]*)(?:=(.*))?", a, re.S)
         if m and m.group(1) in names:
             if m.group(2) is not None:
                 opts[m.group(1)] = m.group(2)
@@ -353,11 +353,8 @@ def settings_cmd(config, args):
     settings.write(root, new)
     if key == "review" and value == "off":  # off before day one's practice review: it won't run
         stages.mark(root, "practice_review", "off", now_local())
-    if key == "review" and value in ("off", "not-on") and you.first_at(root) == "review" \
-            and not stages.done(root, "set_up") and (value == "off" or not think.inside(root)):
-        from hydralib import context  # at its step: their no, anywhere, or the move into the folder declined, from
-        # outside it: the close comes next, and a review not on is owed to their first chat in the folder
-        context.day_done(root, now_local())
+    if key == "review" and value in ("on", "off"):  # the morning review's card answered: the first run's review_set
+        stages.mark(root, "review_set", "done" if value == "on" else "declined", now_local())
     if key == "review" and value in ("off", "not-on") and (value == "off" or not think.inside(root)):  # a no, or a
         # move that didn't happen: a later folder chat asks again; inside, with no tool, the kept yes stays
         you.mark_review_yes(root, False)
@@ -446,21 +443,50 @@ def widget_cmd(config, args):
 
 # ---- the shop -------------------------------------------------------------------------------
 
+KEY_FILE_MOST = 1024  # a key file is one short line
+
+
 def add_cmd(config, args):
-    """A page by the key on their receipt, or from a pack file with its key, for tests and offline use."""
-    opts, pos = _options(args, ("key",))
-    if not opts.get("key") or len(pos) > 1:
-        raise Refused("Say it as: hydra add --key <the key on their receipt>, or hydra add <pack file> --key <key>")
+    """A page by the key on their receipt, read from a file, or from a pack file with its key in a file, for tests and
+    offline use. A key never goes on a command line, where the chat and this Mac's list of what's running would show
+    it: a person pastes theirs in Home's Shop, under Have a key?, which adds it with no Claude turn."""
+    opts, pos = _options(args, ("key", "key-file"))
+    if "key" in opts:  # refused before anything is read or written, and never said back
+        raise Refused("A key never goes on a command line, where the chat and this Mac would show it. Paste it in "
+                      "Home's Shop, under Have a key?")
+    if not opts.get("key-file") or len(pos) > 1:  # --key-file is for tests and offline use, never said to Claude
+        raise Refused("A page's key goes in Home's Shop, under Have a key?")
+    key = _key_from(opts["key-file"])
     try:
         more = []  # a twin of theirs turned off inside Hydra-OS, said after the add
-        line = shop.add(config, opts["key"], pos[0] if pos else None, said=more)
+        line = shop.add(config, key, pos[0] if pos else None, said=more)
     except shop.Refused as e:
         raise from_shop(e)
-    page = opts["key"].split("-", 1)[0]
+    page = key.split("-", 1)[0]
     title = (registry.app(config["root"], page) or {}).get("title") or page
     if line == "%s is added." % title and shop.setup_filed(config, page):  # its setup offered here, as anywhere
         return [shop.OFFER % title] + more
     return [line] + more
+
+
+def _key_from(path):
+    """The key in a file: its one line, read whole and never said back. Only a regular file, so a pipe never holds it
+    waiting; UTF-8, with or without its byte-order mark, and nothing else."""
+    import stat
+    try:
+        if not stat.S_ISREG(os.stat(path).st_mode):
+            raise OSError("not a file")
+        with open(path, "rb") as f:
+            data = f.read(KEY_FILE_MOST + 1)
+    except OSError:
+        raise Refused("That key file can't be read.")
+    try:
+        text = data.decode("utf-8-sig").strip() if len(data) <= KEY_FILE_MOST else ""
+    except UnicodeDecodeError:
+        text = ""
+    if not text or any(c in text for c in "\r\n"):
+        raise Refused("That file isn't one key on one line.")
+    return text
 
 
 def update_cmd(config, args):
@@ -591,19 +617,27 @@ def first_cmd(config, args):
         from hydralib import context
         said = context.step_now(config["root"], session=os.environ.get("CLAUDE_CODE_SESSION_ID", ""), hydra=own(config),
                                 here=think.inside(config["root"]))
+        if said:  # a chat the message hook isn't in: its turn kept as the hook keeps it, so Home fades back
+            stages.chat_now(config["root"])
         return [said or "The first day is done: nothing more to lead."]
     if args == ["yes"]:  # their yes to the morning review, outside the folder: made there at their next message
         from hydralib import context  # lazily: only at the first day's review step
-        if context.next_step(config["root"], here=False) != "review":
+        if context.next_step(config["root"], here=False) not in ("step", "review"):
             raise Refused("There's no morning review question open just now.")
         you.mark_review_yes(config["root"])
         return ["Kept: their yes to the morning review, made once this chat is in their Hydra-OS folder."]
+    if args == ["step"]:  # one thing they did, recorded against a goal: the first session's step 8
+        if not stages.done(config["root"], "first_goal"):
+            raise Refused("There's no goal yet to record a step against.")
+        new = stages.mark(config["root"], "first_step", "done", now_local())
+        return ["Kept: their first step." if new else "Their first step was already kept."]
     if args == ["done"]:  # as the close's own hand-out records it (hydralib/context.py's day_done)
         from hydralib import context
         context.day_done(config["root"], now_local())
         return ["The first day is done."]
     if len(args) != 2 or args[0] != "skip" or args[1] not in you.SKIPS:
-        raise Refused("Say it as: hydra first skip name, goal or connect, hydra first yes, or hydra first done")
+        raise Refused("Say it as: hydra first skip name, goal or connect, hydra first yes, hydra first step, or hydra "
+                      "first done")
     you.skip(config["root"], args[1])
     return ["Kept: it won't be asked again."]
 
@@ -699,4 +733,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    os.umask(0o077)  # what this process and its children make is this user's alone, whatever umask started it
     sys.exit(main())

@@ -68,6 +68,8 @@ FIELDS = {
     "set": (("goal", "id", "goals", True), ("words", "words", 80, False), UNIT) + MEASURE,
     "reword": (("goal", "id", "goals", True), ("words", "words", goalsfile.TEXT_MAX, True)),
     "because": (("goal", "id", "goals", True), ("words", "words", goalsfile.WHY_MAX, True)),
+    # one thing they did toward a goal today, in their words: the goal's step, which Home shows with it that day
+    "step": (("goal", "id", "in-hand", True), ("words", "words", goalsfile.STEP_MAX, True)),
     "measure": (("goal", "id", "goals", True), ("app", "id", "apps", True), ("unit", "choice", ("nights",), False)),
     "progress": (("goal", "id", "by-hand", True), ("value", "number", None, True), ("on", "date", (-3660, 0), False)),
     "aside": (("goal", "id", "in-hand", True),),
@@ -685,6 +687,13 @@ def plan(verb: str, f: dict, doc: dict, root, record, now, by: str) -> dict:
         goalsfile.locked(f["words"])
         g["why"] = f["words"]
         check, saved = both(text, f["words"], lambda a, b: ended(f"{a}, because: {b}")), "Saved why it matters."
+    elif verb == "step":  # one thing they did toward it today, in their words, in place of the step before
+        if old["status"] != "active":
+            raise Refused("That goal is out of your goals in hand, so nothing was saved.")
+        goalsfile.locked(f["words"])
+        words = " ".join(f["words"].split())
+        g["step"] = {"on": today.isoformat(), "words": words}
+        check, saved = both(text, words, lambda a, b: ended(f"{a}, today: {b}")), "Saved. It shows with the goal today."
     elif verb == "measure":
         page = next((p for p in pages.installed(root) if p["id"] == f["app"]), None)
         if (old.get("measured_by") or {}).get("app") == f["app"] and page is not None:

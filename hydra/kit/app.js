@@ -5,6 +5,28 @@
    its saves say "Not saved." */
 (() => {
   'use strict';
+  /* A newer build is swapped in place, never reloaded under the person (swap(), below): the kit and the page's own
+     scripts run again on the new body, so what this copy of them set on the window and the document, its listeners,
+     timers and frames, is kept here once, and let go at the swap. Installed by the first copy alone. */
+  const REC = window.__hydraRec || (window.__hydraRec = (() => {
+    const rec = { on: [], timers: new Set(), frames: new Set() };
+    const add = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type, fn, opts) {
+      if (this === window || this === document) rec.on.push([this, type, fn, opts]);
+      return add.call(this, type, fn, opts);
+    };
+    const si = window.setInterval, sto = window.setTimeout, raf = window.requestAnimationFrame;
+    window.setInterval = function (...a) { const id = si.apply(window, a); rec.timers.add(id); return id; };
+    window.setTimeout = function (fn, ...a) { const id = sto.call(window, typeof fn === 'function' ? (...x) => { rec.timers.delete(id); fn(...x); } : fn, ...a); rec.timers.add(id); return id; };
+    window.requestAnimationFrame = function (fn) { const id = raf.call(window, t => { rec.frames.delete(id); fn(t); }); rec.frames.add(id); return id; };
+    rec.drop = () => {
+      for (const [t, type, fn, o] of rec.on.splice(0)) t.removeEventListener(type, fn, o);
+      for (const id of rec.timers) { clearInterval(id); clearTimeout(id); }
+      for (const id of rec.frames) cancelAnimationFrame(id);
+      rec.timers.clear(); rec.frames.clear();
+    };
+    return rec;
+  })());
   const root = document.documentElement, body = document.body, st = root.style;
   const q = new URLSearchParams(location.search);
   const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
@@ -533,10 +555,41 @@
         const a = document.activeElement, st = a && a.dataset.back ? statusOf(a) : null;
         keep.set('hydra-keep', { path: location.pathname, y: scrollY, id: a && a.id || '', top: !!a && a === $('h1'), back: a && a.dataset.back ? a.value : null,
                                  put: st ? st.textContent.trim() : '', at: Date.now() });
-        reloading = true; location.reload();
+        reloading = true; swap();
       }
     });
   };
+  /* The newer build, in place: its body takes this one's place and its scripts run again, so nothing flashes, the
+     page keeps where it was scrolled and what had the focus (hydra-keep, as a reload kept them), and words being typed
+     are never lost, as it waits while something is typed. A newer kit, a head that changed, or a build that can't be
+     read reloads the page instead. */
+  const heads = d => [...d.querySelectorAll('head link[rel=stylesheet], head script[src]')].map(e => e.outerHTML).join('\n');
+  const swap = () => fetch(location.href, { credentials: 'same-origin', cache: 'no-store' })
+    .then(r => (r.ok ? r.text() : Promise.reject(new Error('not read'))))
+    .then(html => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      if (!doc.body || !doc.body.dataset.app || heads(doc) !== heads(document)) { location.reload(); return; }
+      dispatchEvent(new Event('pagehide'));  /* what this copy keeps as it goes, as a reload would have */
+      REC.drop();
+      for (const m of doc.head.querySelectorAll('meta[name]')) { const here = $(`meta[name="${CSS.escape(m.name)}"]`); if (here) here.content = m.content; else document.head.append(m.cloneNode()); }
+      document.title = doc.title;
+      for (const a of [...body.attributes]) if (!doc.body.hasAttribute(a.name)) body.removeAttribute(a.name);
+      for (const a of [...doc.body.attributes]) body.setAttribute(a.name, a.value);
+      const theme = root.dataset.theme, mine = [...root.classList].filter(c => /^fr-/.test(c));  /* the first run's, till its script repaints */
+      root.className = doc.documentElement.className;
+      mine.forEach(c => root.classList.add(c));
+      if (theme) root.dataset.theme = theme;  /* the glass stays as it is; the new kit eases it if it changed */
+      const scripts = [...doc.body.querySelectorAll('script')];
+      scripts.forEach(x => x.remove());
+      body.replaceChildren(...[...doc.body.childNodes].map(n => document.importNode(n, true)));
+      for (const x of scripts) {  /* in order, as the page's own end-of-body scripts run */
+        const n = document.createElement('script');
+        for (const a of x.attributes) n.setAttribute(a.name, a.value);
+        if (x.src) n.async = false; else n.textContent = x.textContent;
+        body.append(n);
+      }
+    })
+    .catch(() => location.reload());
   if (LIVE && APP) { setInterval(poll, 1000); document.addEventListener('visibilitychange', poll); }
   { const k = keep.get('hydra-keep'); keep.set('hydra-keep', null);
     if (k && k.path === location.pathname && Date.now() - k.at < 15000) {
@@ -586,6 +639,97 @@
     addEventListener('pagehide', () => { if (Date.now() - up >= 5000) tell(); });  /* read, if it was up long enough; else it shows next time */
   })();
 
+  /* The spotlight: a tour's steps, one part of the page lit and the rest dimmed, with its card beside it: n of N, the
+     step's title and words, Back and Next, and the last step's Done. × or Escape closes it early. It moves only on a
+     press, never by itself, and the open page doesn't reload under it. spotlight(steps, {onEnd}) plays steps, each
+     {parts: [elements], title, line}; a step whose parts aren't drawn is left out, and none left ends it at once as
+     closed. onEnd(how) comes once: "done" at Done, "skipped" for × or Escape. Home's first run plays its own steps
+     through it, and each page its column.json's tour. */
+  const drawn = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+  let spotUp = false;
+  const spotlight = (raw, { onEnd = () => {}, done = 'Done' } = {}) => {
+    const steps = raw.map(x => ({ ...x, parts: (x.parts || []).filter(drawn) })).filter(x => x.parts.length);
+    if (!steps.length || spotUp) { onEnd('skipped'); return; }
+    spotUp = true; holding++;
+    const spot = document.createElement('div'), pop = document.createElement('div');
+    const n = document.createElement('p'), h = document.createElement('h2'), p = document.createElement('p'), x = document.createElement('button');
+    const acts = document.createElement('p'), back = document.createElement('button'), next = document.createElement('button');
+    spot.className = 'hspot'; spot.setAttribute('aria-hidden', 'true');
+    pop.className = 'htb'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-labelledby', 'htb-h'); pop.setAttribute('aria-describedby', 'htb-p');
+    n.className = 'htb-n'; h.id = 'htb-h'; p.id = 'htb-p'; acts.className = 'htb-acts';
+    x.type = back.type = next.type = 'button'; x.className = 'htb-x'; x.setAttribute('aria-label', 'Close the tour'); x.textContent = '×';
+    back.className = 'htb-back'; back.textContent = 'Back'; next.className = 'htb-next';
+    acts.append(back, next); pop.append(n, x, h, p, acts); document.body.append(spot, pop);
+    let at = 0, over = false;
+    const place = () => {
+      if (over) return;
+      const parts = steps[at].parts, fixed = !!parts[0].closest('.rail'), rs = parts.map(e => e.getBoundingClientRect());
+      const r = { left: Math.min(...rs.map(e => e.left)), top: Math.min(...rs.map(e => e.top)), right: Math.max(...rs.map(e => e.right)), bottom: Math.max(...rs.map(e => e.bottom)) };
+      const pad = fixed ? 4 : 8, sx = fixed ? 0 : scrollX, sy = fixed ? 0 : scrollY;
+      spot.classList.toggle('fixed', fixed); pop.classList.toggle('fixed', fixed);
+      Object.assign(spot.style, { left: `${r.left - pad + sx}px`, top: `${r.top - pad + sy}px`, width: `${r.right - r.left + 2 * pad}px`, height: `${r.bottom - r.top + 2 * pad}px`,
+                                  borderRadius: parts.length > 1 || fixed ? '.875rem' : getComputedStyle(parts[0]).borderRadius });
+      const w = pop.offsetWidth, ph = pop.offsetHeight;
+      if (fixed) {  /* a part of the rail: beside it, to its right, as fixed as the rail is */
+        pop.style.left = `${Math.min(r.right + 16, innerWidth - w - 16)}px`;
+        pop.style.top = `${Math.max(16, Math.min(r.top + (r.bottom - r.top) / 2 - ph / 2, innerHeight - ph - 16))}px`;
+        return;
+      }
+      const below = r.bottom + pad + 12 + ph <= innerHeight || r.top - pad - 12 - ph < 0;
+      pop.style.left = `${Math.max(16, Math.min(r.left, innerWidth - w - 16)) + sx}px`;
+      pop.style.top = `${(below ? Math.min(r.bottom + pad + 12, innerHeight - ph - 16) : r.top - pad - 12 - ph) + sy}px`;
+    };
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;
+    const keys = e => { if (e.key === 'Escape') { e.preventDefault(); end('skipped'); } };
+    const was = document.activeElement;
+    const end = how => {
+      if (over) return; over = true; spotUp = false; holding = Math.max(0, holding - 1);
+      spot.remove(); pop.remove(); removeEventListener('resize', place); removeEventListener('scroll', place); if (ro) ro.disconnect(); document.removeEventListener('keydown', keys);
+      if (was && was.isConnected && was.focus) was.focus({ preventScroll: true });
+      onEnd(how);
+    };
+    const show = i => {
+      at = i; const s = steps[i];
+      n.textContent = `${i + 1} of ${steps.length}`;
+      h.textContent = s.title; p.textContent = s.line; back.disabled = i === 0; next.textContent = i === steps.length - 1 ? done : 'Next';
+      if (!s.parts[0].closest('.rail')) s.parts[0].scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      requestAnimationFrame(() => { place(); spot.classList.add('on'); pop.classList.add('on'); });
+      next.focus({ preventScroll: true });
+    };
+    back.addEventListener('click', () => { if (at > 0) show(at - 1); });
+    next.addEventListener('click', () => (at < steps.length - 1 ? show(at + 1) : end('done')));
+    x.addEventListener('click', () => end('skipped'));
+    addEventListener('resize', place); addEventListener('scroll', place, { passive: true }); if (ro) ro.observe($('main') || document.body);
+    document.addEventListener('keydown', keys);
+    show(0);
+  };
+  /* a step's part on a page: its block, or, by "at", the block's first item's buttons, its add field or its drop place */
+  const partOf = (block, at) => {
+    const b = $(`main [data-block="${CSS.escape(block)}"]`);
+    if (!b) return null;
+    const sub = { acts: '.acts', field: '.ent, form, input', drop: '[data-drop]' }[at];
+    return (sub && $(sub, b)) || b;
+  };
+
+  /* A page's own tour (the kit's m-tour, from its column.json): played once, the first time the page opens after the
+     person's first session has had Home's tour (data-due), and kept as seen (POST /api/walkthrough) when it's done or
+     closed, never as it opens. ?tour=1, Help's Show me around this page, plays it again and keeps nothing. Inside
+     another page's frame it doesn't play. While it's due, the page's tips wait. */
+  const tourList = $('ol.m-tour[data-tour]');
+  const replayTour = /(?:^|[?&])tour=1(?:&|$)/.test(location.search);
+  let tourDue = !!tourList && inWindow() && (replayTour || 'due' in tourList.dataset);
+  if (tourDue) {
+    const page = tourList.dataset.tour;
+    const steps = $$('li', tourList).map(li => ({ parts: [partOf(li.dataset.block, li.dataset.at)].filter(Boolean), title: li.dataset.title || '', line: li.textContent.trim() }));
+    const go = () => spotlight(steps, { onEnd: () => {
+      tourDue = false;
+      if (replayTour) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} return; }
+      try { fetch('/api/walkthrough', { method: 'POST', credentials: 'same-origin', cache: 'no-store', keepalive: true, headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ page }) }).catch(() => {}); } catch (e) {}
+    } });
+    if (document.readyState === 'complete') requestAnimationFrame(go); else addEventListener('load', () => requestAnimationFrame(go), { once: true });
+  }
+
   /* A page's tip: one line in the page, straight after the part it's about, drawn there from the first paint by the kit,
      so nothing moves when it shows and nothing is covered. One at a time (none while the first-open tip is up), none
      within half an hour of the last on any page, and each once: it's kept as seen in this browser once it has been in
@@ -602,7 +746,7 @@
     const had = read(mine, []), seen = Array.isArray(had) ? had : [];
     const block = tipLine.dataset.for ? $(`[data-block="${CSS.escape(tipLine.dataset.for)}"]`) : null;
     const empty = tipLine.dataset.when === 'data' && block && (block.matches('.new, .quiet') || !!$('.es, .new, .exm', block));
-    if (!inWindow() || otipUp || seen.includes(id) || Date.now() - Number(read('hydra-tip-at', 0)) < GAP || empty) { tipLine.hidden = true; return; }
+    if (!inWindow() || otipUp || tourDue || seen.includes(id) || Date.now() - Number(read('hydra-tip-at', 0)) < GAP || empty) { tipLine.hidden = true; return; }
     let told = false;
     const tell = () => {  /* once: on Got it, or as the page goes, so it's heard even then */
       if (told || tipHeld) return; told = true;
@@ -660,7 +804,7 @@
      from a new build, unless Claude has the rest to do; data-then="home" opens Home, once the page itself is gone. */
   const reopen = (b, text, ms) => {
     keep.set('hydra-keep', { path: location.pathname, y: scrollY, id: b.id || '', top: false, back: null, said: text, at: Date.now() });
-    holding++; setTimeout(() => location.reload(), ms);
+    holding++; setTimeout(() => { reloading = true; swap(); }, ms);  /* in place, as a newer build is */
   };
   const finish = (b, said, a) => {
     if (b.dataset.then === 'home') { setTimeout(() => { try { window.top.location.assign('/'); } catch (e) { location.assign('/'); } }, 1200); return; }  /* the page is gone: Home */
@@ -722,7 +866,7 @@
     });
   });
 
-  window.HydraKit = { $, $$, ss, clamp, nowMin, today, paintSky, onPaint: fn => { painted.push(fn); paintSky(); }, onPanel: fn => heard.push(fn), send, act, tip, notSaved, mend, keep, live: LIVE,
+  window.HydraKit = { $, $$, ss, clamp, spotlight, partOf, nowMin, today, paintSky, onPaint: fn => { painted.push(fn); paintSky(); }, onPanel: fn => heard.push(fn), send, act, tip, notSaved, mend, keep, live: LIVE,
     holdTips: () => { tipHeld = true; const t = $('.m-tipl[data-tip]'); if (t) t.hidden = true; },
     /* A page's own hold on the live reload, as an Undo or a Confirm showing holds it: hold() holds it, and the function
        it gives back lets go, once. */

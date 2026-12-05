@@ -1,7 +1,7 @@
 """The buying path: a page on sale, added by its key, from the catalog Hydra-OS's own key signed.
 
 A page on sale arrives by its key. The key's first word is the page's id ("finance-..."), and the whole key opens the
-page's sealed pack. Home's server, or `hydra add --key`, then works with no Claude turn: it fetches the pack the catalog
+page's sealed pack. Home's server, or `hydra add --key-file`, then works with no Claude turn: it fetches the pack the catalog
 names, checks its sha256, opens it with the Mac's own /usr/bin/openssl, installs it into the store as setup does, adds
 it to Claude Code from the store, and rebuilds the registry. All of that happens whole or not at all: a step that fails
 puts back what came before it and says why in one plain line.
@@ -499,8 +499,7 @@ def _fetch(address, most, dest=None):
     if len(data) > most:
         raise Refused("That file is larger than a page ever is, so it wasn't taken.")
     if dest:
-        with open(dest, "wb") as f:
-            f.write(data)
+        files.write_bytes(dest, data)  # 0600, whole or not at all, as every file Hydra-OS writes
     return data
 
 
@@ -1010,7 +1009,7 @@ def _listed(root, page, env=None):
 
 
 def add(config, key, pack_file=None, env=None, said=None):
-    """A page by its key (`hydra add --key`, Home's Shop page), or from a pack file with its key (`hydra add <file>`,
+    """A page by its key (Home's Shop page, or `hydra add --key-file`), or from a pack file with its key (`hydra add <file>`,
     for tests and offline use). Returns the line to say. An add-on of theirs from another marketplace that shares the
     page's name is turned off inside Hydra-OS only (hydralib/twins.py), and its line goes on said, a list, after it."""
     root = config["root"]
@@ -1095,7 +1094,7 @@ def update(config, page=None, env=None):
             continue
         key = _keys(root).get(p)
         if not key:
-            raise Refused("%s's key isn't kept here. Paste it in the Shop, or give it with hydra add --key." % want["title"])
+            raise Refused("%s's key isn't kept here. Paste it in Home's Shop, under Have a key?" % want["title"])
         _listed(root, p, env)  # named, a page that needs a newer core is refused: Update Hydra-OS first
         try:
             version, inner, work = _open(config, p, key, None, want, env, updating=True)

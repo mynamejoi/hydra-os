@@ -236,7 +236,7 @@ class Update:
         target = os.path.join(store, registry.MAIN, version)
         if os.path.lexists(target):
             shutil.rmtree(target)  # a part made by an update that stopped: the backup holds nothing of it
-        shutil.copytree(staged, target, symlinks=True, ignore=lambda d, names: ["release"] if d == staged else [])
+        files.copytree_private(staged, target, symlinks=True, ignore=lambda d, names: ["release"] if d == staged else [])
         self.target = target
         market = os.path.join(store, ".claude-plugin", "marketplace.json")
         doc = files.read_json(market, None)

@@ -1,6 +1,6 @@
 ---
 name: set
-description: Use whenever the person says a goal or what they're working toward, such as "Swim twice a week" or "Read 12 books by December", says where a goal stands ("I'm on my fifth book"), or wants a goal changed - its target, date, words, why it matters, the page that counts it, set aside, done, back, removed or undone. It saves at once, with its Undo.
+description: Use whenever the person says a goal or what they're working toward, like "Read 12 books by December", says where a goal stands ("I'm on my fifth book") or one thing they did for it, or wants a goal changed - its target, date, words, why it matters, the page that counts it, set aside, done, back, removed or undone. It saves at once, with its Undo.
 ---
 
 # Goals, through the conversation
@@ -72,6 +72,17 @@ hydra goals progress --goal=<id> --value=<number> --yes
 - It saves at once: "Saved: 5 books, as of today.", with its Undo.
 - Don't ask for numbers on your own schedule: the day's check-in, below, is Goals' one question. When they bring the goal up, take the number they give.
 
+## One thing they did
+
+When they tell you something they did toward a goal today, in words with no number to save ("watched a 10-minute Spanish video"), keep it with the goal:
+
+```
+hydra goals step --goal=<id> --words='<what they did, in their words>' --yes
+```
+
+- It saves at once, with its Undo, in place of that goal's step from before, and it shows with the goal today.
+- A number for a goal kept by hand is `progress`, above, so its pace moves.
+
 ## The day's check-in
 
 Once a day Goals has one question, "How's '{goal}' going?", about one goal. It's in `goals/home.json` in this folder (`questions`: its `id`, and the goal's `id`, whose words are in `yours/goals.json`), and Home shows it too. It's open until it has an `answer`.
@@ -94,6 +105,7 @@ Find the goal's `id` (`g-` and six characters) in `yours/goals.json` in this fol
 | Where a goal kept by hand stands | `hydra goals progress --goal=<id> --value=<number> --yes` |
 | Its words changed | `hydra goals reword --goal=<id> --words='<the new words>' --yes` |
 | Why it matters, kept with it | `hydra goals because --goal=<id> --words='<their reason>' --yes` |
+| One thing they did today, in words | `hydra goals step --goal=<id> --words='<what they did>' --yes` |
 | Set aside, done, or back in hand | `hydra goals aside --goal=<id> --yes`, `done`, or `back` |
 | Taken out for good | `hydra goals drop --goal=<id> --yes` |
 | A week off, on a goal said as a rate a week or a day | `hydra goals off --goal=<id> --week=<a day that week> --why='<their reason>' --yes`, or `unoff` to count it again |

@@ -84,7 +84,19 @@ DEV_TOOLS = ("While Hydra-OS was set up, macOS may have offered to install its c
 # said before the helpers are loaded for the first time, which is when macOS shows its notice for them
 BACKGROUND = ("macOS will show a Background Items Added notice for Hydra-OS. It's the two helpers, and you can turn them "
               "off in Help.")
-CHAT_DONE = "Hydra-OS is set up."
+CHAT_DONE = "Hydra-OS is set up."  # how setup's last lines say it's done, which no setup that stops or is cut off says
+# setup's close from the Claude app, with Home answering beside the chat: its last four lines, each alone, which Claude
+# says as written: the move's line, then, once Claude has moved this chat into the Hydra-OS folder, the first run's
+# opening three, the last pointing to Home beside the chat, where its film waits for Play. CHAT_NEXT, just before them,
+# says what to do with them. With nothing beside the chat, CHAT_DONE then CHAT_ELSE in their place
+MOVE_LINE = ("One last thing: the app will ask to move this chat into your Hydra-OS folder, so I can keep it up to date "
+             "without asking each time. Click Allow.")
+SET_UP_LINE = CHAT_DONE + " Here's how it works: you talk to me here, and it shows up in your Hydra-OS on the right."
+FILM_LINE = "First, a short film. Press Play on the right when you're ready. I'll wait."
+RIGHT_LINE = "On the right →"
+CLOSE = (MOVE_LINE, SET_UP_LINE, FILM_LINE, RIGHT_LINE)
+NO_PANE = "Don't see it on the right? Press Cmd+Shift+B."  # with Home not to be seen, just before RIGHT_LINE, once
+HIDDEN_AT_CLOSE = "the close below says where the line for it goes."  # pane.where's hidden pane, in the close
 # a fresh setup under way marks it in <root>/hydra/.setup/, which every setup that finishes or stops takes away, so a
 # mark left there is one the chat's end cut off part way, with no stop of its own (Setup.cut_off)
 UNDER_WAY = "fresh"
@@ -95,30 +107,32 @@ CUT_STEPS = ("space", "python", "release", "claude", "root", "pages", "command",
 BUSY = ("Another Hydra-OS setup is running on this Mac, so nothing was changed. Wait for it to finish, then run this "
         "same hydra-setup again.")
 # what Claude does next, carried by setup's own last lines: the plugin's skills load only in a chat in the Hydra-OS
-# folder, so the chat that runs setup has only these. Claude tells the person in its own words. One line, after
-# CHAT_DONE. The first-goal question is the first day's own (context.GOAL_ASK), and its three examples are the same
-# three as the kit's own FIRST_GOALS, each with its line on what Hydra-OS does with it, true with no page added, so
-# Claude has them without running anything. FIRST_GOAL_LINES is them as setup's line says them, written out, and every
-# line here is string literals and names joined by +, so a static read of this file takes it whole
-FIRST_GOALS = (
-    ("Run a 10K by spring", "Tell Claude each run, and Goals plots how far you've come. Research looks into training plans."),
-    ("Save $3,000 for a trip by August", "Tell Claude what you've put aside, and Goals shows whether you're on pace."),
-    ("Post a video every week", "Tell Claude when each one's out, and Goals counts the weeks you kept to it."),
-)
-FIRST_GOAL_LINES = ("\"Run a 10K by spring\": Tell Claude each run, and Goals plots how far you've come. Research "
-                    "looks into training plans. \"Save $3,000 for a trip by August\": Tell Claude what you've put "
-                    "aside, and Goals shows whether you're on pace. \"Post a video every week\": Tell Claude when "
-                    "each one's out, and Goals counts the weeks you kept to it.")
-CHAT_NEXT = ("Setup finished. The download check's result is the line install.sh printed before setup's own, "
-             "to tell them as it is. What Hydra-OS touches goes with it: only its own folder and its two helpers, "
-             "and Help removes it all. They may be new to Claude, so everyday words help; nothing here is private, "
-             "so answer anything they ask in full. %s Their Hydra-OS chat is this one, or any chat in their "
-             "Hydra-OS folder. Their first goal comes next, here in this chat, in the same "
-             "reply, with no new chat to open. Hydra-OS's first-goal question: \"What's one thing you'd like to "
-             "make happen in the next few months?\" Its three examples, each with its line on what Hydra-OS does "
-             "with it: " + FIRST_GOAL_LINES + " For the steps after it, the goal's date and the morning review, `%s "
-             "first` gives each step's aim and a question that works. The morning review comes after their goal, made "
-             "only at their yes, from their Hydra-OS folder, so it runs there.")
+# folder, so the chat that runs setup has only these. One line: the facts, for Claude to tell in its own words, with
+# Home's line; then, with Home beside the chat (CHAT_NEXT, with Home's line, the folder and the command as this chat
+# knows them), the close's order, as the setup skill's step 4 has it: Home opened first, the move's line, the Claude
+# app's own folder change, made once, and the reply ending on the other three; or, with nothing beside the chat, as
+# outside the Claude app or with Home not answering yet (CHAT_ELSE, with Home's line and the command), no move and no
+# close. Either way their first goal comes from the end card of Home's film, typed in this chat, and `hydra first`
+# gives each step after it. String literals and names joined by +, so a static read of this file takes each whole
+CHAT_SETUP = ("Setup finished. The download check's result is the line install.sh printed before setup's own, "
+              "to tell them as it is. What Hydra-OS touches goes with it: only its own folder and its two helpers, "
+              "and Help removes it all. They may be new to Claude, so everyday words help; nothing here is private, "
+              "so answer anything they ask in full. %s Their Hydra-OS chat is this one, or any chat in their Hydra-OS "
+              "folder")
+STEPS_AFTER = (" For each step after that, `%s first` gives the step's aim and a question that works, and before each "
+               "tool call, one plain line says what you're doing, such as \"Saving that now.\"")
+CHAT_NEXT = (CHAT_SETUP + ", so this chat moves into it now, once. In this order, in this reply: first, Home beside "
+             "this chat, as above; then setup's next line, as written; then move this chat into their Hydra-OS folder "
+             "with the Claude app's own folder change, which ToolSearch loads, searching for \"change directory\", with "
+             "`%s` as its path. The app shows a card for it, and whether to allow it is theirs. If they decline it, go "
+             "on here: nothing is asked again now, and the morning review offers the move once more. Then the reply "
+             "ends on setup's last three lines, as written, each its own line, with nothing after them. If Home "
+             "couldn't be opened beside this chat, or the pane is hidden, \"" + NO_PANE + "\" goes just before \""
+             + RIGHT_LINE + "\", once. With no Browser tools in this chat, Home opens in their web browser instead, so "
+             "the reply ends on where it opened, in your own words, in place of the last three lines. Then wait: the "
+             "film plays on Home, and their first goal comes from its end card, typed here in this chat." + STEPS_AFTER)
+CHAT_ELSE = (CHAT_SETUP + ". Home's film plays first, once Home is open, and their first goal comes from its end card, "
+             "typed here in this chat." + STEPS_AFTER)
 # what setup's last step did, described for Claude, with how they open Home later. From the Claude app, Home goes
 # beside this chat, in the app's Browser pane (pane.where), for Claude to open by its address alone, and nothing opens
 # here; with Home's server not answering yet, where it goes, and hydra open for how, once it answers. Elsewhere, Home
@@ -146,6 +160,23 @@ TICK_WAIT = 20  # seconds for the tick's own job, started by setup, to write wha
 # the folder's own rules: Hydra-OS's command, and the Write tool to the morning review's answers alone, which in the
 # scheduled task's don't-ask mode is all it may write (Edit rules cover Write; "/" is the folder itself)
 ALLOW = ("Bash(hydra:*)", "Edit(/hydra/think/answers/**)")
+# and the first run's own commands by the command's full path too, as setup's lines and the skill give it, since
+# Bash(hydra:*) holds only for the command by name: the first run's steps, its goal and the step they took, the morning
+# review's yes, no or time, and the review itself with its practice run, so after the move into the folder the review's
+# own card is the only one (allow_rules)
+FIRST_RUN = ("first", "goals add", "goals step", "settings set review", "settings set review_at", "think")
+
+
+def allow_rules(root):
+    """The folder's own rules for a home at root: ALLOW, then each of FIRST_RUN by the command's full path, as the
+    person's chat writes it from setup's lines (~/Hydra-OS/hydra/bin/hydra) and as the folder's own path; a path that
+    would need quoting is left out, as a rule can't hold a quoted command."""
+    bases = []
+    for base in (tilde(os.path.join(root, "hydra", "bin", "hydra")), os.path.join(os.path.realpath(root), "hydra",
+                                                                                     "bin", "hydra")):
+        if base not in bases and re.fullmatch(r"~?[\w@%+=:,./-]+", base):  # nothing a shell would need quoted
+            bases.append(base)
+    return list(ALLOW) + ["Bash(%s %s:*)" % (base, cmd) for base in bases for cmd in FIRST_RUN]
 PUBLIC_LIST = "hydra-os-get"  # the public plugin list a buyer adds (shell/mac-app/make_list.py), left once setup is done
 LOCAL_SETTINGS = "settings.local.json"  # Claude Code's own file for a plugin installed at local scope
 # what setup makes in the folder beside hydra/ and the pages' own folders (Setup.page_folders), by the folder it's in:
@@ -159,8 +190,8 @@ def home_line(home, answering, env, hydra):
     open by its address, and nothing opened here, with hydra (the command as this chat runs it) for their web browser
     when the chat has no Browser tools. Elsewhere: opened in their own web browser when Home answers, through the one
     opener, which records it under a test switch and opens nothing for a test."""
-    if pane.in_app(env):
-        return HOME_BESIDE % pane.where(home, hydra) if answering else HOME_NOT_READY % (home, hydra)
+    if pane.in_app(env):  # with the pane hidden, the close's own line for it (NO_PANE), said there once
+        return HOME_BESIDE % pane.where(home, hydra, HIDDEN_AT_CLOSE) if answering else HOME_NOT_READY % (home, hydra)
     return (HOME_OPENED if answering and browser.opened(home, env, "Home") else HOME_NOT_OPENED) % home
 
 
@@ -257,8 +288,9 @@ class Setup:
 
     def run(self):
         """Setup in the person's own chat. It prints only CHAT_STEPS as it goes, BACKGROUND just before the helpers'
-        first load, and CHAT_DONE at its end, then CHAT_NEXT, since the plugin's own setup skill loads only in a new
-        chat. A stop prints its one line, then
+        first load, and at its end, since the plugin's own setup skill loads only in a new chat, CHAT_NEXT and the
+        close's four lines (CLOSE) from the Claude app with Home answering, else CHAT_DONE and CHAT_ELSE. A stop prints
+        its one line, then
         CHAT_FAILED. 0 once done; 2 with one line when a step stopped it. A fresh setup that stops takes away all it
         made (undo), so nothing is left changed; over a folder already set up, it picks up where it was left. One setup
         at a time: it holds the home folder's lock (hold) from its first step to its last line."""
@@ -368,12 +400,19 @@ class Setup:
                 unfinished = True
                 print("Something didn't finish setting up: %s." % mid(said))
         home = "http://localhost:%d" % self.config["home"]["port"]
-        # at its very end, Home: beside this chat from the Claude app, else in their own web browser; their first
-        # goal next in this chat
+        # at its very end, Home: beside this chat from the Claude app, else in their own web browser; then, with Home
+        # beside this chat, the move into the folder and the close's lines, which Claude says as written
         hydra = tilde(os.path.join(self.root, "hydra", "bin", "hydra"))
-        line = home_line(home, self.checks.get("server", (True, ""))[0], self.env, hydra)
-        print(CHAT_DONE, flush=True)
-        print(CHAT_NEXT % (line, hydra) + (CHAT_UNFINISHED if unfinished else ""), flush=True)
+        answering = self.checks.get("server", (True, ""))[0]
+        line = home_line(home, answering, self.env, hydra)
+        left = CHAT_UNFINISHED if unfinished else ""
+        if pane.in_app(self.env) and answering:
+            print(CHAT_NEXT % (line, tilde(self.root), hydra) + left, flush=True)
+            for said in CLOSE:
+                print(said, flush=True)
+        else:  # nothing waits beside this chat, so no move and no close
+            print(CHAT_DONE, flush=True)
+            print(CHAT_ELSE % (line, hydra) + left, flush=True)
         return 0
 
     def cut_here(self, step):
@@ -507,7 +546,7 @@ class Setup:
             files.folder(os.path.dirname(dest))
             if os.path.lexists(dest):
                 shutil.rmtree(dest)
-            shutil.copytree(self.python_from, dest, symlinks=True)
+            files.copytree_private(self.python_from, dest, symlinks=True)
         except OSError:
             raise Stop("Hydra-OS couldn't keep its Python in %s." % tilde(self.root))
         self.python = os.path.join(dest, "bin", "python3")
@@ -543,14 +582,14 @@ class Setup:
         self.allow_step()
 
     def allow_step(self):
-        """The folder's own rules as this release has them (ALLOW), each one missing added, with every other rule and
-        key of its .claude/settings.json kept as it is."""
+        """The folder's own rules as this release has them (allow_rules), each one missing added, with every other rule
+        and key of its .claude/settings.json kept as it is."""
         path = os.path.join(self.root, ".claude", "settings.json")
         doc = files.read_json(path, None)
         doc = doc if isinstance(doc, dict) else {}
         perms = doc.get("permissions") if isinstance(doc.get("permissions"), dict) else {}
         allow = [r for r in perms.get("allow") or [] if isinstance(r, str)]
-        missing = [r for r in ALLOW if r not in allow]
+        missing = [r for r in allow_rules(self.root) if r not in allow]
         if missing:
             files.write_json(path, dict(doc, permissions=dict(perms, allow=allow + missing)))
 
@@ -649,7 +688,8 @@ class Setup:
         files.write_text(bin_path, '#!/bin/sh\nexec %s -B -s %s "$@"\n' % (shlex.quote(self.config["python"]),
                                                                           shlex.quote(script)))
         os.chmod(bin_path, 0o700)
-        files.write_json(os.path.join(self.root, ".claude", "settings.json"), {"permissions": {"allow": list(ALLOW)}})
+        files.write_json(os.path.join(self.root, ".claude", "settings.json"),
+                         {"permissions": {"allow": allow_rules(self.root)}})
 
     def catalog_step(self):
         """The Shop's pages at once: the signed catalog read before Home's server starts, so Home is never drawn
@@ -853,11 +893,11 @@ class Setup:
         shutil.rmtree(out, ignore_errors=True)  # its own folder alone: a fresh setup's mark beside it stays
         files.folder(out)
         mine = os.path.join(out, main["name"], ver)
-        shutil.copytree(PLUGIN, mine, symlinks=False, ignore=lambda d, names: ["release"] if d == PLUGIN else [])
+        files.copytree_private(PLUGIN, mine, symlinks=False, ignore=lambda d, names: ["release"] if d == PLUGIN else [])
         for name in os.listdir(inner):
             if name != ".claude-plugin" and os.path.isdir(os.path.join(inner, name)):
-                shutil.copytree(os.path.join(inner, name), os.path.join(out, name), symlinks=False)
-        shutil.copytree(os.path.join(inner, ".claude-plugin"), os.path.join(out, ".claude-plugin"))
+                files.copytree_private(os.path.join(inner, name), os.path.join(out, name), symlinks=False)
+        files.copytree_private(os.path.join(inner, ".claude-plugin"), os.path.join(out, ".claude-plugin"))
         return out
 
     def undo(self):
@@ -1038,4 +1078,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    os.umask(0o077)  # what this process and its children make is this user's alone, whatever umask started it
     sys.exit(main())

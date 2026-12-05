@@ -508,6 +508,8 @@ def read_goal(goal, entry, app, today, stale=False, move=None, quiet=False):
         in_hand = False
     return {
         "id": goal.get("id", ""), "text": goal.get("text", ""), "why": goal.get("why", ""), "status": goal.get("status"),
+        # one thing they did toward it, told Claude today, as the goal's step: Home shows it that day alone
+        "did": plain(goal["step"].get("words")) if isinstance(goal.get("step"), dict) and goal["step"].get("on") == today.isoformat() else "",
         "app": app["id"] if app else None, "app_title": app["title"] if app else "", "accent": app.get("accent") if app else None,
         "installed": bool(app and app.get("installed")),
         "state": state, "word": word, "caption": caption, "said": said, "share": share if shown or state == "done" else None,
@@ -854,6 +856,7 @@ SOMETHING_ELSE = "Working toward something else? Tell Claude, in the chat beside
 DAY_ZERO = GOAL_LINE
 DAY_ZERO_EXAMPLES = GOAL_EXAMPLES  # the same three as everywhere (FIRST_GOALS)
 DAY_ZERO_ROWS = "Your goals show here, with how each one is going."  # day zero's last line: what shows here
+PICK_ONE = "Help me pick one"  # day zero's one line to copy: no example goal, which wouldn't be theirs
 
 
 def goal_field(page_app=None, first=True, examples=False, label=None, placeholder=None, ident="e-goal", quiet=False):
@@ -866,9 +869,7 @@ def goal_field(page_app=None, first=True, examples=False, label=None, placeholde
     """
     zero = examples or quiet  # day zero, or under the page's next step
     out = '<p class="cl0" id="%s">%s<span>%s</span></p>' % (esc(ident), icon("target" if zero else "message"), esc(GOAL_ZERO if zero else GOAL_LINE))
-    if examples:  # the three first goals, each a line to copy, with what Hydra-OS does with it
-        out += '<div class="egs0">%s</div>' % say_lines(FIRST_GOALS)
-    return out
+    return out  # no example goals: one that isn't theirs isn't on their page, and Claude helps pick one
 
 
 def goals_band(readings, tally_words="", page_app=None, new=False, block="goals", under=None, ask=True, quiet=False):
@@ -1833,7 +1834,7 @@ def goals_stack(readings, record=(), today=None, selected=None, block="goals", s
     readings, record, said, sources = list(readings), list(record), said or {}, sources or {}
     if not readings and not record:  # day zero: the first step, and what shows here
         zero = '<article class="t m-goal m-zero"><h2 class="m-focal">%s</h2>%s%s</article>' % (
-            esc(DAY_ZERO), say_lines(FIRST_GOALS), m_cap(DAY_ZERO_ROWS))
+            esc(DAY_ZERO), say_lines([(PICK_ONE, "")]), m_cap(DAY_ZERO_ROWS))
         return '<section class="m-sec m-goals" data-block="%s" aria-label="Your goals">%s</section>' % (esc(block), zero)
     ids = [r["id"] for r in readings + record]
     if selected not in ids:
@@ -1851,8 +1852,7 @@ def goals_stack(readings, record=(), today=None, selected=None, block="goals", s
         out.append('<button type="button" class="t m-closed fold"%s><span class="nm">%s</span>%s</button>' % (
             _attrs(aria_expanded="true" if opened else "false", aria_controls=ended_id), esc(ended_words(record)), icon("chev", "ic ch")))
         out.append('<div%s>%s</div>' % (_attrs("m-ended", id=ended_id, hidden=not opened), "".join(pair(r) for r in record)))
-    have = {plain(r.get("text")).lower() for r in readings + record}
-    out.append(add_strip(SOMETHING_ELSE, "message", say=next((t for t, _ in FIRST_GOALS if t.lower() not in have), None)))
+    out.append(add_strip(SOMETHING_ELSE, "message"))
     return '<section class="m-sec m-goals" data-block="%s" aria-label="Your goals">%s</section>' % (esc(block), "".join(out))
 
 
@@ -1926,6 +1926,99 @@ def tips_of(declared, seen=(), most=TIP_MOST, blocks=None):
         if whole and tip["id"] not in seen and all(x["id"] != tip["id"] for x in out):
             out.append(tip)
     return out
+
+
+# A page's tour: its column.json's "tour", 1 to 5 steps, each one part of the page lit, the rest dimmed, with n of N,
+# Back, Next and Done. It plays once, on the page's first open after the person's first session has had Home's own
+# tour (the stage record's tour, or set_up), never inside another page's frame, and is kept per page as its first-visit
+# walkthrough, seen (POST /api/walkthrough, yours/settings.json's "walkthroughs"), when it's done or closed; a page with
+# a tour shows no first-open tip. Help's Show me around this page plays it again (?tour=1) and keeps nothing.
+#   [{"block", "at", "title", "text", "else"}]: "block" one the stock layout has; "at" as a tip's (TIP_AT); "title" at
+#   most 40 characters; "text" at most 160, which may hold {goal}, the person's newest goal in their words, shortened
+#   as Goals shortens it, when "else" says it for no goal yet. Plain words: none of TOUR_WORDS.
+TOUR_MOST = 5
+TOUR_TITLE = 40
+TOUR_TEXT = 160
+TOUR_GOAL = "{goal}"
+TOUR_GOAL_MOST = 32  # the goal's words in a step, as Goals shortens them: cut with an ellipsis past this
+TOUR_WORDS = ("pane", "browser", "localhost", "stage", "hook", "plugin", "command")  # never in what the person reads
+TOUR_BANNED = re.compile(r"(?i)\b(%s)s?\b" % "|".join(TOUR_WORDS))  # in any case or plural, so "staged" and "panel" pass
+TOUR_KEYS = {"block", "at", "title", "text", "else"}
+TOUR_DONE = "Done"
+
+
+def tour_problems(declared, blocks=None):
+    """What's wrong with a column.json's "tour", one line each; [] when it's whole or there's none: 1 to 5 steps, each
+    {block, title, text} as words with at and else as they may and no other key; a block the stock layout has (blocks,
+    when given); at of TIP_AT; a title of at most 40 characters and a text and else of at most 160, none empty and none
+    saying a word of TOUR_BANNED; {goal} once at most, in the text alone, and then with an else. Not held to the
+    tips' voice rules, so a tour's own lines stand as written."""
+    if declared is None:
+        return []
+    if not isinstance(declared, list) or not 1 <= len(declared) <= TOUR_MOST:
+        return ["a tour is a list of 1 to %d steps" % TOUR_MOST]
+    out = []
+    for i, t in enumerate(declared, 1):
+        if not (isinstance(t, dict) and {"block", "title", "text"} <= set(t) <= TOUR_KEYS and all(isinstance(t[k], str) for k in t)):
+            out.append("step %d: block, title and text as words, with at and else as it may" % i)
+            continue
+        if not ID.fullmatch(t["block"]) or (blocks is not None and t["block"] not in blocks):
+            out.append("step %d: its block isn't one the layout has" % i)
+        if "at" in t and t["at"] not in TIP_AT:
+            out.append("step %d: at is one of %s" % (i, ", ".join(TIP_AT)))
+        for key, most in (("title", TOUR_TITLE), ("text", TOUR_TEXT), ("else", TOUR_TEXT)):
+            words = t.get(key)
+            if words is None:
+                continue
+            if not words.strip() or len(words) > most:
+                out.append("step %d: its %s is 1 to %d characters" % (i, key, most))
+            said = TOUR_BANNED.search(words)
+            if said:
+                out.append("step %d: its %s says %r, which the person never reads" % (i, key, said.group(0)))
+        if TOUR_GOAL in t["title"] or TOUR_GOAL in t.get("else", ""):
+            out.append("step %d: {goal} goes in its text alone" % i)
+        if t["text"].count(TOUR_GOAL) > 1:
+            out.append("step %d: {goal} once at most" % i)
+        if TOUR_GOAL in t["text"] and not t.get("else"):
+            out.append("step %d: a text with {goal} needs an else" % i)
+    return out
+
+
+def goal_short(text, most=TOUR_GOAL_MOST):
+    """A goal's words within `most`, as Goals shortens them: cut with an ellipsis that never sits on their own stop."""
+    text = plain(text)
+    return text if len(text) <= most else text[:most - 1].rstrip(" .,;:") + "\u2026"
+
+
+def tour_of(declared, goal=None, blocks=None):
+    """A page's tour as it plays: [{"block", "at", "title", "text"}], [] when there's none or it isn't whole
+    (tour_problems). goal: the person's newest goal's words, for {goal}; a step's else says it when there's none."""
+    if not declared or tour_problems(declared, blocks):
+        return []
+    out = []
+    for t in declared:
+        text = plain(t["text"])
+        if TOUR_GOAL in text:
+            text = text.replace(TOUR_GOAL, "\u201c%s\u201d" % goal_short(goal)) if plain(goal) else plain(t["else"])
+        out.append({"block": t["block"], "at": t.get("at") or "block", "title": plain(t["title"]), "text": text})
+    return out
+
+
+def tour_html(page, steps, due):
+    """The tour's steps, for the kit's script, which plays them (or not) and keeps them seen under `page`: drawn hidden,
+    with data-due while it's still to play, and always, so Help's ?tour=1 can play it again."""
+    if not steps:
+        return ""
+    return '<ol class="m-tour" hidden data-tour="%s"%s>%s</ol>' % (esc(page), " data-due" if due else "", "".join(
+        '<li data-block="%s" data-at="%s" data-title="%s">%s</li>' % (esc(t["block"]), esc(t["at"]), esc(t["title"]), esc(t["text"]))
+        for t in steps))
+
+
+def first_toured(root):
+    """Whether the person's first session has had Home's own tour, done or skipped, or is over: page tours wait till
+    then, so a page opened during the first run says nothing of its own. Read from <root>/hydra/panel/stages.json."""
+    doc = read_json(os.path.join(root, "hydra", "panel", "stages.json"), {}) if root else {}
+    return isinstance(doc, dict) and any(isinstance(doc.get(k), dict) for k in ("tour", "set_up"))
 
 
 def installed_on(root):
@@ -2320,7 +2413,7 @@ def rail(apps, current, root=None):
         links.append(_rail_link("/%s/" % app_id, app_icon(app_id, entry.get("icon")), _title_of(app_id, entry), current == app_id, cls, style))
     links.append(_rail_link("/shop/", "store", "Shop", current == "shop", "shop"))  # the Shop, always, set apart at the rail's foot
     links.append(_rail_link("/help/", "help", "Help", current == "help", "help"))  # Help, the ? at the rail's very foot, on every page
-    return ('<div class="rail"><nav class="nav" aria-label="Your pages"><div class="mark"><b aria-hidden="true"></b>'
+    return ('<div class="rail"><nav class="nav" aria-label="Your pages"><div class="mark"><img src="/kit/logo/favicon.svg" alt="" width="24" height="24">'
             '<span class="lbl">Hydra-OS</span></div>%s</nav></div>%s') % ("".join(links), phone_bar(apps, ids, current, links))
 
 
@@ -2386,7 +2479,8 @@ def document(app_id, title, body, accent=205, built_at="", run="by-hand", as_of=
         '<meta name="run" content="%s">' % esc(run),
         '<meta name="as-of" content="%s">' % esc(as_of),
         "<title>%s</title>" % esc(page_title(title)),
-        '<link rel="icon" href="/kit/mark.svg">',  # the rail's own mark, in the tab
+        '<link rel="icon" href="/kit/logo/favicon.svg">',  # Hydra-OS's crest, in the tab
+        '<link rel="alternate icon" href="/kit/logo/favicon.ico" sizes="16x16 32x32 48x48">',
         '<link rel="stylesheet" href="/kit/style.css">',
         '<script src="/kit/early.js"></script>',  # a page named by its address drawn as itself from the first paint
     ]
@@ -2634,6 +2728,9 @@ def tile_row(cards, n=None):
     return '<div class="m-row"%s>%s</div>' % (' style="--n:%d"' % n if n else "", "".join(cards))
 
 
+DID_TODAY = "Today: %s"  # a goal's step told today, under its line on Home's band
+
+
 def band(readings, slot_html="", block="goals", landed=None, note="", note_tip=""):
     """Home's Goals band, 112 tall: each goal once, its name, one bar (only when there's something on it), then its
     status line. One goal shares its row with a dashed slot, `slot_html`; with none, the slot is the band's one strip.
@@ -2645,9 +2742,10 @@ def band(readings, slot_html="", block="goals", landed=None, note="", note_tip="
         cls, style = _goal_style(r)
         classes = " ".join(c for c in ("g", "off" if r["state"] in ("behind", "missed") else "", "landed" if landed and r.get("id") == landed else "", cls) if c)
         mark = icon(app_icon(r["app"])) if r.get("app") and r["app"] != "goals" else ""  # the page that counts it, by its symbol too: never a colour alone (T15)
-        items += '<a%s href="/goals/?g=%s" target="_top"><span class="gn">%s%s</span>%s%s</a>' % (
+        did = '<span class="gdid">%s</span>' % esc(DID_TODAY % r["did"]) if r.get("did") else ""
+        items += '<a%s href="/goals/?g=%s" target="_top"><span class="gn">%s%s</span>%s%s%s</a>' % (
             _attrs(classes, style, data_g=r["id"] if r.get("app") else None, data_by=r.get("app") or None), esc(r["id"]), mark, esc(r["text"]),
-            goal_bar(r, tick=False) if has_track(r) else "", goal_status(r))  # no plan tick on Home's band
+            goal_bar(r, tick=False) if has_track(r) else "", goal_status(r), did)  # no plan tick on Home's band
     one, zero = len(readings) == 1, not readings
     line = '<p class="m-landed"%s>%s</p>' % (' data-tip="%s"' % esc(note_tip) if note_tip else "", esc(note)) if plain(note) else ""
     return ('<section class="t gband m-band" data-block="%s" aria-labelledby="h-%s"><div class="gt"><h2 class="h" id="h-%s">Goals</h2></div>'
@@ -3967,8 +4065,7 @@ class Page(object):
                     continue  # a block whose dataset is missing isn't drawn
                 data = {}
             out, entry = draw[block["type"]](block, data or {})
-            out = self._example(block, data or {}, out, draw[block["type"]])
-            out = self._old(block, out)
+            out = self._old(block, out)  # no made-up example on the person's own page: an empty block says its one line
             if not out:
                 continue
             parts.append((block, out))
@@ -4001,6 +4098,9 @@ class Page(object):
         otip = self._otip()
         if otip:  # first, over the next step: what the page is for, once
             rest.insert(0, otip)
+        tour = self._tour()
+        if tour:  # hidden: the kit's script plays it
+            rest.append(tour)
         header = self.data.get("header") if isinstance(self.data.get("header"), dict) else {}
         body = "%s\n<main class=\"pg m\">\n%s\n</main>" % (head, "\n".join(rest + [footer(built_at=
             None if self.new else self.now, last=self._remove_row(), data_to=self._data_to(header), stale=self.stale)]))
@@ -4086,11 +4186,25 @@ class Page(object):
 
     def _otip(self):
         """The page's first-open tip, while its first-visit walkthrough isn't seen, kept under the main app's id for a
-        main app's page; "" for none, and for a page built with no root."""
+        main app's page; "" for none, for a page built with no root, and for a page with a tour, which says it instead."""
         words = self._otip_words()
-        if not words or not self.root or self.acts_app in self.settings.get("walkthroughs", []):
+        if not words or not self.root or self._tour_steps() or self.acts_app in self.settings.get("walkthroughs", []):
             return ""
         return open_tip_html(self.acts_app, words)
+
+    def _tour_steps(self):
+        """The page's tour as it plays (tour_of), with the newest goal this page counts for {goal} (Goals' page: any of
+        theirs), so a step never names a goal another page keeps; none, and the step says its else."""
+        mine = [r for r in self.goals["goals"] if self.app == "goals" or r.get("app") == self.app] if self.root else []
+        newest = mine[-1].get("text") if mine else None
+        return tour_of(self.column.get("tour"), newest, {b.get("id") for b in self.blocks})
+
+    def _tour(self):
+        """The tour's markup (tour_html): due once the first session has had Home's tour and its walkthrough isn't
+        seen; "" for none, and for a page built with no root."""
+        steps = self._tour_steps() if self.root else []
+        due = bool(steps) and first_toured(self.root) and self.acts_app not in self.settings.get("walkthroughs", [])
+        return tour_html(self.acts_app, steps, due)
 
     def _chip(self):
         """The page's next step (_next_step), made once: the band under it says what shows there instead of asking."""

@@ -220,6 +220,35 @@
       }
     },
     {
+      "name": "step",
+      "script": [
+        "scripts/act.py",
+        "step"
+      ],
+      "confirm": "undo",
+      "undo": "undo",
+      "writes": [
+        "store/changes.jsonl"
+      ],
+      "yours": [
+        "goals.json"
+      ],
+      "fields": {
+        "goal": {
+          "kind": "id",
+          "list": [
+            "scripts/act.py",
+            "ids",
+            "in-hand"
+          ]
+        },
+        "words": {
+          "kind": "words",
+          "max": 120
+        }
+      }
+    },
+    {
       "name": "measure",
       "script": [
         "scripts/act.py",
@@ -555,6 +584,31 @@
           "optional": true
         }
       }
+    }
+  ],
+  "tour": [
+    {
+      "block": "header",
+      "title": "Every goal you're working toward",
+      "text": "Goals keeps each goal you tell Claude in the chat, and where each one stands."
+    },
+    {
+      "block": "goals",
+      "title": "Where each goal stands",
+      "text": "'{goal}' shows where it stands, in plain words. No streaks, no points.",
+      "else": "Each goal shows where it stands, in plain words. No streaks, no points."
+    },
+    {
+      "block": "goals",
+      "at": "acts",
+      "title": "Change it when you like",
+      "text": "Change a goal's target or date, set it aside, or mark it done, right here. Each change can be undone."
+    },
+    {
+      "block": "goals",
+      "title": "Tell Claude how it's going",
+      "text": "Tell Claude in the chat how '{goal}' is going, or one thing you did today, and it shows here.",
+      "else": "Tell Claude in the chat what you're working toward, and it shows up here."
     }
   ]
 }

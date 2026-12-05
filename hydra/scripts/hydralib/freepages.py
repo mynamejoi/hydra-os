@@ -100,7 +100,7 @@ def bring(config, release, claude, env=None, deadline=None):
         try:
             if not made:
                 shutil.rmtree(target)
-            shutil.copytree(src, target, symlinks=True)
+            files.copytree_private(src, target, symlinks=True)
             if cur and os.path.isdir(record) and os.path.isfile(migrate):  # its own files moved to its new version
                 held, copy = _keep(root, name, record)
                 r = subprocess.run([config["python"], "-B", "-s", os.path.join(target, "scripts", "migrate.py"),

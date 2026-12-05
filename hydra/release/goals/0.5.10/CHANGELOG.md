@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.10
+
+- One thing you did toward a goal, told to Claude in your own words, is kept with it, and Goals' page shows it.
+- The first time you open Goals, a short tour shows what's there.
+
 ## 0.5.9
 
 - Help has an entry for Goals: what it's for, and things to say to Claude, like "Run a 10K by spring".

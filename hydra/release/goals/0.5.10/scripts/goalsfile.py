@@ -23,9 +23,10 @@ GOAL_ID = re.compile(r"g-[0-9a-f]{6}")
 APP_ID = re.compile(r"[a-z][a-z0-9-]{0,31}")
 STATUSES = ("active", "done", "aside")
 PERS = {"day": 1.0, "week": 7.0, "month": 30.44}
-KEYS = ("id", "text", "why", "measured_by", "unit", "start", "target", "by", "rate", "off", "status", "ended", "set",
-        "changed")
+KEYS = ("id", "text", "why", "measured_by", "unit", "start", "target", "by", "rate", "off", "step", "status", "ended",
+        "set", "changed")
 OFF_MOST, OFF_WHY_MAX = 26, 30  # weeks off a goal keeps, the newest; a reason's words
+STEP_MAX = 120  # one thing they did toward a goal, in their words, as a check-in's answer
 NEEDED = ("id", "text", "measured_by", "status", "set")
 
 # ---- the person's typed words ------
@@ -270,6 +271,11 @@ def goal_problems(g) -> list:
                 and all(set(w) == {"week", "why"} and common.day(w["week"]) and common.day(w["week"]).weekday() == 0
                         and _line(w["why"], OFF_WHY_MAX) for w in off)):
             p.append("a goal's off isn't its weeks off, each a Monday and its reason, for a rate a week or a day")
+    step = g.get("step")
+    if step is not None and not (isinstance(step, dict) and set(step) == {"on", "words"} and isinstance(step["on"], str)
+                                 and re.fullmatch(r"\d{4}-\d\d-\d\d", step["on"]) and common.day(step["on"])
+                                 and _line(step["words"], STEP_MAX)):
+        p.append("a goal's step isn't a day and their words, one line of 1 to 120 characters")
     if g["status"] not in STATUSES:
         p.append("a goal's status isn't active, done or aside")
     elif (g["status"] == "active") == ("ended" in g):
